@@ -76,10 +76,11 @@ body {
 /* 独立的字段块（如“背景”）不要贴着上面一行 */
 .block > .field { margin-top: 14px; }
 .input-clear { position: relative; display: flex; }
-.input-clear input { width: 100%; padding-right: 30px; }
+/* 右侧要放两个东西：清除按钮 + 浏览器自带的 datalist 下拉箭头，别叠在一起 */
+.input-clear input { width: 100%; padding-right: 56px; }
 .clear-btn {
   position: absolute;
-  right: 7px;
+  right: 26px;
   top: 50%;
   transform: translateY(-50%);
   width: 19px;
@@ -114,6 +115,8 @@ select, input[type="text"], input[list], input[type="number"], input:not([type])
   outline: none;
 }
 select:focus, input:focus { border-color: var(--accent); }
+/* datalist 的下拉箭头稍微往左收一点，给清除按钮腾位置 */
+input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px; }
 
 .check {
   display: inline-flex;
@@ -346,6 +349,13 @@ select:focus, input:focus { border-color: var(--accent); }
 .font-item:last-child { border-bottom: 0; }
 .font-item:hover { background: var(--ui-hover); }
 .font-item[data-on="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+/* 勾选「显示英文字体」后，末尾那批标个小字，提醒它们不是中文字体 */
+.font-item[data-latin="1"] .fn { opacity: .72; }
+.font-item[data-latin="1"] .fn::after { content: " · EN"; font-size: 11px; color: var(--ink-soft); letter-spacing: 0; }
+/* 列表底部：隐藏数量 + 「显示英文字体」开关，左边距跟列表项对齐 */
+.font-hidden-bar { display: flex; align-items: center; gap: 12px; padding: 8px 14px 2px;
+  font-size: 12px; color: var(--ink-soft); }
+.font-hidden-bar .check { font-size: 12px; }
 .fx {
   flex: 0 1 auto;
   min-width: 0;

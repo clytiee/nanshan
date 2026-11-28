@@ -368,6 +368,7 @@ async function boot() {
 
   fontSample = await pickSampleLine();
   markFontTarget();
+  await restoreFontCache();
   renderFontList();
 
   for (const id of ['fontBody', 'fontTitle']) {
@@ -476,6 +477,24 @@ async function boot() {
   });
 
   $('scan-fonts').addEventListener('click', scanFonts);
+  {
+    const chk = $('showEnFonts');
+    chk.checked = showEnFonts;
+    chk.addEventListener('change', () => {
+      showEnFonts = chk.checked;
+      try { localStorage.setItem(SHOW_EN_KEY, showEnFonts ? '1' : '0'); } catch (e) {}
+      renderFontList();
+    });
+  }
+  $('clear-font-cache').addEventListener('click', async () => {
+    try { await chrome.storage.local.remove(FONT_CACHE_KEY); } catch (e) {}
+    fontFaces = [];
+    $('font-options').textContent = '';
+    renderFontList();
+    $('scan-fonts').textContent = '扫描本机字体';
+    $('font-status').textContent = '字体缓存已清空，下次扫描会重新读取本机字体';
+    toast('字体缓存已清空');
+  });
   $('clear-history').addEventListener('click', async () => {
     await clearHistory();
     $('history-count').textContent = `已记录 0 / ${HISTORY_LIMIT} 首`;
@@ -491,6 +510,74 @@ async function boot() {
 /* ---------- 本机字体 ---------- */
 
 const CJK_HEAD = /^[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
+const HAS_CJK = /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF\u3000-\u303F]/;
+
+/** 系统自带 / Office 自带 / 常见设计软件带来的西文字体（诗人用不上，列表里默认藏起来） */
+const LATIN_FONT_LIST = [
+  'Arial', 'Arial Black', 'Arial Narrow', 'Arial Rounded MT Bold', 'Bahnschrift', 'Calibri',
+  'Cambria', 'Cambria Math', 'Candara', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel',
+  'Courier New', 'Ebrima', 'Franklin Gothic', 'Gabriola', 'Georgia', 'Impact', 'Ink Free',
+  'Lucida Console', 'Lucida Sans', 'Lucida Bright', 'Lucida Fax', 'Lucida Calligraphy',
+  'Lucida Handwriting', 'Lucida Sans Typewriter', 'Marlett', 'Microsoft Sans Serif',
+  'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI', 'Sitka', 'Sylfaen', 'Tahoma',
+  'Times New Roman', 'Trebuchet MS', 'Verdana', 'Webdings', 'Wingdings',
+  'Book Antiqua', 'Bookman Old Style', 'Century Gothic', 'Century', 'Century Schoolbook',
+  'Agency FB', 'Algerian', 'Baskerville Old Face', 'Bauhaus 93', 'Bell MT', 'Berlin Sans FB',
+  'Bernard MT Condensed', 'Blackadder ITC', 'Bodoni MT', 'Britannic Bold', 'Broadway',
+  'Brush Script MT', 'Californian FB', 'Calisto MT', 'Castellar', 'Centaur', 'Colonna MT',
+  'Cooper Black', 'Copperplate Gothic', 'Curlz MT', 'Elephant', 'Engravers MT', 'Eras Bold ITC',
+  'Felix Titling', 'Footlight MT Light', 'Forte', 'Freestyle Script', 'French Script MT', 'Gigi',
+  'Gill Sans MT', 'Gloucester MT Extra Condensed', 'Goudy Old Style', 'Goudy Stout',
+  'Haettenschweiler', 'Harlow Solid Italic', 'Harvest', 'High Tower Text', 'Imprint MT Shadow',
+  'Informal Roman', 'Jokerman', 'Juice ITC', 'Kristen ITC', 'Kunstler Script', 'Magneto',
+  'Maiandra GD', 'Modern No. 20', 'Monotype Corsiva', 'MT Extra', 'OCR A', 'OCR B',
+  'Old English Text MT', 'Onyx', 'Palace Script MT', 'Papyrus', 'Parchment', 'Perpetua',
+  'Playbill', 'Poor Richard', 'Pristina', 'Rage Italic', 'Ravie', 'Rockwell', 'Script MT Bold',
+  'Showcard Gothic', 'Snap ITC', 'Stencil', 'Tempus Sans ITC', 'Viner Hand ITC', 'Vivaldi',
+  'Wide Latin', 'Helvetica', 'Futura', 'Optima', 'Didot', 'Baskerville', 'Avenir', 'Gotham',
+  'Montserrat', 'Poppins', 'Lato', 'Roboto', 'Open Sans', 'Proxima Nova', 'Trajan', 'Minion',
+  'Myriad', 'Garamond', 'Caslon', 'Utopia', 'Frutiger', 'Univers',
+];
+
+/** 中文字体常见的英文家族名：命中这些就不算西文字体 */
+const CJK_FAMILY_HINTS = [
+  'SimSun', 'NSimSun', 'SimHei', 'KaiTi', 'FangSong', 'DengXian', 'YouYuan', 'LiSu',
+  'Microsoft YaHei', 'Microsoft JhengHei', 'MS Mincho', 'MS Gothic', 'Yu Gothic', 'Yu Mincho',
+  'Meiryo', 'PingFang', 'Songti', 'Kaiti', 'Heiti', 'Yuanti', 'Hiragino Sans GB',
+  'STSong', 'STKaiti', 'STHeiti', 'STFangsong', 'Hannotate', 'Baoli', 'Weibei', 'Yuppy',
+  'HanziPen', 'Lantinghei', 'Wawati', 'Xingkai', 'Libian', 'Adobe Song', 'Adobe Heiti',
+  'Adobe Kaiti', 'FandolSong', 'FandolHei', 'FandolKai', 'AR PL UMing', 'AR PL UKai',
+  'Noto Serif CJK', 'Noto Sans CJK', 'Noto Sans SC', 'Noto Serif SC', 'Noto Sans TC',
+  'Noto Serif TC', 'Source Han', 'Sarasa', 'LXGW', 'WenQuanYi',
+  'Alibaba PuHuiTi', 'HarmonyOS Sans', 'MiSans',
+  'FZ', 'Hanyi', 'HanYi', '方正', '汉仪', '思源', '华文', '华康', '站酷', '寒蝉',
+];
+
+const nameHits = (name, list) => {
+  const lower = String(name || '').toLowerCase().trim();
+  if (!lower) return false;
+  return list.some(h => {
+    const e = h.toLowerCase();
+    if (lower === e || lower.startsWith(e)) return true;
+    if (!e.startsWith(lower)) return false;
+    const next = e.charAt(lower.length);
+    return next === '' || next === ' ' || next === '-' || next === '_' || next === '.';
+  });
+};
+
+/** 是否西文字体：名字带汉字 → 中文；命中中文家族名 → 中文；命中西文名单或纯 ASCII → 西文 */
+function isLatinFont(f) {
+  const full = String((f && f.fullName) || '');
+  const fam = String((f && f.family) || '');
+  if (HAS_CJK.test(full) || HAS_CJK.test(fam)) return false;
+  if (nameHits(full, CJK_FAMILY_HINTS) || nameHits(fam, CJK_FAMILY_HINTS)) return false;
+  if (nameHits(full, LATIN_FONT_LIST) || nameHits(fam, LATIN_FONT_LIST)) return true;
+  return /^[\x20-\x7E]+$/.test(full.trim());
+}
+
+const SHOW_EN_KEY = 'font-show-en';
+let showEnFonts = false;
+try { showEnFonts = localStorage.getItem(SHOW_EN_KEY) === '1'; } catch (e) { /* 隐私模式禁用也不影响 */ }
 
 async function pickSampleLine() {
   try {
@@ -513,18 +600,23 @@ function renderFontList() {
   const sampleEl = $('font-sample');
   sampleEl.textContent = `预览句：${fontSample}`;
 
-  if (!fontFaces.length) { list.hidden = true; return; }
+  if (!fontFaces.length) { list.hidden = true; $('font-hidden-bar').hidden = true; return; }
   list.hidden = false;
   list.textContent = '';
 
+  // 默认只列中文字体：西文字体藏起来，勾上「显示英文字体」才放到列表末尾
+  const latin = fontFaces.filter(isLatinFont);
+  const shown = showEnFonts ? fontFaces.filter(f => !isLatinFont(f)).concat(latin) : fontFaces.filter(f => !isLatinFont(f));
+
   const current = ($(fontTarget).value || '').trim().toLowerCase();
 
-  for (const f of fontFaces) {
+  for (const f of shown) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'font-item';
     const hit = f.fullName.toLowerCase() === current || f.family.toLowerCase() === current;
     btn.dataset.on = String(hit);
+    if (isLatinFont(f)) btn.dataset.latin = '1';
 
     const fx = document.createElement('span');
     fx.className = 'fx';
@@ -545,10 +637,69 @@ function renderFontList() {
     });
     list.appendChild(btn);
   }
+
+  if (!shown.length) {
+    const tip = document.createElement('p');
+    tip.className = 'hint';
+    tip.textContent = '没有找到中文字体，可勾选「显示英文字体」查看全部';
+    list.appendChild(tip);
+  }
+
+  // 列表底部的「已隐藏 N 个英文字体」＋开关
+  const bar = $('font-hidden-bar');
+  const hiddenText = $('font-hidden');
+  if (latin.length) {
+    bar.hidden = false;
+    hiddenText.textContent = showEnFonts
+      ? `英文字体 ${latin.length} 个已全部显示在末尾`
+      : `已隐藏 ${latin.length} 个英文字体`;
+  } else {
+    bar.hidden = true;
+  }
 }
 
 function markFontTarget() {
-  $('font-target').textContent = `应用到${fontTarget === 'fontBody' ? '正文' : '标题'}`;
+  const label = `应用到${fontTarget === 'fontBody' ? '正文' : '标题'}`;
+  const n = fontFaces.length ? fontFaces.filter(f => !isLatinFont(f)).length : null;
+  $('font-target').textContent = label + (n == null ? '' : `（${n} 个中文字体）`);
+}
+
+/** 字体缓存：queryLocalFonts 每次都要授权、且读一遍较慢，扫一次就存起来（chrome.storage.local） */
+const FONT_CACHE_KEY = 'fontCache';
+
+function applyFontFaces(faces) {
+  fontFaces = faces;
+  const dl = $('font-options');
+  dl.textContent = '';
+  for (const f of fontFaces) {
+    const opt = document.createElement('option');
+    opt.value = f.fullName;
+    dl.appendChild(opt);
+  }
+  markFontTarget();
+  renderFontList();
+}
+
+function cacheTimeText(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function restoreFontCache() {
+  try {
+    const got = await chrome.storage.local.get(FONT_CACHE_KEY);
+    const c = got && got[FONT_CACHE_KEY];
+    if (!c || !Array.isArray(c.faces) || !c.faces.length) return;
+    applyFontFaces(c.faces);
+    $('font-status').textContent = `已缓存 ${c.faces.length} 个字体（${cacheTimeText(c.at)} 扫描）· 点「重新扫描」更新`;
+    $('scan-fonts').textContent = '重新扫描';
+  } catch (e) { /* 没有缓存就当没扫过 */ }
+}
+
+async function saveFontCache() {
+  try { await chrome.storage.local.set({ [FONT_CACHE_KEY]: { faces: fontFaces, at: Date.now() } }); } catch (e) { /* 存不上也不影响本次使用 */ }
 }
 
 async function scanFonts() {
@@ -568,23 +719,17 @@ async function scanFonts() {
       const key = fullName.toLowerCase();
       if (!seen.has(key)) seen.set(key, { family, fullName });
     }
-    fontFaces = [...seen.values()].sort((a, b) => {
+    const list = [...seen.values()].sort((a, b) => {
       const ca = CJK_HEAD.test(a.fullName) ? 0 : 1;
       const cb = CJK_HEAD.test(b.fullName) ? 0 : 1;
       if (ca !== cb) return ca - cb;
       return a.fullName.localeCompare(b.fullName, 'zh-Hans-CN');
     });
 
-    const dl = $('font-options');
-    dl.textContent = '';
-    for (const f of fontFaces) {
-      const opt = document.createElement('option');
-      opt.value = f.fullName;
-      dl.appendChild(opt);
-    }
-
-    renderFontList();
-    status.textContent = `找到 ${fontFaces.length} 个字体，点击列表任一项即可应用`;
+    applyFontFaces(list);
+    await saveFontCache();
+    $('scan-fonts').textContent = '重新扫描';
+    status.textContent = `找到 ${fontFaces.length} 个字体（已缓存），点击列表任一项即可应用`;
   } catch (e) {
     status.textContent = '未获得字体访问权限，可直接输入字体名';
   }

@@ -13,6 +13,7 @@ const wantId = params.get('id');
 
 let settings, index, current;
 let cursor = 0;
+let lastPush = Promise.resolve();
 const seen = new Set();
 
 // 逗号断行只对当前这一首生效，换诗/回看都回到关闭
@@ -74,10 +75,18 @@ function paint(item, { push }) {
     maxWidth: Math.round(window.innerWidth * (wmode === '' ? 0.88 : 0.95)),
   });
   syncNoteBtn();
+  // 地址栏记下当前诗的 id：刷新后停在原处，也能直接分享这一首
+  try {
+    const search = '?id=' + encodeURIComponent(item.id);
+    if (window.location.search !== search) {
+      window.history.replaceState(null, '', window.location.pathname + search);
+    }
+  } catch { /* file:// 下个别环境不允许改地址，忽略 */ }
   isFavorite(item.id).then(v => { document.querySelector('[data-act="fav"]').dataset.on = String(v); });
   if (push) {
     cursor = 0;
-    pushHistory(item);
+    // 记下写入 promise：紧接着点「上一首」时要等它落盘，否则会读到还没更新的列表
+    lastPush = pushHistory(item);
   }
 }
 
@@ -92,6 +101,7 @@ async function next() {
 
 /** 回看历史里更早的一首：不写历史，只移动游标 */
 async function prev() {
+  await lastPush;
   const history = await getHistory();
   const idx = cursor + 1;
   if (idx >= history.length) { toast('已经是最早一首了'); return; }
@@ -112,7 +122,8 @@ async function boot() {
     const hit = history.find(h => h.id === wantId) || await findById(index, wantId);
     if (hit) {
       const at = history.findIndex(h => h.id === hit.id);
-      cursor = at >= 0 ? at : 0;
+      // 不在历史里时游标置 -1，"上一首"才会从最新的那条开始
+      cursor = at >= 0 ? at : -1;
       paint(hit, { push: false });
       return;
     }
@@ -163,26 +174,44 @@ async function applyLayout(key, raw, type) {
   if (current) requestAnimationFrame(() => paint(current, { push: false }));
 }
 
+function fillFontDatalist(names) {
+  const list = lp('lp-fonts');
+  if (!list) return;
+  list.textContent = '';
+  for (const n of names.slice(0, 300)) {
+    const o = document.createElement('option');
+    o.value = n;
+    list.appendChild(o);
+  }
+}
+
 async function loadFonts() {
   if (fontsLoaded || !window.queryLocalFonts) return;
   fontsLoaded = true;
+  // 设置页扫过的字体列表存在 chrome.storage.local，命中就不必再向用户要一次权限
+  try {
+    const got = await chrome.storage.local.get('fontCache');
+    const c = got && got.fontCache;
+    if (c && Array.isArray(c.faces) && c.faces.length) {
+      fillFontDatalist(c.faces.map(f => f.fullName));
+      return;
+    }
+  } catch (e) { /* 读不到就当没缓存 */ }
   try {
     const fonts = await window.queryLocalFonts();
     const cjk = /^[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/;
-    const seenNames = new Set();
-    const names = [];
+    const seenFaces = new Map();
     for (const f of fonts) {
       const n = f.fullName || f.family;
-      if (n && !seenNames.has(n)) { seenNames.add(n); names.push(n); }
+      if (!n) continue;
+      const k = String(n).toLowerCase();
+      if (!seenFaces.has(k)) seenFaces.set(k, { family: String(f.family || n), fullName: String(n) });
     }
-    names.sort((a, b) => (cjk.test(a) === cjk.test(b) ? a.localeCompare(b, 'zh-Hans-CN') : (cjk.test(a) ? -1 : 1)));
-    const list = lp('lp-fonts');
-    list.textContent = '';
-    for (const n of names.slice(0, 300)) {
-      const o = document.createElement('option');
-      o.value = n;
-      list.appendChild(o);
-    }
+    const faces = [...seenFaces.values()].sort((a, b) =>
+      (cjk.test(a.fullName) === cjk.test(b.fullName) ? a.fullName.localeCompare(b.fullName, 'zh-Hans-CN')
+        : (cjk.test(a.fullName) ? -1 : 1)));
+    fillFontDatalist(faces.map(f => f.fullName));
+    try { await chrome.storage.local.set({ fontCache: { faces, at: Date.now() } }); } catch (e) { /* 存不上不影响 */ }
   } catch { /* 用户拒绝授权就只留默认 */ }
 }
 
