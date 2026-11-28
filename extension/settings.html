@@ -28,7 +28,7 @@
 
     <section class="block">
       <h2>排版</h2>
-      <div class="row">
+      <div class="row tight">
         <label class="field">
           <span>方向</span>
           <select id="orient">
@@ -51,7 +51,12 @@
             <option value="center">居中</option>
           </select>
         </label>
+        <label class="field narrow">
+          <span>纸面高度</span>
+          <input id="paperHeight" type="number" min="40" max="95" step="1" placeholder="68">
+        </label>
       </div>
+      <p class="hint">纸面高度按视口高的百分比算（展开页竖排）。宽度按 1.38 比例跟着高度推导。</p>
       <div class="row">
         <label class="check"><input type="checkbox" id="showMeta"> 显示作者朝代</label>
         <label class="check"><input type="checkbox" id="showNote"> 默认显示赏析</label>
@@ -66,7 +71,7 @@
         <label class="check"><input type="checkbox" id="shotBg"> 包括背景图</label>
       </div>
       <p class="hint">点浮层右上角的相机按钮时执行，可同时勾选。背景图含自定义背景图与内置渐变。</p>
-      <label class="field narrow">
+      <label class="field narrow stack">
         <span>图片范围</span>
         <select id="shotArea">
           <option value="card">大图（整张卡片）</option>

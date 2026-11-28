@@ -38,6 +38,9 @@ export function applyBodySettings(settings, surface = 'global') {
   root.dataset.style = body.dataset.style;
   root.style.setProperty('--font-body', settings.fontBody ? `"${settings.fontBody}", ${BASE_BODY_FONT}` : '');
   root.style.setProperty('--font-title', settings.fontTitle ? `"${settings.fontTitle}", ${BASE_TITLE_FONT}` : '');
+  // 展开页竖排纸面高度：设置页可调，宽度由 CSS 按 1.38 比例跟着推导
+  const paperH = Number(settings.paperHeight);
+  root.style.setProperty('--paper-h-v', (paperH > 0 ? paperH : 68) + 'vh');
 
   // 用户字号：0 或空表示跟随卡片自适应档位
   for (const [prop, value] of [['--fs-body-user', settings.fontSizeBody], ['--fs-title-user', settings.fontSizeTitle]]) {

@@ -73,7 +73,14 @@ body {
 }
 .field.grow { flex: 1 1 200px; }
 /* 窄字段：不占整行，下拉按自身宽度收着放 */
-.field.narrow { width: 200px; min-width: 0; margin-top: 10px; }
+.field.narrow { width: 200px; min-width: 0; }
+/* 单独成块时与上面一行留点间距 */
+.field.narrow.stack { margin-top: 10px; }
+
+/* 强制一行的紧凑行（如排版首行的方向/对齐/垂直对齐/纸面高度） */
+.row.tight { gap: 10px; flex-wrap: nowrap; }
+.row.tight > .field { flex: 0 0 130px; min-width: 0; width: 130px; }
+.row.tight select, .row.tight input { width: 100%; }
 
 /* 独立的字段块（如“背景”）不要贴着上面一行 */
 .block > .field { margin-top: 14px; }

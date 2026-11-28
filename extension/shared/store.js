@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS = {
   shotClipboard: false,  // 截图时同时复制到剪贴板
   shotBg: false,         // 截图时是否把纸面背景（渐变/自定义背景图）画进去
   shotArea: 'card',      // 截图范围：'card' 大图（整张卡片）| 'paper' 小图（只截纸面）
+  paperHeight: 68,       // 展开页竖排纸面高度（vh），宽度按 1.38 比例推导
   showNote: true,
   showMeta: true,
 };

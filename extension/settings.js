@@ -71,6 +71,7 @@ function paint() {
   $('fontTitle').value = settings.fontTitle || '';
   setNum('fontSizeBody', settings.fontSizeBody);
   setNum('fontSizeTitle', settings.fontSizeTitle);
+  setNum('paperHeight', settings.paperHeight);
   {
     const lh = Number(settings.lineHeight) || 0;
     const text = lh > 0 ? String(lh) : '';
@@ -426,7 +427,7 @@ async function boot() {
     toast('已移除背景图');
   });
 
-  for (const [id, min, max] of [['fontSizeBody', 10, 48], ['fontSizeTitle', 10, 64]]) {    const clamp = raw => Math.max(min, Math.min(max, Math.round(Number(raw))));
+  for (const [id, min, max] of [['fontSizeBody', 10, 48], ['fontSizeTitle', 10, 64], ['paperHeight', 40, 95]]) {    const clamp = raw => Math.max(min, Math.min(max, Math.round(Number(raw))));
     $(id).addEventListener('input', e => {
       const raw = e.target.value.trim();
       if (!raw) { update({ [id]: 0 }); return; }

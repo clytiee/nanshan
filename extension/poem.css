@@ -213,28 +213,36 @@ body {
   padding: 5vh 4vw;
 }
 
+/* 竖排纸面：高度只在这里定（--paper-h-v），宽度按 1.38 比例自动推导 */
+:root { --paper-h-v: 68vh; }
+
 .card {
   width: min(820px, 92vw);
-  min-height: 62vh;
+  min-height: var(--paper-h-v);
   border: 1px solid var(--surface-edge);
   border-radius: 6px;
   box-shadow: 0 18px 48px -28px rgba(60, 48, 30, 0.45);
   overflow: hidden;
 }
 
+/* 竖排纸面固定 1.38 宽高比：宽度随纸面高度推导，窄屏用 92vw 兜底 */
+.card[data-orient="v"] { width: min(92vw, calc(var(--paper-h-v) * 1.38)); }
+
 /* 加宽：纸面占视口 95%，同时放开左右留白 */
 body[data-wmode="wide"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
 body[data-wmode="wide"] .card { width: 95vw; }
+body[data-wmode="wide"] .card[data-orient="v"] { width: min(95vw, calc(var(--paper-h-v) * 1.38)); }
 
 /* 自适应：宽度贴合内容，最窄不小于默认宽度，最多到视口 95% */
 body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
 body[data-wmode="fit"] .card { width: fit-content; min-width: min(820px, 92vw); max-width: 95vw; }
+body[data-wmode="fit"] .card[data-orient="v"] { min-width: 0; max-width: min(95vw, calc(var(--paper-h-v) * 1.38)); }
 body[data-wmode="fit"] .paper { padding-left: 56px; padding-right: 64px; }
 
 body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8); }
 
 .paper {
-  min-height: 62vh;
+  min-height: var(--paper-h-v);
   padding: 6vh 6vw;
 }
 
@@ -242,17 +250,17 @@ body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8);
 .card[data-size] { --paper-h: auto; }
 
 .card[data-orient="h"] .paper {
-  min-height: 62vh;
+  min-height: var(--paper-h-v);
   max-height: none;
   overflow: visible;
 }
 
 .card[data-orient="v"] .paper {
-  height: 62vh;
+  height: var(--paper-h-v);
   overflow-x: auto;
 }
 
-.card[data-orient="v"][data-size] { --paper-h: 62vh; }
+.card[data-orient="v"][data-size] { --paper-h: var(--paper-h-v); }
 
 .card[data-orient="v"] .title { font-size: var(--fs-title-user, 28px); margin-left: 18px; }
 .card[data-orient="v"] .body { font-size: var(--fs-body-user, 22px); margin-left: 28px; line-height: var(--lh-body-user, 2.2); }
