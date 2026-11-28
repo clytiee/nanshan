@@ -55,6 +55,7 @@ export const DEFAULT_SETTINGS = {
   fullVAlign: '',
   shotDownload: true,    // 截图时保存 PNG 到下载目录
   shotClipboard: false,  // 截图时同时复制到剪贴板
+  shotBg: false,         // 截图时是否把纸面背景（渐变/自定义背景图）画进去
   showNote: true,
   showMeta: true,
 };

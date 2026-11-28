@@ -63,6 +63,7 @@ function paint() {
   $('darkMode').value = settings.darkMode;
   $('shotDownload').checked = settings.shotDownload !== false;
   $('shotClipboard').checked = settings.shotClipboard === true;
+  $('shotBg').checked = settings.shotBg === true;
   $('showMeta').checked = settings.showMeta !== false;
   $('showNote').checked = settings.showNote !== false;
   $('fontBody').value = settings.fontBody || '';
@@ -365,6 +366,7 @@ async function boot() {
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
   $('shotDownload').addEventListener('change', e => update({ shotDownload: e.target.checked }));
   $('shotClipboard').addEventListener('change', e => update({ shotClipboard: e.target.checked }));
+  $('shotBg').addEventListener('change', e => update({ shotBg: e.target.checked }));
 
   fontSample = await pickSampleLine();
   markFontTarget();
