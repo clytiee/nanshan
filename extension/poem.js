@@ -317,7 +317,7 @@ document.querySelector('.brand').addEventListener('click', async e => {
 const qEl = document.getElementById('q');
 const qPanel = document.getElementById('qpanel');
 const qBox = document.getElementById('search');
-let qRows = [];       // { id, title, author, dynasty, snippet, item? }
+let qRows = [];       // { id, title, author, dynasty, first, hit, item? }
 let qToken = 0;
 
 function closeQ() {
@@ -351,6 +351,18 @@ function firstLineOf(item) {
   return line.length > 40 ? line.slice(0, 40) + '…' : line;
 }
 
+/** 结果第二行：包含关键字的那一句（去标点后匹配，取第一处命中） */
+function stripPunct(s) {
+  return String(s || '').replace(/[\s，。；：？！、“”‘’（）《》〈〉·…、—,.;:?!"'()<>\[\]]/g, '');
+}
+function hitLineOf(item, key) {
+  const k = stripPunct(key);
+  if (!k) return '';
+  const lines = (item && item.lines) || [];
+  const hit = lines.find(l => stripPunct(l).includes(k));
+  return hit ? firstLineOf({ lines: [hit] }) : '';
+}
+
 function qRowEl(r, idx) {
   const b = document.createElement('button');
   b.className = 'qi';
@@ -358,6 +370,9 @@ function qRowEl(r, idx) {
   r.el = b;
   const head = document.createElement('b');
   head.textContent = r.title || '（无题）';
+  // 只有词（有词牌）才在标题后接第一句；诗不接
+  if (r.isCi && r.first) head.textContent += ' ' + r.first;
+  r.head = head;
   b.appendChild(head);
   const sub = [r.author, r.dynasty].filter(Boolean).join('·');
   if (sub) {
@@ -365,9 +380,11 @@ function qRowEl(r, idx) {
     sp.textContent = sub;
     b.appendChild(sp);
   }
-  if (r.snippet) {
+  // 第二行：命中句；只在标题/作者里命中（正文没有该关键字）时，诗补上正文第一句，词第一行已有就不重复
+  const second = r.hit || (r.first && !r.isCi ? r.first : '');
+  if (second) {
     const em = document.createElement('em');
-    em.textContent = r.snippet;
+    em.textContent = second;
     b.appendChild(em);
     r.em = em;
   }
@@ -404,23 +421,29 @@ function setFoot(text) {
   foot.textContent = text;
 }
 
-/** 搜索结果补首句：索引里只有标题/作者，正文按 id 回查诗库 */
-async function fillFirstLines(rows, token) {
+/** 搜索结果补正文：索引里只有标题/作者，正文按 id 回查诗库 */
+async function fillFirstLines(rows, token, key) {
   if (!index) index = await loadIndex();
   for (const r of rows) {
     if (token !== qToken) return;
-    if (r.snippet) continue;
+    if (r.first) continue;
     const item = await findById(index, r.id).catch(() => null);
     if (token !== qToken) return;
-    const line = firstLineOf(item);
-    if (!line) continue;
-    r.snippet = line;
-    if (r.em) r.em.textContent = line;
-    else if (r.el) {
-      const em = document.createElement('em');
-      em.textContent = line;
-      r.el.appendChild(em);
-      r.em = em;
+    const first = firstLineOf(item);
+    const hit = hitLineOf(item, key);
+    if (!first && !hit) continue;
+    r.first = first;
+    r.hit = hit;
+    if (r.head) r.head.textContent = (r.title || '（无题）') + (r.isCi && first ? ' ' + first : '');
+    const second = hit || (first && !r.isCi ? first : '');
+    if (second) {
+      if (r.em) r.em.textContent = second;
+      else if (r.el) {
+        const em = document.createElement('em');
+        em.textContent = second;
+        r.el.appendChild(em);
+        r.em = em;
+      }
     }
   }
 }
@@ -434,13 +457,13 @@ async function runSearch() {
   if (token !== qToken) return;
 
   const quick = quickSearch(q);
-  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, snippet: '' }));
+  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, first: '', hit: '', isCi: Boolean(e.r) }));
   qRows = quickRows;
   const seen = new Set(qRows.map(r => r.id));
 
   const canFull = q.replace(/\s/g, '').length >= 2;
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
-  fillFirstLines(quickRows, token);
+  fillFirstLines(quickRows, token, q);
   if (!canFull) return;
 
   fullSearch(q, item => {
@@ -452,13 +475,16 @@ async function runSearch() {
       title: item.title,
       author: item.author,
       dynasty: item.dynasty,
-      snippet: firstLineOf(item),
+      first: firstLineOf(item),
+      hit: hitLineOf(item, q),
+      isCi: Boolean(item.rhythmic) || item.genre === '词',
     });
     appendQ(qRows[qRows.length - 1]);
   }, () => token === qToken)
-    .then(() => {
+    .then(done => {
       if (token !== qToken) return;
-      setFoot('共 ' + qRows.length + ' 条，已扫完全库');
+      if (done) setFoot('共 ' + qRows.length + ' 条，已扫完全库');
+      else setFoot('共 ' + qRows.length + ' 条（全文命中已达 40 条上限，未扫完）');
     })
     .catch(() => { if (token === qToken) setFoot('全文检索中断'); });
 }

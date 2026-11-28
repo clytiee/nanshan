@@ -44,7 +44,7 @@ export function quickSearch(q, { limit = 20, exclude = new Set() } = {}) {
  */
 export async function fullSearch(q, onHit, isLive, { limit = 40 } = {}) {
   const key = strip(q).toLowerCase();
-  if (!key || key.length < 2) return;
+  if (!key || key.length < 2) return false;
   const index = await loadIndex();
   const url = rel => (globalThis.chrome?.runtime?.getURL
     ? chrome.runtime.getURL('data/' + rel)
@@ -52,13 +52,13 @@ export async function fullSearch(q, onHit, isLive, { limit = 40 } = {}) {
   let hits = 0;
   for (const pool of index.pools) {
     for (const shard of pool.shards) {
-      if (!isLive() || hits >= limit) return;
+      if (!isLive() || hits >= limit) return false;
       const res = await fetch(url(shard));
       if (!res.ok) continue;
       const text = await res.text();
       for (const line of text.split('\n')) {
         if (!line.trim()) continue;
-        if (!isLive()) return;
+        if (!isLive()) return false;
         if (!strip(line).toLowerCase().includes(key)) continue;
         let item;
         try { item = JSON.parse(line); } catch { continue; }
@@ -67,10 +67,11 @@ export async function fullSearch(q, onHit, isLive, { limit = 40 } = {}) {
         if (!body.includes(key)) continue;
         hits++;
         onHit(item);
-        if (hits >= limit) return;
+        if (hits >= limit) return false;
       }
       // 每片之间让出一帧，避免长任务卡住输入
       await new Promise(r => setTimeout(r, 0));
     }
   }
+  return true;   // 真正扫完全部分片
 }
