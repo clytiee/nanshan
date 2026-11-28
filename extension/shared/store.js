@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
   shotDownload: true,    // 截图时保存 PNG 到下载目录
   shotClipboard: false,  // 截图时同时复制到剪贴板
   shotBg: false,         // 截图时是否把纸面背景（渐变/自定义背景图）画进去
+  shotArea: 'card',      // 截图范围：'card' 大图（整张卡片）| 'paper' 小图（只截纸面）
   showNote: true,
   showMeta: true,
 };

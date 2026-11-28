@@ -3,34 +3,52 @@
  * popup 与整页共用。
  */
 /**
- * 把纸面背景画进 canvas：自定义背景图按 cover 裁切，内置渐变用 createLinearGradient 重建。
- * 认不出来（或没开「包括背景图」）就退回纯底色。
+ * 把背景画进 canvas：先铺截图区域（卡片或纸面）的底色，
+ * 需要时再把纸面自己的背景（自定义图按 cover 裁切，内置渐变用 createLinearGradient 重建）
+ * 画在纸面相对截图区域的位置上。
  */
-async function paintBackground(ctx, paper, rect, wantBg) {
-  const cs = getComputedStyle(paper);
-  if (wantBg) {
-    const bg = cs.backgroundImage;
-    if (bg && bg !== 'none') {
-      const urlM = bg.match(/url\((["']?)(.+?)\1\)/);
-      if (urlM) {
-        try {
-          const img = await loadImage(urlM[2]);
-          // cover：铺满纸面，居中裁切
-          const scale = Math.max(rect.width / img.width, rect.height / img.height);
-          const w = img.width * scale;
-          const h = img.height * scale;
-          ctx.drawImage(img, (rect.width - w) / 2, (rect.height - h) / 2, w, h);
-          return true;
-        } catch { /* 图没加载成功就走底色 */ }
-      } else if (/linear-gradient/i.test(bg)) {
-        const g = parseLinearGradient(ctx, rect, bg);
-        if (g) { ctx.fillStyle = g; ctx.fillRect(0, 0, rect.width, rect.height); return true; }
-      }
-    }
-  }
+async function paintBackground(ctx, areaEl, rect, paper, paperRect, wantBg) {
+  const cs = getComputedStyle(areaEl);
   ctx.fillStyle = cs.backgroundColor || '#fff';
   ctx.fillRect(0, 0, rect.width, rect.height);
-  return false;
+  if (!wantBg) return;
+
+  const pcs = getComputedStyle(paper);
+  const ox = paperRect.left - rect.left;
+  const oy = paperRect.top - rect.top;
+  const pw = paperRect.width;
+  const ph = paperRect.height;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(ox, oy, pw, ph, parseFloat(pcs.borderTopLeftRadius) || 0);
+  ctx.clip();
+  ctx.translate(ox, oy);
+
+  const bg = pcs.backgroundImage;
+  let painted = false;
+  if (bg && bg !== 'none') {
+    const urlM = bg.match(/url\((["']?)(.+?)\1\)/);
+    if (urlM) {
+      try {
+        const img = await loadImage(urlM[2]);
+        // cover：铺满纸面，居中裁切
+        const scale = Math.max(pw / img.width, ph / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (pw - w) / 2, (ph - h) / 2, w, h);
+        painted = true;
+      } catch { /* 图没加载成功就走底色 */ }
+    } else if (/linear-gradient/i.test(bg)) {
+      const g = parseLinearGradient(ctx, { width: pw, height: ph }, bg);
+      if (g) { ctx.fillStyle = g; ctx.fillRect(0, 0, pw, ph); painted = true; }
+    }
+  }
+  if (!painted) {
+    ctx.fillStyle = pcs.backgroundColor || 'transparent';
+    ctx.fillRect(0, 0, pw, ph);
+  }
+  ctx.restore();
 }
 
 function loadImage(src) {
@@ -89,16 +107,28 @@ export async function shootPaper(card, title, settings, meta = {}) {
   // 文件名用「题目·作者·朝代」，缺哪项就跳过哪项
   const byline = [meta.author, meta.dynasty].filter(Boolean).join('·');
 
-  // 竖排内容会横向滚动，先把纸面临时展开到全文尺寸，否则只截到可见视口
+  // 截图范围：小图只截纸面（paper），大图截整张卡片（card，含留白与圆角）
+  const small = settings.shotArea === 'paper';
+
+  // 小图：竖排内容会横向滚动，先把纸面和卡片临时展开到全文尺寸，否则只截到可见视口；
+  // 大图保持卡片与纸面屏幕上的实际尺寸（纸面铺满卡片），这样背景和文字都在原位，不会跑偏
   const savedW = paper.style.width;
   const savedOverflow = paper.style.overflowX;
   const savedCardW = card.style.width;
-  paper.style.width = 'max-content';
-  paper.style.overflowX = 'visible';
-  card.style.width = 'max-content';
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (small) {
+    paper.style.width = 'max-content';
+    paper.style.overflowX = 'visible';
+    card.style.width = 'max-content';
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
 
-  const rect = paper.getBoundingClientRect();
+  let areaEl = card;
+  let rect = card.getBoundingClientRect();
+  const paperRect = paper.getBoundingClientRect();
+  if (small) {
+    areaEl = paper;
+    rect = paperRect;
+  }
   const restore = () => {
     paper.style.width = savedW;
     paper.style.overflowX = savedOverflow;
@@ -113,7 +143,15 @@ export async function shootPaper(card, title, settings, meta = {}) {
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
 
-  await paintBackground(ctx, paper, rect, settings.shotBg === true);
+  // 大图按卡片圆角裁剪，四角才是透明的
+  if (areaEl === card) {
+    const radius = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, rect.width, rect.height, radius);
+    ctx.clip();
+  }
+
+  await paintBackground(ctx, areaEl, rect, paper, paperRect, settings.shotBg === true);
 
   const range = document.createRange();
   const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
