@@ -119,15 +119,17 @@ export function patternRowsFor(item, table = TABLE) {
   if (!text) return null;
   const total = rows.reduce((a, b) => a + b, 0);
   const len = cleanLen(text);
-  // 原文字数与词谱差 1 个字的（异体/异文）也照着断，否则整首退回连排，页面上看着像"没换行"
-  if (Math.abs(len - total) > 1) return null;
+  // 原文字数与词谱差几个字的（异体/异文/多字）也照着断；差太多就退回原分行
+  if (Math.abs(len - total) > 3) return null;
 
   const cut = cutByRowsChecked(text, rows);
   // 断点落在字中间时，把断点挪到最近的标点后；这样行字数与模板略有出入，但不会切断词
-  const lines = (cut.unsafe || len !== total) ? cutByRowsSnap(text, rows).lines : cut.lines;
+  const lines = (cut.unsafe || len !== total) ? cutByRowsSnap(text, rows, 6).lines : cut.lines;
 
-  const breaks = (def.layout && Array.isArray(def.layout.stanzas) && def.layout.stanzas.length > 1)
+  let breaks = (def.layout && Array.isArray(def.layout.stanzas) && def.layout.stanzas.length > 1)
     ? def.layout.stanzas
     : (Array.isArray(def.stanzas) ? def.stanzas : null);
+  // 断出的行数与分阕合计不符时不画阕间空行，免得空行插错位置
+  if (Array.isArray(breaks) && breaks.reduce((a, b) => a + b, 0) !== lines.length) breaks = null;
   return { lines, breaks };
 }

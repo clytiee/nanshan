@@ -79,8 +79,11 @@ for (const line of body) {
   }
 
   const sumNow = parts.reduce((a, b) => a + b, 0);
-  if (sumNow !== blocks.length) {
-    skipped.push(`${tune}：各阕合计 ${sumNow} 行，模板行 ${blocks.length}`);
+  // 行数基准：已确认断句的词牌以 wordsPerLine 的行数为准（模板行数只是旧口径兜底）
+  const expected = Array.isArray(def.wordsPerLine) && def.wordsPerLine.length
+    ? def.wordsPerLine.length : blocks.length;
+  if (sumNow !== expected) {
+    skipped.push(`${tune}：各阕合计 ${sumNow} 行，当前行数 ${expected}`);
     outBody.push(line);
     continue;
   }

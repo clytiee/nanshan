@@ -1,6 +1,8 @@
+// 【已停用】手动换行按“当前样本的短行号”记，换样本就错位，TSV 已不再导出这一列。
+// 现在落库的是「确认断句」（apply-wpl.mjs）。保留本脚本只为兼容旧 TSV。
 // 把标注页导出的"手动换行"（TSV 第 6 列）回写进 tune-patterns.json
 // 语义：在第 i 个短行之后强制断开（不再按数据里的逗号继续合并）
-// 每行格式：词牌 \t 各阕行数 \t 主模板行数 \t 样本数 \t 疑难 \t 手动换行
+// 每行格式：词牌 \t 各阕行数 \t 主模板行数 \t 样本数 \t 疑难 \t 手动换行 \t 删除换行 \t 确认断句
 // 用法：node scripts/apply-breaks.mjs  （幂等）
 import fs from 'node:fs';
 
@@ -15,6 +17,7 @@ const skipped = [];
 for (const raw of lines) {
   if (raw.startsWith('#')) continue;
   const cells = raw.split('\t');
+  if (cells.length < 8) { skipped.push('TSV 已不再导出手动换行列，跳过'); break; }
   const [tune, , , , , brkRaw] = cells;
   if (!tune || !brkRaw || !brkRaw.trim()) continue;
   const def = data.tunes[tune];
