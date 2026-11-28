@@ -343,7 +343,7 @@ const html = `<!doctype html>
   <span class="hint">点每行右侧「分阕」在行后切开；一个词牌可切多处（三阕、四阕照切）。填写进度自动存本地。</span>
   <span style="margin-left:auto"></span>
   <button class="btn primary" id="export">导出 TSV</button>
-  <button class="btn" id="syncJson" title="把 TSV 的断句与分阕直接写进 extension/data/tune-patterns.json（等价于跑 apply-wpl + apply-stanza-lines + build-tune-layout）">写入词牌数据</button>
+  <button class="btn" id="syncJson" title="以 TSV 为准全量覆盖：先把标注写入 tsv，再读回 tsv 写 json（断句/分阕有值写入、空值清空，最后重建 layout）">写入词牌数据</button>
 </div>
 
 <dialog id="dlg">
@@ -1427,28 +1427,34 @@ function defBlocks(def) {
   return out;
 }
 
-/** 把标注结果写进 tune-patterns.json 的内存对象，返回统计 */
+/** 把标注结果写进 tune-patterns.json 的内存对象（TSV 为准，全量覆盖），返回统计 */
 function applyToJson(data, tsv) {
   const skipWpl = [];
   const skipSt = [];
   const stray = [];
   let wplCount = 0;
   let stCount = 0;
+  let wplCleared = 0;
+  let stCleared = 0;
   const bodies = tsv.split(/\\r?\\n/).filter(l => l && !l.startsWith('#'));
 
-  // 1) 确认断句 → def.wordsPerLine（合计字数要与词牌总字数一致）
+  // 1) 确认断句 → def.wordsPerLine（TSV 全量覆盖：有值就写，空值就清空）
   for (const line of bodies) {
     const c = line.split('\t');
     const tune = (c[0] || '').trim();
-    const raw = (c[5] || '').trim();
-    if (!tune || !raw) continue;
+    if (!tune) continue;
     const def = data.tunes[tune];
     if (!def) { skipWpl.push(tune + '：词牌不存在'); continue; }
-    const arr = raw.split(',').map(s => parseInt(s, 10)).filter(n => Number.isFinite(n) && n > 0);
-    if (!arr.length) continue;
+    const raw = (c[5] || '').trim();
+    const arr = raw ? raw.split(',').map(s => parseInt(s, 10)).filter(n => Number.isFinite(n) && n > 0) : [];
+    if (!arr.length) {
+      if (def.wordsPerLine) { delete def.wordsPerLine; wplCleared++; }
+      continue;
+    }
     const sum = arr.reduce((a, b) => a + b, 0);
-    const words = def.layout ? def.layout.words : null;
-    if (words && sum !== words) { skipWpl.push(tune + '：确认断句合计 ' + sum + ' ≠ 总字数 ' + words); continue; }
+    const oldWords = def.layout ? def.layout.words : null;
+    // 字数不一致不再拦：TSV 是唯一权威，总字数随断句合计重算
+    if (oldWords && sum !== oldWords) stray.push(tune + '：断句合计 ' + sum + ' ≠ 旧总字数 ' + oldWords + '（以 TSV 重算）');
     def.wordsPerLine = arr;
     wplCount++;
   }
@@ -1458,9 +1464,14 @@ function applyToJson(data, tsv) {
     const c = line.split('\t');
     const tune = (c[0] || '').trim();
     const txt = (c[1] || '').trim();
-    if (!tune || !txt) continue;
+    if (!tune) continue;
     const def = data.tunes[tune];
     if (!def || !def.patterns || !def.patterns[0]) continue;
+    // TSV 全量覆盖：这一格空着就把 json 的 def.stanzas 清掉
+    if (!txt) {
+      if (def.stanzas) { delete def.stanzas; stCleared++; }
+      continue;
+    }
     const blocks = defBlocks(def);
     const shortRows = String(def.patterns[0].p).split('/').filter(Boolean).length;
     let parts = txt.split(',').map(s => parseInt(s, 10));
@@ -1575,7 +1586,7 @@ function applyToJson(data, tsv) {
     }
   }
 
-  return { wplCount, stCount, skipWpl, skipSt, stray };
+  return { wplCount, stCount, wplCleared, stCleared, skipWpl, skipSt, stray };
 }
 
 $('#syncJson').addEventListener('click', async () => {
@@ -1599,14 +1610,36 @@ $('#syncJson').addEventListener('click', async () => {
       try { await idbPut(h, 'json'); } catch (e2) {}
     }
     jsonHandle = h;
+    // 先把当前标注落进 tsv，再从 tsv 文件读回内容：json 永远以 tsv 为准做全量覆盖
+    let tsvSource = null;
+    let srcNote = '';
+    if (fileHandle) {
+      const had = fileHandle;
+      await flushFile();
+      if (!fileHandle || fileHandle !== had) {
+        setState('TSV 写入失败，未写 json；请重新绑定 tsv 后重试', true);
+        return;
+      }
+      try {
+        tsvSource = await (await had.getFile()).text();
+      } catch (e3) {
+        setState('TSV 读取失败（' + ((e3 && e3.name) || '未知') + '），未写 json', true);
+        return;
+      }
+      srcNote = '（源：' + (had.name || 'tsv') + '）';
+    } else {
+      tsvSource = tsvText();
+      srcNote = '（tsv 未绑定，用页面当前内容）';
+    }
     const text = await (await h.getFile()).text();
     const data = JSON.parse(text);
-    const rep = applyToJson(data, tsvText());
+    const rep = applyToJson(data, tsvSource);
     const w = await h.createWritable();
     await w.write(JSON.stringify(data, null, 2) + '\\n');
     await w.close();
     const bad = rep.skipWpl.concat(rep.skipSt).concat(rep.stray);
-    let msg = '已写入 ' + (h.name || 'json') + '：断句 ' + rep.wplCount + ' 个、分阕 ' + rep.stCount + ' 个';
+    let msg = '已写入 ' + (h.name || 'json') + srcNote + '：断句 ' + rep.wplCount + ' 个（清空 ' + rep.wplCleared
+      + '）、分阕 ' + rep.stCount + ' 个（清空 ' + rep.stCleared + '）';
     if (bad.length) msg += '，待核对 ' + bad.length + ' 处（详情见控制台）';
     setState(msg, false);
     if (bad.length) console.log('待核对：\\n' + bad.join('\\n'));

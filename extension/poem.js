@@ -342,10 +342,20 @@ function qParts() {
   return { list, foot };
 }
 
+/** 取一首诗正文的第一句（截到第一个逗号/句号，过长再截断） */
+function firstLineOf(item) {
+  const first = String((item && item.lines && item.lines[0]) || '').trim();
+  if (!first) return '';
+  const cut = first.search(/[，。；？！,.;]/);
+  const line = cut > 0 ? first.slice(0, cut) : first;
+  return line.length > 40 ? line.slice(0, 40) + '…' : line;
+}
+
 function qRowEl(r, idx) {
   const b = document.createElement('button');
   b.className = 'qi';
   b.dataset.i = String(idx);
+  r.el = b;
   const head = document.createElement('b');
   head.textContent = r.title || '（无题）';
   b.appendChild(head);
@@ -359,6 +369,7 @@ function qRowEl(r, idx) {
     const em = document.createElement('em');
     em.textContent = r.snippet;
     b.appendChild(em);
+    r.em = em;
   }
   return b;
 }
@@ -393,6 +404,27 @@ function setFoot(text) {
   foot.textContent = text;
 }
 
+/** 搜索结果补首句：索引里只有标题/作者，正文按 id 回查诗库 */
+async function fillFirstLines(rows, token) {
+  if (!index) index = await loadIndex();
+  for (const r of rows) {
+    if (token !== qToken) return;
+    if (r.snippet) continue;
+    const item = await findById(index, r.id).catch(() => null);
+    if (token !== qToken) return;
+    const line = firstLineOf(item);
+    if (!line) continue;
+    r.snippet = line;
+    if (r.em) r.em.textContent = line;
+    else if (r.el) {
+      const em = document.createElement('em');
+      em.textContent = line;
+      r.el.appendChild(em);
+      r.em = em;
+    }
+  }
+}
+
 async function runSearch() {
   const q = qEl.value.trim();
   const token = ++qToken;
@@ -402,11 +434,13 @@ async function runSearch() {
   if (token !== qToken) return;
 
   const quick = quickSearch(q);
-  qRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, snippet: e.r ? '词牌 ' + e.r : '' }));
+  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, snippet: '' }));
+  qRows = quickRows;
   const seen = new Set(qRows.map(r => r.id));
 
   const canFull = q.replace(/\s/g, '').length >= 2;
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
+  fillFirstLines(quickRows, token);
   if (!canFull) return;
 
   fullSearch(q, item => {
@@ -418,7 +452,7 @@ async function runSearch() {
       title: item.title,
       author: item.author,
       dynasty: item.dynasty,
-      snippet: (item.lines || []).join('').slice(0, 36),
+      snippet: firstLineOf(item),
     });
     appendQ(qRows[qRows.length - 1]);
   }, () => token === qToken)
