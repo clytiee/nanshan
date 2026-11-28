@@ -148,32 +148,36 @@
         }
       ],
       "layout": {
-        "lines": 6,
+        "lines": 8,
         "words": 55,
         "wordsPerLine": [
           7,
           7,
-          14,
+          7,
+          7,
           6,
           7,
-          14
+          7,
+          7
         ],
         "stanzas": [
-          3,
-          3
+          4,
+          4
         ]
       },
       "stanzas": [
-        3,
-        3
+        4,
+        4
       ],
       "wordsPerLine": [
         7,
         7,
-        14,
+        7,
+        7,
         6,
         7,
-        14
+        7,
+        7
       ]
     },
     "菩萨蛮": {
@@ -672,11 +676,14 @@
           4,
           5
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          5
+        ]
       },
       "stanzas": [
-        3,
-        4
+        4,
+        5
       ],
       "wordsPerLine": [
         4,
@@ -800,11 +807,14 @@
           6,
           6
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          4
+        ]
       },
       "stanzas": [
         4,
-        3
+        4
       ],
       "wordsPerLine": [
         4,
@@ -859,11 +869,14 @@
           13,
           12
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          5
+        ]
       },
       "stanzas": [
         4,
-        4
+        5
       ],
       "wordsPerLine": [
         14,
@@ -1326,11 +1339,14 @@
           2,
           7
         ],
-        "stanzas": null
+        "stanzas": [
+          5,
+          5
+        ]
       },
       "stanzas": [
-        4,
-        4
+        5,
+        5
       ],
       "wordsPerLine": [
         5,
@@ -1720,10 +1736,13 @@
           2,
           6
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          3
+        ]
       },
       "stanzas": [
-        3,
+        4,
         3
       ],
       "wordsPerLine": [
@@ -2447,11 +2466,14 @@
           4,
           7
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          4
+        ]
       },
       "stanzas": [
-        3,
-        3
+        4,
+        4
       ],
       "wordsPerLine": [
         7,
@@ -2716,11 +2738,14 @@
           6,
           6
         ],
-        "stanzas": null
+        "stanzas": [
+          4,
+          4
+        ]
       },
       "stanzas": [
-        3,
-        3
+        4,
+        4
       ],
       "wordsPerLine": [
         4,
@@ -3517,6 +3542,13 @@
       "stanzas": [
         3,
         2
+      ],
+      "wordsPerLine": [
+        7,
+        7,
+        14,
+        14,
+        14
       ]
     },
     "行香子": {
@@ -5360,7 +5392,10 @@
           11,
           11
         ],
-        "stanzas": null
+        "stanzas": [
+          6,
+          5
+        ]
       },
       "wordsPerLine": [
         4,
@@ -5377,7 +5412,7 @@
       ],
       "stanzas": [
         6,
-        4
+        5
       ]
     },
     "贺新凉・贺新郎": {
@@ -5610,13 +5645,15 @@
       ],
       "stanzaLines": null,
       "layout": {
-        "lines": 5,
+        "lines": 7,
         "words": 52,
         "wordsPerLine": [
           12,
           8,
-          13,
-          13,
+          6,
+          7,
+          5,
+          8,
           6
         ],
         "stanzas": null
@@ -5624,8 +5661,10 @@
       "wordsPerLine": [
         12,
         8,
-        13,
-        13,
+        6,
+        7,
+        5,
+        8,
         6
       ]
     },
@@ -29361,8 +29400,15 @@
           13,
           12
         ],
-        "stanzas": null
-      }
+        "stanzas": [
+          4,
+          5
+        ]
+      },
+      "stanzas": [
+        4,
+        5
+      ]
     },
     "念离群・沁园春": {
       "samples": 1,

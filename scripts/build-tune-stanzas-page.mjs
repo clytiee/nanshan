@@ -424,9 +424,14 @@ function tsvText() {
   for (const d of DATA) {
     const marked = Array.isArray(splitMap[d.tune]);
     const cur = marked ? splitMap[d.tune] : null;
-    // 页面上已经画好的分阕优先（同一份结果，页面显示什么就导出什么）
+    // 行数基准：确认过断句就按确认的行数，否则按模板行；
+    // 不能反过来用分阕合计当行数，否则确认断句后（8 行）仍会按旧模板（6 行）导出
+    const wplChars = wplMap[d.tune] && Array.isArray(wplMap[d.tune].chars) ? wplMap[d.tune].chars : null;
+    const lines = wplChars ? wplChars.length : blocksOf(d).length;
+    // 页面上已经画好的分阕优先（同一份结果，页面显示什么就导出什么）；
+    // 合计与当前行数对不上说明缓存是旧断句下的，丢掉重算
     let parts = shapeCache[d.tune] || [];
-    const lines = parts.length ? parts.reduce((a, b) => a + b, 0) : blocksOf(d).length;
+    if (parts.length && parts.reduce((a, b) => a + b, 0) !== lines) parts = [];
     if (!parts.length) {
       const asBlocks = !cur || cur.every(x => x <= lines);
       parts = shapeOf(d, cur, lines, asBlocks, marked);
@@ -898,7 +903,7 @@ function card(d) {
     (d.variants.length > 1 ? \`<br>此例 \${vi + 1}/\${d.variants.length}\` : '') +
     (isVariant ? \`<br><span class="vtag">变体：与确认断句对不上（\${sampleChars}/\${wplSum} 字 · 行末吻合 \${fit.ok}/\${fit.total}），不套用模板</span>\` : '') +
     (wplMap[d.tune] ? \`<br>断句：\${wplMap[d.tune].chars.join('/')}\` : '') + \`</div>\` +
-    \`<div class="shape\${done ? ' done' : ''}">\${isVariant ? '变体·不分阕' : (done ? '分阙：' + shape.join(' + ') : (marked ? '确认不分阕' : '未标分阕'))}\${fixed || isVariant ? '' : '<span class="wplhint">先确认断句，再分阕更准</span>'}</div>\`;
+    \`<div class="shape\${done ? ' done' : ''}">\${isVariant ? '变体·不分阕' : (done ? '分阕：' + shape.join(' + ') : (marked ? '确认不分阕' : '未标分阕'))}\${fixed || isVariant ? '' : '<span class="wplhint">先确认断句，再分阕更准</span>'}</div>\`;
   const doubtBtn = meta.querySelector('.doubt');
   if (doubtBtn) doubtBtn.onclick = () => {
     if (doubtMap[d.tune]) delete doubtMap[d.tune]; else doubtMap[d.tune] = 1;
@@ -1016,6 +1021,7 @@ function card(d) {
     wplMap[d.tune] = { chars: shownRows.slice(), title: v.title || '', author: v.author || '', at: Date.now() };
     // 版式一旦确认，之前的手动换行/删除换行/行内断点就都过期了
     dropMarks(d.tune);
+    delete shapeCache[d.tune];
     for (const k of Object.keys(inlineMap)) if (k.startsWith(d.tune + '#')) delete inlineMap[k];
     if (oldCuts && oldCuts.length) {
       const moved = oldCuts.map(c => {
@@ -1460,7 +1466,9 @@ function applyToJson(data, tsv) {
     let parts = txt.split(',').map(s => parseInt(s, 10));
     if (parts.some(n => !Number.isFinite(n) || n <= 0)) { skipSt.push(tune + '（行数解析失败：' + txt + '）'); continue; }
     const sum0 = parts.reduce((a, b) => a + b, 0);
-    if (sum0 === shortRows && sum0 !== blocks.length) {
+    // 已确认断句的词牌，TSV 第 2 列就是行口径，不能当成短行再换算一遍
+    const hasWpl = Array.isArray(def.wordsPerLine) && def.wordsPerLine.length > 0;
+    if (!hasWpl && sum0 === shortRows && sum0 !== blocks.length) {
       const out = [];
       let rowFrom = 0;
       let blockFrom = 0;

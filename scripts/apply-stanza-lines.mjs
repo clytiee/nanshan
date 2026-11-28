@@ -53,7 +53,9 @@ for (const line of body) {
   const sum = parts.reduce((a, b) => a + b, 0);
 
   // 旧口径（短行）：换算成行数，落在块中间的就近吸附到块边界
-  if (sum === shortRows && sum !== blocks.length) {
+  // 已确认断句（def.wordsPerLine）的词牌，TSV 第 2 列一定是行口径，绝不能按短行再换一次
+  const hasWpl = Array.isArray(def.wordsPerLine) && def.wordsPerLine.length > 0;
+  if (!hasWpl && sum === shortRows && sum !== blocks.length) {
     const lines = [];
     let prev = 0;
     let rowFrom = 0;
