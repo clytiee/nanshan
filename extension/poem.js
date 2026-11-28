@@ -464,9 +464,18 @@ async function runSearch() {
 }
 
 let qTimer = 0;
+let composing = false;   // IME 组字中：框里是拼音字母，先不搜，等上屏
 const qClear = document.getElementById('qclear');
+qEl.addEventListener('compositionstart', () => { composing = true; });
+qEl.addEventListener('compositionend', () => {
+  composing = false;
+  // 有些输入法（如微软拼音）组字期间就派发 input，上屏后不一定再补一次，这里补扫最终文本
+  clearTimeout(qTimer);
+  qTimer = setTimeout(runSearch, 120);
+});
 qEl.addEventListener('input', () => {
   qClear.hidden = !qEl.value;
+  if (composing) return;
   clearTimeout(qTimer);
   qTimer = setTimeout(runSearch, 220);
 });
@@ -482,6 +491,7 @@ qClear.addEventListener('click', () => {
 qEl.addEventListener('focus', () => { if (qEl.value.trim()) runSearch(); });
 
 qEl.addEventListener('keydown', e => {
+  if (e.isComposing) return;   // 组字中的回车/方向键是选字，不当成确认搜索
   if (e.key === 'Escape') { qEl.value = ''; closeQ(); qEl.blur(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
