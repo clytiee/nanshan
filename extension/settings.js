@@ -1,6 +1,7 @@
 import { getSettings, saveSettings, getHistory, clearHistory, HISTORY_LIMIT } from './shared/store.js';
-import { loadIndex, pickPoem } from './shared/pick.js';
+import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
 import { applyBodySettings } from './shared/render.js';
+import { listCustomPools, scanAuthor, saveCustomPool, deleteCustomPool } from './shared/custom-pools.js';
 
 let fontFaces = [];
 let fontTarget = 'fontBody';
@@ -17,6 +18,8 @@ function toast(text) {
 
 const $ = id => document.getElementById(id);
 let settings;
+/** 作者池的 key 列表，给"全选"用 */
+let authorKeys = [];
 
 /** 纸面底色（CSS 里按 data-bg 定义，这里负责把选项渲染出来） */
 const BG_ITEMS = [
@@ -80,6 +83,12 @@ function paint() {
   document.querySelectorAll('input[data-pool]').forEach(el => {
     el.checked = settings.pools[el.dataset.pool] !== false;
   });
+  const allBox = $('author-all');
+  if (allBox && authorKeys.length) {
+    const on = authorKeys.filter(k => settings.pools[k] !== false).length;
+    allBox.checked = on === authorKeys.length;
+    allBox.indeterminate = on > 0 && on < authorKeys.length;
+  }
   paintFontVariables();
   syncClear('fontBody');
   syncClear('fontTitle');
@@ -132,29 +141,205 @@ async function update(patch) {
   paint();
 }
 
+/* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
+
+const BASIC_POOLS = ['core', 'tang', 'songci'];
+/** 自定义池的元信息（IndexedDB 里存着） */
+let customAuthors = [];
+
+async function loadCustomIntoIndex() {
+  customAuthors = await listCustomPools();
+  registerCustomPools(customAuthors);
+}
+
+function poolRow(p, { detailed = false, deletable = false } = {}) {
+  const el = document.createElement('label');
+  el.className = 'pool';
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = detailed ? p.label : p.label.replace(/(词集|诗集)$/, '');
+  const count = document.createElement('span');
+  count.className = 'count';
+  count.textContent = detailed ? `${p.count} 首 · ${p.shards.length} 片` : `${p.count} 首`;
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.dataset.pool = p.key;
+  el.append(name, count, cb);
+  if (deletable) {
+    el.classList.add('has-del');
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pool-del';
+    del.textContent = '×';
+    del.title = `删除自定义池「${p.author}」`;
+    del.addEventListener('click', async ev => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!confirm(`删除自定义作者池「${p.author}」？\n（已收进本地的 ${p.count} 首会一并清掉）`)) return;
+      await deleteCustomPool(p.key);
+      await loadCustomIntoIndex();
+      buildPoolList();
+      paint();
+      toast(`已删除「${p.author}」`);
+    });
+    el.append(del);
+  }
+  return el;
+}
+
+function buildPoolList() {
+  const list = $('pool-list');
+  list.textContent = '';
+
+  const baseGrid = document.createElement('div');
+  baseGrid.className = 'pool-grid pool-grid-3';
+  for (const key of BASIC_POOLS) {
+    const pool = poemIndex.pools.find(p => p.key === key);
+    if (pool) baseGrid.appendChild(poolRow(pool));
+  }
+  list.appendChild(baseGrid);
+
+  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key));
+  const customPools = poemIndex.pools.filter(p => p.custom);
+  authorKeys = [...authorPools, ...customPools].map(p => p.key);
+
+  const group = document.createElement('div');
+  group.className = 'pool-group';
+  const title = document.createElement('div');
+  title.className = 'pool-group-title';
+  const name = document.createElement('span');
+  name.textContent = `按作者 · ${authorPools.length + customPools.length} 位`;
+
+  const tools = document.createElement('span');
+  tools.className = 'pool-title-tools';
+
+  const allWrap = document.createElement('label');
+  allWrap.className = 'check';
+  allWrap.title = '一次开关下面所有作者';
+  const allBox = document.createElement('input');
+  allBox.type = 'checkbox';
+  allBox.id = 'author-all';
+  const allText = document.createElement('span');
+  allText.textContent = '全选';
+  allWrap.append(allBox, allText);
+  allBox.addEventListener('change', () => {
+    const on = allBox.checked;
+    if (!on) {
+      const others = [...document.querySelectorAll('input[data-pool]')]
+        .filter(el => !authorKeys.includes(el.dataset.pool) && el.checked);
+      if (!others.length) {
+        allBox.checked = true;
+        allBox.indeterminate = false;
+        toast('至少要启用一个诗库');
+        return;
+      }
+    }
+    const patch = {};
+    for (const key of authorKeys) patch[key] = on;
+    update({ pools: patch });
+  });
+
+  tools.append(allWrap);
+  title.append(name, tools);
+
+  const grid = document.createElement('div');
+  grid.className = 'pool-grid';
+  for (const p of authorPools) grid.appendChild(poolRow(p));
+  // 自定义作者排在内置作者之后、添加卡之前，不单独分组
+  for (const p of customPools) grid.appendChild(poolRow({ ...p, label: p.author }, { deletable: true }));
+  grid.appendChild(authorAddCard());
+  group.append(title, grid);
+  list.appendChild(group);
+}
+
+/** 作者网格里最后那张「＋增加作者」卡片：点开变输入框，回车即扫描入库 */
+function authorAddCard() {
+  const card = document.createElement('div');
+  card.className = 'pool pool-add-card';
+  card.title = '新增一位作者，把他/她的全部作品收成一个池';
+
+  const idle = () => {
+    card.className = 'pool pool-add-card';
+    card.textContent = '';
+    const label = document.createElement('span');
+    label.className = 'add-label';
+    label.textContent = '＋增加作者';
+    card.appendChild(label);
+    card.onclick = edit;
+  };
+
+  const message = text => {
+    card.className = 'pool pool-add-card is-busy';
+    card.textContent = '';
+    const span = document.createElement('span');
+    span.className = 'add-label';
+    span.textContent = text;
+    card.appendChild(span);
+    card.onclick = null;
+  };
+
+  const edit = () => {
+    card.className = 'pool pool-add-card editing';
+    card.textContent = '';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'pool-add-input';
+    input.placeholder = '作者名，回车添加';
+    card.appendChild(input);
+    input.focus();
+
+    const submit = async () => {
+      const author = input.value.trim();
+      if (!author) { idle(); return; }
+      const dup = poemIndex.pools.some(p => p.author === author
+        || String(p.label || '').replace(/(词集|诗集)$/, '') === author);
+      if (dup) { message('这个作者已在列表里'); setTimeout(idle, 1400); return; }
+      message('扫描中…');
+      try {
+        const shards = [...new Set(poemIndex.pools.flatMap(p => p.shards || []))];
+        const items = await scanAuthor(shards, author, (done, total, hits) => {
+          message(`扫描 ${done}/${total} · 已找到 ${hits} 首`);
+        });
+        if (!items.length) {
+          message(`没找到「${author}」`);
+          setTimeout(idle, 1800);
+          return;
+        }
+        // 同一首可能出现在多个池里，按 id 去重
+        const uniq = [...new Map(items.map(it => [it.id, it])).values()];
+        const meta = await saveCustomPool(author, uniq);
+        await loadCustomIntoIndex();
+        buildPoolList();
+        await update({ pools: { [meta.key]: true } });
+        toast(`已新增「${author}」· ${meta.count} 首`);
+      } catch (err) {
+        message(`失败：${String(err?.message || err).slice(0, 20)}`);
+        setTimeout(idle, 1800);
+      }
+    };
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      else if (e.key === 'Escape') { e.preventDefault(); idle(); }
+    });
+    input.addEventListener('blur', () => {
+      // 回车提交后卡片已切到"扫描中"，这里只处理空手点走的情况
+      setTimeout(() => { if (card.classList.contains('editing')) idle(); }, 150);
+    });
+  };
+
+  idle();
+  return card;
+}
+
 async function boot() {
   settings = await getSettings();
   applyBodySettings(settings);
 
   try {
     poemIndex = await loadIndex();
-    const list = $('pool-list');
-    list.textContent = '';
-    for (const p of poemIndex.pools) {
-      const row = document.createElement('label');
-      row.className = 'pool';
-      const name = document.createElement('span');
-      name.className = 'name';
-      name.textContent = p.label;
-      const count = document.createElement('span');
-      count.className = 'count';
-      count.textContent = `${p.count} 首 · ${p.shards.length} 片`;
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.dataset.pool = p.key;
-      row.append(name, count, cb);
-      list.appendChild(row);
-    }
+    await loadCustomIntoIndex();
+    buildPoolList();
   } catch (e) {
     $('pool-list').textContent = '数据未构建，请先运行 npm run build';
   }

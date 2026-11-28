@@ -1,0 +1,34 @@
+// 把标注页导出的"手动换行"（TSV 第 6 列）回写进 tune-patterns.json
+// 语义：在第 i 个短行之后强制断开（不再按数据里的逗号继续合并）
+// 每行格式：词牌 \t 各阕行数 \t 主模板行数 \t 样本数 \t 疑难 \t 手动换行
+// 用法：node scripts/apply-breaks.mjs  （幂等）
+import fs from 'node:fs';
+
+const TSV = 'scripts/tune-stanzas.tsv';
+const FILE = 'extension/data/tune-patterns.json';
+const data = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+
+const lines = fs.readFileSync(TSV, 'utf8').split('\n').filter(Boolean);
+let applied = 0;
+const skipped = [];
+
+for (const raw of lines) {
+  if (raw.startsWith('#')) continue;
+  const cells = raw.split('\t');
+  const [tune, , , , , brkRaw] = cells;
+  if (!tune || !brkRaw || !brkRaw.trim()) continue;
+  const def = data.tunes[tune];
+  if (!def || !def.patterns || !def.patterns[0]) { skipped.push(tune + '：词牌不存在'); continue; }
+
+  const shortRows = String(def.patterns[0].p).split('/').filter(Boolean).length;
+  const brks = brkRaw.split(',').map(s => parseInt(s, 10)).filter(n => Number.isFinite(n) && n > 0);
+  const outOfRange = brks.filter(n => n >= shortRows);
+  if (outOfRange.length) { skipped.push(tune + '：行号越界 ' + outOfRange.join(',') + '（共 ' + shortRows + ' 短行）'); continue; }
+
+  def.breaks = brks;
+  applied++;
+}
+
+fs.writeFileSync(FILE, JSON.stringify(data, null, 2) + '\n', 'utf8');
+console.log(`手动换行写入 ${applied} 个词牌；跳过 ${skipped.length} 个`);
+if (skipped.length) console.log('  ' + skipped.slice(0, 10).join('\n  '));

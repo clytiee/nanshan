@@ -192,13 +192,15 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
   border-top: 1px solid var(--ui-border);
 }
 
-/* 竖排里赏析是横排块：展开时浮在左下角的独立卡片，不占列宽、不撑宽纸张 */
+/* 竖排里赏析是横排块：展开时挂在"赏析"按钮下方，不占列宽、不撑宽纸张 */
 .card[data-orient="v"] .note {
   writing-mode: horizontal-tb;
   position: fixed;
-  left: 24px;
-  bottom: 24px;
-  z-index: 3;
+  top: var(--note-top, 64px);
+  left: var(--note-left, 18px);
+  right: auto;
+  bottom: auto;
+  z-index: 6;
   width: 0;
   max-width: min(26em, 46vw);
   max-height: 0;
@@ -237,6 +239,11 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
   height: var(--paper-h);
   padding: 22px 24px 22px;
 }
+
+/* 竖排水平对齐：竖排从右往左排，主轴起点在右侧，故靠右 = flex-start，靠左 = flex-end */
+body[data-align="right"] .card[data-orient="v"] .paper { justify-content: flex-start; }
+body[data-align="center"] .card[data-orient="v"] .paper { justify-content: center; }
+body[data-align="left"] .card[data-orient="v"] .paper { justify-content: flex-end; }
 
 /* 文字块容器：默认不生成盒子（等价旧结构），竖排垂直居中时作为整块参与对齐 */
 .piece { display: contents; }
@@ -283,6 +290,11 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 
 /* 逗号换行：横排里每个逗号段独占一行（竖排列本身一段，无需额外规则） */
 body[data-break="comma"] .card[data-orient="h"] .body .clause { display: block; }
+
+/* 词谱断行：命中词牌模板时每行独占一处（横排一行、竖排一列），上下阕之间空一行 */
+.card[data-lines="1"][data-orient="h"] .body .clause { display: block; }
+.stanza-gap { height: 1.4em; }
+.card[data-orient="v"] .stanza-gap { width: 1.4em; height: 0; }
 
 /* 横排最大高度约束交给容器 */
 .card[data-orient="h"] .paper {

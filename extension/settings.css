@@ -51,6 +51,13 @@ body {
   align-self: flex-end;
 }
 
+/* 与上方诗库网格之间的分隔线 */
+.row-divider {
+  border-top: 1px dashed var(--ui-border);
+  padding-top: 12px;
+  margin-top: 14px;
+}
+
 /* 行首小标签（如“截图”） */
 .row > .lead {
   font-size: 12px;
@@ -146,6 +153,98 @@ select:focus, input:focus { border-color: var(--accent); }
 .pool .name { font-size: 14px; color: var(--ink); }
 .pool .count { font-size: 12px; color: var(--ink-faint); margin-left: 10px; }
 .pool input { accent-color: var(--accent); }
+
+/* 按作者分组 */
+.pool-group { margin-top: 4px; }
+.pool-group-title {
+  font-size: 12px;
+  color: var(--ink-faint);
+  letter-spacing: .04em;
+  padding: 6px 2px 0;
+  border-top: 1px dashed var(--ui-border);
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pool-group-title .check { font-size: 12px; gap: 5px; letter-spacing: 0; }
+.pool-group-title .check input { width: 13px; height: 13px; margin: 0; }
+.pool-title-tools { display: inline-flex; align-items: center; gap: 10px; }
+.pool-add-input {
+  flex: 0 1 180px;
+  min-width: 100px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 60%, var(--ui-bg));
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+/* 作者网格末尾的「＋增加作者」卡片，尺寸与作者卡一致 */
+.pool-grid .pool-add-card {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  border-style: dashed;
+  color: var(--ink-faint);
+  cursor: pointer;
+  user-select: none;
+  transition: color .15s, border-color .15s;
+}
+.pool-add-card .add-label { font-size: 13px; letter-spacing: .02em; white-space: nowrap; }
+.pool-add-card:hover { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.pool-add-card.editing,
+.pool-add-card.is-busy { cursor: default; color: var(--ink-soft); }
+.pool-add-card.editing:hover { border-color: var(--ui-border); }
+.pool-add-card .pool-add-input {
+  position: static;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  padding: 4px 7px;
+}
+.pool-del {
+  position: absolute;
+  top: 5px;
+  right: 26px;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s, color .15s;
+}
+.pool:hover .pool-del { opacity: 1; }
+.pool-del:hover { color: #b4462f; }
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.pool-grid.pool-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pool-grid .pool {
+  position: relative;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 9px;
+  min-width: 0;
+}
+.pool-grid .pool .name { font-size: 13px; padding-right: 18px; letter-spacing: .02em; }
+.pool-grid .pool.has-del .name { padding-right: 34px; }
+.pool-grid .pool .count { margin-left: 0; font-size: 11px; }
+.pool-grid .pool input[type="checkbox"] { position: absolute; top: 8px; right: 8px; margin: 0; }
 
 /* 背景 */
 .bg-list { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }

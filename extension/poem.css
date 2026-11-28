@@ -22,13 +22,92 @@ body {
   font-size: 15px;
   letter-spacing: 0.18em;
   color: var(--ink-soft);
+  user-select: none;
 }
+.brand:active { cursor: pointer; }
 
 .top-actions {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+
+/* 搜索框：夹在标题和按钮之间，收窄居中 */
+.search {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 340px;
+  margin: 0 12px;
+}
+.search input {
+  width: 100%;
+  box-sizing: border-box;
+  appearance: none;
+  border: 1px solid var(--ui-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  padding: 6px 30px 6px 12px;
+  border-radius: 999px;
+  outline: none;
+}
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #f5e6c6; }
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+.qclear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qclear:hover { color: var(--accent); background: #f7eeda; }
+.qclear svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.qpanel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 52vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: 0 16px 40px -20px rgba(50, 40, 26, 0.5);
+  z-index: 20;
+  padding: 4px;
+}
+.qpanel .qi {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 7px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+.qpanel .qi:hover, .qpanel .qi.cur { background: #fbf2df; }
+.qpanel .qi b { font-weight: 600; font-size: 13px; }
+.qpanel .qi span { color: var(--ink-soft); font-size: 12px; margin-left: 6px; }
+.qpanel .qi em { display: block; font-style: normal; color: var(--ink-soft); font-size: 12px; margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qpanel .qn { padding: 7px 9px; color: var(--ink-soft); font-size: 12px; }
+.qpanel .qn i { font-style: normal; color: var(--accent); }
 
 .btn {
   appearance: none;
@@ -59,10 +138,10 @@ body {
 .btn.icon { width: 32px; height: 32px; padding: 0; }
 .btn.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .btn.icon[data-on="true"] { color: var(--accent); }
-.btn.icon[data-on="true"] svg { fill: currentColor; fill-opacity: 0.18; }
+.btn.icon[data-on="true"] svg { fill: none; }
 
-/* 文字按钮的开启态（如赏析展开）：淡底色 + 描边 */
-.btn[data-on="true"] {
+/* 文字按钮的开启态（如赏析展开）：淡底色 + 描边；图标按钮只变朱红，不加底纹 */
+.btn[data-on="true"]:not(.icon) {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
@@ -142,6 +221,15 @@ body {
   box-shadow: 0 18px 48px -28px rgba(60, 48, 30, 0.45);
   overflow: hidden;
 }
+
+/* 加宽：纸面占视口 95%，同时放开左右留白 */
+body[data-wmode="wide"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
+body[data-wmode="wide"] .card { width: 95vw; }
+
+/* 自适应：宽度贴合内容，最窄不小于默认宽度，最多到视口 95% */
+body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
+body[data-wmode="fit"] .card { width: fit-content; min-width: min(820px, 92vw); max-width: 95vw; }
+body[data-wmode="fit"] .paper { padding-left: 56px; padding-right: 64px; }
 
 body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8); }
 

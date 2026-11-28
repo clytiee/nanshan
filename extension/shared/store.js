@@ -8,6 +8,30 @@ export const DEFAULT_SETTINGS = {
     xin_qiji: true,
     yan_jidao: true,
     wu_wenying: true,
+    // 23 位单独成池的名家（每人一池，可在设置里逐个关掉）
+    li_qing_zhao: true,
+    liu_yong: true,
+    fan_zhong_yan: true,
+    yan_shu: true,
+    jiang_kui: true,
+    zhou_bang_yan: true,
+    yue_fei: true,
+    wen_tian_xiang: true,
+    jiang_jie: true,
+    li_yu: true,
+    wang_wei: true,
+    wen_ting_yun: true,
+    cen_shen: true,
+    gao_shi: true,
+    wei_zhuang: true,
+    xue_tao: true,
+    feng_yan_si: true,
+    li_jing: true,
+    tao_yuan_ming: true,
+    cao_cao: true,
+    cao_pi: true,
+    cao_zhi: true,
+    xie_dao_yun: true,
   },
   orient: 'v',          // 'h' 横排 | 'v' 竖排
   style: 'paper',       // 'paper' 宣纸 | 'minimal' 极简
@@ -20,7 +44,7 @@ export const DEFAULT_SETTINGS = {
   fontSizeTitle: 0,
   lineHeight: 0,         // 正文行高，0 = 按版式默认（竖排 2.2 / 横排 2.05）
   excludeDays: 14,      // 最近 N 天出现过的诗不再随机到，0 = 不限
-  align: 'center',      // 'center' | 'left'
+  align: 'right',      // 'left' | 'center' | 'right'
   vAlign: 'start',      // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中
   // 整页（展开模式）独立的版式：留空 = 跟随上面这组全局默认
   fullFontBody: '',

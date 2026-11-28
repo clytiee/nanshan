@@ -1,6 +1,8 @@
 import { getSettings, getHistory, pushHistory, isFavorite, toggleFavorite, recentIds } from './shared/store.js';
-import { loadIndex, pickPoem } from './shared/pick.js';
+import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
+import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText } from './shared/render.js';
+import { loadTunePatterns } from './shared/tune-lines.js';
 import { shootPaper } from './shared/shot.js';
 
 const card = document.getElementById('card');
@@ -113,7 +115,7 @@ function applyPopupWidth() {
 
 /** 纸面截图：实现在 shared/shot.js，与整页共用 */
 async function saveImage() {
-  return shootPaper(card, current?.title, settings);
+  return shootPaper(card, current?.title, settings, { author: current?.author, dynasty: current?.dynasty });
 }
 
 card.addEventListener('click', async (e) => {
@@ -161,10 +163,12 @@ card.addEventListener('click', async (e) => {
   applyBodySettings(settings);
   try {
     index = await loadIndex();
+    registerCustomPools(await listCustomPools());
   } catch {
     card.querySelector('.paper').innerHTML = '<div class="empty">数据未构建，请先运行 npm run build</div>';
     return;
   }
+  await loadTunePatterns();
   const history = await getHistory();
   recentIds(history, settings.excludeDays).forEach(id => seen.add(id));
   await next();

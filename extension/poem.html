@@ -8,13 +8,20 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">随机诗文</div>
+    <div class="brand" title="Ctrl+点击：打开词牌断行分阕标注页">随机诗文</div>
+    <div class="search" id="search">
+      <input id="q" type="search" placeholder="搜标题、作者、词牌或句子" autocomplete="off" spellcheck="false">
+      <button class="qclear" id="qclear" title="清空" hidden>
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <div class="qpanel" id="qpanel" hidden></div>
+    </div>
     <div class="top-actions">
+      <button class="btn" data-act="note" hidden>赏析</button>
       <button class="btn icon" data-act="prev" title="上一首">
         <svg viewBox="0 0 24 24"><path d="m10.5 3-8.5 9 8.5 9"/><path d="M21 12H3"/></svg>
       </button>
       <button class="btn" data-act="another">换一首</button>
-      <button class="btn" data-act="note" hidden>赏析</button>
       <button class="btn icon" data-act="fav" title="收藏" data-on="false">
         <svg viewBox="0 0 24 24"><path d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z"/></svg>
       </button>
@@ -32,6 +39,12 @@
       </button>
       <button class="btn icon" data-act="comma" title="逗号后换行（只作用本首）" data-on="false">
         <span class="comma-glyph">，</span>
+      </button>
+      <button class="btn icon" data-act="wide" title="加宽到视口的 95%" data-on="false">
+        <svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+      </button>
+      <button class="btn icon" data-act="fit" title="宽度贴合并内容，最多到视口 95%" data-on="false">
+        <svg viewBox="0 0 24 24"><path d="M10 15v-3"/><path d="M14 15v-3"/><path d="M18 15v-3"/><path d="M6 15v-3"/><path d="M2 8V4"/><path d="M22 6H2"/><path d="M22 8V4"/><rect x="2" y="12" width="20" height="8" rx="2"/></svg>
       </button>
       <button class="btn icon" data-act="layout" title="版式">
         <svg viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
@@ -52,6 +65,14 @@
         <span>行高</span>
         <input id="lp-lh" type="number" min="1.2" max="3" step="0.1" placeholder="默认">
       </label>
+      <div class="lp-row">
+        <span>水平对齐</span>
+        <select id="lp-align">
+          <option value="left">靠左</option>
+          <option value="center">居中</option>
+          <option value="right">靠右</option>
+        </select>
+      </div>
       <div class="lp-row">
         <span>垂直对齐</span>
         <select id="lp-valign">

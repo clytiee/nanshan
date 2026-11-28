@@ -2,8 +2,10 @@
  * 把纸面逐字绘制到 canvas（只含纸面，不含任何按钮），再按设置导出 PNG / 复制到剪贴板。
  * popup 与整页共用。
  */
-export async function shootPaper(card, title, settings) {
+export async function shootPaper(card, title, settings, meta = {}) {
   const paper = card.querySelector('.paper');
+  // 文件名用「题目·作者·朝代」，缺哪项就跳过哪项
+  const byline = [meta.author, meta.dynasty].filter(Boolean).join('·');
 
   // 竖排内容会横向滚动，先把纸面临时展开到全文尺寸，否则只截到可见视口
   const savedW = paper.style.width;
@@ -80,7 +82,8 @@ export async function shootPaper(card, title, settings) {
   if (wantDownload) {
     if (!chrome.downloads) throw new Error('缺少 downloads 权限，请重新加载扩展');
     const url = URL.createObjectURL(blob);
-    const safe = String(title || '诗文').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+    const base = [title || '诗文', byline].filter(Boolean).join('·');
+    const safe = String(base).replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
     await chrome.downloads.download({ url, filename: `诗文-${safe}.png`, saveAs: false });
     setTimeout(() => URL.revokeObjectURL(url), 8000);
     done.push('已保存图片');

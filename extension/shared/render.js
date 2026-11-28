@@ -1,8 +1,10 @@
+import { patternRowsFor } from './tune-lines.js';
+
 const BASE_BODY_FONT = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
 const BASE_TITLE_FONT = '"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif';
 
 /* 版式里允许整页单独覆盖的字段 */
-const LAYOUT_FIELDS = ['fontBody', 'fontTitle', 'fontSizeBody', 'fontSizeTitle', 'lineHeight', 'vAlign'];
+const LAYOUT_FIELDS = ['fontBody', 'fontTitle', 'fontSizeBody', 'fontSizeTitle', 'lineHeight', 'vAlign', 'align'];
 const fullKeyOf = k => 'full' + k[0].toUpperCase() + k.slice(1);
 
 /** 整页（展开模式）可独立设版式，未单独设过的字段回落到全局默认 */
@@ -25,6 +27,7 @@ export function applyBodySettings(settings, surface = 'global') {
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
   body.dataset.vAlign = settings.vAlign === 'center' ? 'center' : 'start';
+  body.dataset.align = settings.align || 'right';
   body.dataset.break = settings.breakComma ? 'comma' : '';
   const dark = settings.darkMode === 'dark' ||
     (settings.darkMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -123,20 +126,39 @@ function build(card, item, settings, cap) {
 
   const body = document.createElement('div');
   body.className = 'body';
-  const groups = Array.isArray(item.stanzas) && item.stanzas.length ? item.stanzas : item.lines.map(l => [l]);
-  for (const group of groups) {
+  // 命中词谱时按模板行字数断行（忽略标点），并按 stanzaLines 在上/下阕之间空一行
+  const plan = patternRowsFor(item);
+  if (plan) card.dataset.lines = '1'; else delete card.dataset.lines;
+  const groups = plan
+    ? plan.lines.map(l => [l])
+    : poemGroups(item);
+
+  const gapAfter = new Set();
+  if (plan && Array.isArray(plan.breaks)) {
+    let acc = 0;
+    for (let i = 0; i < plan.breaks.length - 1; i++) { acc += plan.breaks[i]; gapAfter.add(acc); }
+  }
+
+  groups.forEach((group, gi) => {
     const text = group.join('');
     // 逗号换行：每个逗号后另起一行/列（应对部分诗词标点不规整的情况）
-    const segs = settings.breakComma
-      ? text.split(/(?<=，)/).flatMap(part => wrapStanza(part.trim(), cap)).filter(Boolean)
-      : wrapStanza(text, cap);
+    const segs = plan
+      ? [text]
+      : (settings.breakComma
+        ? text.split(/(?<=，)/).flatMap(part => wrapStanza(part.trim(), cap)).filter(Boolean)
+        : wrapStanza(text, cap));
     for (const seg of segs) {
       const s = document.createElement('span');
       s.className = 'clause';
       s.textContent = seg;
       body.appendChild(s);
     }
-  }
+    if (gapAfter.has(gi + 1)) {
+      const gap = document.createElement('div');
+      gap.className = 'stanza-gap';
+      body.appendChild(gap);
+    }
+  });
 
   // 横排：注释/题解放在标题与正文之间，展开时把正文往下推；竖排仍放列末
   piece.appendChild(body);
@@ -152,7 +174,73 @@ function build(card, item, settings, cap) {
   }
 }
 
+/* ---------- 唐诗断行：数据源分行不齐时按固定句式重排 ---------- */
+
+const PUNCT_ALL = /[，。；：？！、…·—""''《》（）〈〉「」『』\s]/g;
+const plainLen = s => String(s || '').replace(PUNCT_ALL, '').length;
+const isSentEnd = ch => '，。！？；：'.includes(ch);
+
+/** 按句末标点切句，标点留在句尾 */
+function splitSentences(text) {
+  const out = [];
+  let buf = '';
+  for (const ch of String(text || '')) {
+    buf += ch;
+    if (isSentEnd(ch)) { out.push(buf); buf = ''; }
+  }
+  if (buf.trim()) out.push(buf);
+  return out;
+}
+
+/** 取出现次数最多的值；平票时取较大的，避免把短组当众数 */
+function modeOf(nums) {
+  const map = new Map();
+  for (const n of nums) map.set(n, (map.get(n) || 0) + 1);
+  let best = nums[0];
+  let bestN = 0;
+  for (const [k, v] of map) {
+    if (v > bestN || (v === bestN && k > best)) { best = k; bestN = v; }
+  }
+  return best;
+}
+
+/**
+ * 诗的分行：以"句"为单位，每句字数一致时按句重排。
+ * 数据里 stanzas 某组句数比其余组多/少，说明断行错了，按众数组长重新分组。
+ */
+export function poemGroups(item) {
+  const lines = Array.isArray(item.lines) ? item.lines : [];
+  const stanzas = Array.isArray(item.stanzas) && item.stanzas.length ? item.stanzas : null;
+
+  if (item.rhythmic) {
+    // 词走模板，这里只兜底
+    return stanzas || lines.map(l => [l]);
+  }
+
+  const sent = splitSentences(lines.join(''));
+  const uniform = sent.length > 1 && sent.every(s => plainLen(s) === plainLen(sent[0]) && plainLen(s) >= 4);
+
+  if (stanzas) {
+    const counts = stanzas.map(g => g.length);
+    const m = modeOf(counts);
+    if (counts.every(c => c === m)) return stanzas;
+    const units = (uniform && sent.length >= lines.length) ? sent : lines;
+    const out = [];
+    for (let i = 0; i < units.length; i += m) out.push(units.slice(i, i + m));
+    return out;
+  }
+
+  // 没有 stanzas：一行里塞了多句时，按句子字数重排，两句一行（律绝通例）
+  if (uniform && sent.length > lines.length) {
+    const out = [];
+    for (let i = 0; i < sent.length; i += 2) out.push(sent.slice(i, i + 2));
+    return out;
+  }
+  return lines.map(l => [l]);
+}
+
 /* ---------- 竖排尺寸 ---------- */
+
 function paddingOf(el) {
   const cs = getComputedStyle(el);
   return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
@@ -289,7 +377,7 @@ function fitLinesH(card, maxHeight, minLh = 1.1) {
 export function renderPoem(card, item, settings, opts = {}) {
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
-  card.style.setProperty('--align', settings.align || 'center');
+  card.style.setProperty('--align', settings.align || 'right');
 
   const paperEl = card.querySelector('.paper');
   paperEl.style.width = '';

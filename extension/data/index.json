@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "builtAt": "2026-11-28T09:10:57.621Z",
+  "builtAt": "2026-11-28T10:32:22.807Z",
   "shardSize": 200,
-  "total": 82670,
+  "total": 84742,
   "pools": [
     {
       "key": "core",
       "label": "精选集",
       "enabled": true,
-      "count": 2544,
+      "count": 1577,
       "shards": [
         "core/shard-000.ndjson",
         "core/shard-001.ndjson",
@@ -17,12 +17,7 @@
         "core/shard-004.ndjson",
         "core/shard-005.ndjson",
         "core/shard-006.ndjson",
-        "core/shard-007.ndjson",
-        "core/shard-008.ndjson",
-        "core/shard-009.ndjson",
-        "core/shard-010.ndjson",
-        "core/shard-011.ndjson",
-        "core/shard-012.ndjson"
+        "core/shard-007.ndjson"
       ],
       "collections": {
         "唐诗三百首": 363,
@@ -31,41 +26,40 @@
         "诗经": 293,
         "楚辞": 53,
         "水墨唐诗": 106,
-        "绝妙好词": 278,
-        "名家名篇": 967
+        "绝妙好词": 278
       }
     },
     {
       "key": "su_shi",
       "label": "苏轼词集",
       "enabled": true,
-      "count": 360,
+      "count": 350,
       "shards": [
         "su_shi/shard-000.ndjson",
         "su_shi/shard-001.ndjson"
       ],
       "collections": {
-        "全宋词": 360
+        "全宋词": 350
       }
     },
     {
       "key": "ouyang_xiu",
       "label": "欧阳修词集",
       "enabled": true,
-      "count": 239,
+      "count": 231,
       "shards": [
         "ouyang_xiu/shard-000.ndjson",
         "ouyang_xiu/shard-001.ndjson"
       ],
       "collections": {
-        "全宋词": 239
+        "全宋词": 231
       }
     },
     {
       "key": "xin_qiji",
       "label": "辛弃疾词集",
       "enabled": true,
-      "count": 627,
+      "count": 615,
       "shards": [
         "xin_qiji/shard-000.ndjson",
         "xin_qiji/shard-001.ndjson",
@@ -73,33 +67,317 @@
         "xin_qiji/shard-003.ndjson"
       ],
       "collections": {
-        "全宋词": 627
+        "全宋词": 615
       }
     },
     {
       "key": "yan_jidao",
       "label": "晏几道词集",
       "enabled": true,
-      "count": 260,
+      "count": 243,
       "shards": [
         "yan_jidao/shard-000.ndjson",
         "yan_jidao/shard-001.ndjson"
       ],
       "collections": {
-        "全宋词": 260
+        "全宋词": 243
       }
     },
     {
       "key": "wu_wenying",
       "label": "吴文英词集",
       "enabled": true,
-      "count": 341,
+      "count": 309,
       "shards": [
         "wu_wenying/shard-000.ndjson",
         "wu_wenying/shard-001.ndjson"
       ],
       "collections": {
-        "全宋词": 341
+        "全宋词": 309
+      }
+    },
+    {
+      "key": "li_qing_zhao",
+      "label": "李清照词集",
+      "enabled": true,
+      "count": 46,
+      "shards": [
+        "li_qing_zhao/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 46
+      }
+    },
+    {
+      "key": "liu_yong",
+      "label": "柳永词集",
+      "enabled": true,
+      "count": 200,
+      "shards": [
+        "liu_yong/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 200
+      }
+    },
+    {
+      "key": "fan_zhong_yan",
+      "label": "范仲淹词集",
+      "enabled": true,
+      "count": 3,
+      "shards": [
+        "fan_zhong_yan/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 3
+      }
+    },
+    {
+      "key": "yan_shu",
+      "label": "晏殊词集",
+      "enabled": true,
+      "count": 131,
+      "shards": [
+        "yan_shu/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 131
+      }
+    },
+    {
+      "key": "jiang_kui",
+      "label": "姜夔词集",
+      "enabled": true,
+      "count": 67,
+      "shards": [
+        "jiang_kui/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 67
+      }
+    },
+    {
+      "key": "zhou_bang_yan",
+      "label": "周邦彦词集",
+      "enabled": true,
+      "count": 165,
+      "shards": [
+        "zhou_bang_yan/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 165
+      }
+    },
+    {
+      "key": "yue_fei",
+      "label": "岳飞词集",
+      "enabled": true,
+      "count": 2,
+      "shards": [
+        "yue_fei/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 2
+      }
+    },
+    {
+      "key": "wen_tian_xiang",
+      "label": "文天祥词集",
+      "enabled": true,
+      "count": 8,
+      "shards": [
+        "wen_tian_xiang/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 8
+      }
+    },
+    {
+      "key": "jiang_jie",
+      "label": "蒋捷词集",
+      "enabled": true,
+      "count": 96,
+      "shards": [
+        "jiang_jie/shard-000.ndjson"
+      ],
+      "collections": {
+        "全宋词": 96
+      }
+    },
+    {
+      "key": "li_yu",
+      "label": "李煜词集",
+      "enabled": true,
+      "count": 16,
+      "shards": [
+        "li_yu/shard-000.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 16
+      }
+    },
+    {
+      "key": "wang_wei",
+      "label": "王维诗集",
+      "enabled": true,
+      "count": 374,
+      "shards": [
+        "wang_wei/shard-000.ndjson",
+        "wang_wei/shard-001.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 374
+      }
+    },
+    {
+      "key": "wen_ting_yun",
+      "label": "温庭筠诗集",
+      "enabled": true,
+      "count": 424,
+      "shards": [
+        "wen_ting_yun/shard-000.ndjson",
+        "wen_ting_yun/shard-001.ndjson",
+        "wen_ting_yun/shard-002.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 424
+      }
+    },
+    {
+      "key": "cen_shen",
+      "label": "岑参诗集",
+      "enabled": true,
+      "count": 401,
+      "shards": [
+        "cen_shen/shard-000.ndjson",
+        "cen_shen/shard-001.ndjson",
+        "cen_shen/shard-002.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 401
+      }
+    },
+    {
+      "key": "gao_shi",
+      "label": "高适诗集",
+      "enabled": true,
+      "count": 263,
+      "shards": [
+        "gao_shi/shard-000.ndjson",
+        "gao_shi/shard-001.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 263
+      }
+    },
+    {
+      "key": "wei_zhuang",
+      "label": "韦庄诗集",
+      "enabled": true,
+      "count": 376,
+      "shards": [
+        "wei_zhuang/shard-000.ndjson",
+        "wei_zhuang/shard-001.ndjson"
+      ],
+      "collections": {
+        "全宋词": 1,
+        "全唐诗": 375
+      }
+    },
+    {
+      "key": "xue_tao",
+      "label": "薛涛诗集",
+      "enabled": true,
+      "count": 94,
+      "shards": [
+        "xue_tao/shard-000.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 94
+      }
+    },
+    {
+      "key": "feng_yan_si",
+      "label": "冯延巳词集",
+      "enabled": true,
+      "count": 84,
+      "shards": [
+        "feng_yan_si/shard-000.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 84
+      }
+    },
+    {
+      "key": "li_jing",
+      "label": "李璟词集",
+      "enabled": true,
+      "count": 1,
+      "shards": [
+        "li_jing/shard-000.ndjson"
+      ],
+      "collections": {
+        "全唐诗": 1
+      }
+    },
+    {
+      "key": "tao_yuan_ming",
+      "label": "陶渊明诗集",
+      "enabled": true,
+      "count": 123,
+      "shards": [
+        "tao_yuan_ming/shard-000.ndjson"
+      ],
+      "collections": {
+        "陶渊明集": 123
+      }
+    },
+    {
+      "key": "cao_pi",
+      "label": "曹丕诗集",
+      "enabled": true,
+      "count": 59,
+      "shards": [
+        "cao_pi/shard-000.ndjson"
+      ],
+      "collections": {
+        "曹丕集": 59
+      }
+    },
+    {
+      "key": "cao_zhi",
+      "label": "曹植诗集",
+      "enabled": true,
+      "count": 156,
+      "shards": [
+        "cao_zhi/shard-000.ndjson"
+      ],
+      "collections": {
+        "曹植集": 156
+      }
+    },
+    {
+      "key": "xie_dao_yun",
+      "label": "谢道韫诗集",
+      "enabled": true,
+      "count": 3,
+      "shards": [
+        "xie_dao_yun/shard-000.ndjson"
+      ],
+      "collections": {
+        "谢道韫集": 3
+      }
+    },
+    {
+      "key": "cao_cao",
+      "label": "曹操诗集",
+      "enabled": true,
+      "count": 26,
+      "shards": [
+        "cao_cao/shard-000.ndjson"
+      ],
+      "collections": {
+        "曹操诗集": 26
       }
     },
     {

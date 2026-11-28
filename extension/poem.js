@@ -1,6 +1,9 @@
 import { getSettings, getHistory, pushHistory, isFavorite, toggleFavorite, saveSettings } from './shared/store.js';
-import { loadIndex, pickPoem, findById } from './shared/pick.js';
+import { loadIndex, pickPoem, findById, registerCustomPools } from './shared/pick.js';
+import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
+import { loadTunePatterns } from './shared/tune-lines.js';
+import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 
 const card = document.getElementById('card');
@@ -15,6 +18,16 @@ const seen = new Set();
 // 逗号断行只对当前这一首生效，换诗/回看都回到关闭
 let commaBreak = false;
 let paintedId = null;
+
+// 宽度模式：'' 默认 820px / 'wide' 视口 95% / 'fit' 贴合内容（上限 95%），跨会话记住
+let wmode = localStorage.getItem('poem-wmode') || (localStorage.getItem('poem-wide') === '1' ? 'wide' : '');
+function syncWidth() {
+  document.body.dataset.wmode = wmode;
+  const wideBtn = document.querySelector('[data-act="wide"]');
+  const fitBtn = document.querySelector('[data-act="fit"]');
+  if (wideBtn) wideBtn.dataset.on = String(wmode === 'wide');
+  if (fitBtn) fitBtn.dataset.on = String(wmode === 'fit');
+}
 function syncCommaBreak() {
   document.querySelector('[data-act="comma"]').dataset.on = String(commaBreak);
   document.body.dataset.break = commaBreak ? 'comma' : '';
@@ -34,6 +47,20 @@ function syncNoteBtn() {
   noteBtn.hidden = !noteEl;              // 没渲染出赏析就不给按钮
   noteBtn.textContent = noteOpen ? '收起' : '赏析';
   noteBtn.dataset.on = String(noteOpen);
+
+  // 竖排时赏析挂在按钮正下方：按按钮的实际位置定位
+  if (noteBtn && !noteBtn.hidden) {
+    const rect = noteBtn.getBoundingClientRect();
+    const root = document.documentElement.style;
+    root.setProperty('--note-top', Math.round(rect.bottom + 8) + 'px');
+    root.setProperty('--note-left', Math.round(rect.left) + 'px');
+  }
+
+  // 展开态写回设置，换一首也保持一致（双击标题走的也是这里）
+  if (noteEl && settings && settings.showNote !== noteOpen) {
+    settings = { ...settings, showNote: noteOpen };
+    saveSettings({ showNote: noteOpen });
+  }
 }
 
 function paint(item, { push }) {
@@ -41,9 +68,10 @@ function paint(item, { push }) {
   current = item;
   seen.add(item.id);
   syncCommaBreak();
+  syncWidth();
   renderPoem(card, item, { ...layoutFor(settings, 'full'), breakComma: commaBreak }, {
     maxHeight: Math.round(window.innerHeight * 0.76),
-    maxWidth: Math.round(window.innerWidth * 0.88),
+    maxWidth: Math.round(window.innerWidth * (wmode === '' ? 0.88 : 0.95)),
   });
   syncNoteBtn();
   isFavorite(item.id).then(v => { document.querySelector('[data-act="fav"]').dataset.on = String(v); });
@@ -74,7 +102,10 @@ async function prev() {
 async function boot() {
   settings = await getSettings();
   applyBodySettings(settings, 'full');
+  syncWidth();
   index = await loadIndex();
+  registerCustomPools(await listCustomPools());
+  await loadTunePatterns();
 
   if (wantId) {
     const history = await getHistory();
@@ -100,6 +131,7 @@ const LP_FIELDS = [
   ['lp-fs-title', 'fullFontSizeTitle', 'num'],
   ['lp-fs-body', 'fullFontSizeBody', 'num'],
   ['lp-lh', 'fullLineHeight', 'num'],
+  ['lp-align', 'fullAlign', 'text'],
   ['lp-valign', 'fullVAlign', 'text'],
   ['lp-font-body', 'fullFontBody', 'text'],
   ['lp-font-title', 'fullFontTitle', 'text'],
@@ -111,6 +143,9 @@ function fillPanel() {
     const empty = v === undefined || v === null || v === '' || Number(v) === 0;
     lp(id).value = empty ? '' : String(v);
   }
+  // 水平对齐总有一档在生效：整页没单独设过时显示当前全局值
+  const alignEl = lp('lp-align');
+  alignEl.value = settings.fullAlign || settings.align || 'right';
 }
 
 async function applyLayout(key, raw, type) {
@@ -189,6 +224,9 @@ document.addEventListener('click', e => {
 // 双击标题也会展开/收起赏析，同步按钮文案与开启态
 card.addEventListener('dblclick', () => setTimeout(syncNoteBtn, 0));
 
+// 窗口变化时重新把赏析贴回按钮下方
+window.addEventListener('resize', () => { if (card.querySelector('.note')) syncNoteBtn(); });
+
 document.querySelector('.top-actions').addEventListener('click', async (e) => {
   const btn = e.target.closest('button');
   if (!btn || !current) return;
@@ -206,16 +244,15 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
   } else if (act === 'note') {
     const note = card.querySelector('.note');
     if (!note) return;
-    const open = note.classList.toggle('open');
-    btn.textContent = open ? '收起' : '赏析';
-    btn.dataset.on = String(open);
+    note.classList.toggle('open');
+    syncNoteBtn();
   } else if (act === 'comma') {
     commaBreak = !commaBreak;
     syncCommaBreak();
     paint(current, { push: false });
   } else if (act === 'shot') {
     try {
-      const res = await shootPaper(card, current.title, settings);
+      const res = await shootPaper(card, current.title, settings, { author: current.author, dynasty: current.dynasty });
       toast(res || '截图失败');
     } catch (err) {
       toast(`截图失败：${String(err?.message || err).slice(0, 40)}`);
@@ -226,7 +263,186 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     chrome.runtime.openOptionsPage();
   } else if (act === 'layout') {
     togglePanel(panel.hidden);
+  } else if (act === 'wide' || act === 'fit') {
+    wmode = wmode === act ? '' : act;
+    localStorage.setItem('poem-wmode', wmode);
+    syncWidth();
+    paint(current, { push: false });
   }
+});
+
+/* ---------- Ctrl+点击标题 → 断行分阕标注页 ---------- */
+const TUNE_PAGE = 'file:///C:/Users/dingy/Documents/GitHub/random_poem/scripts/tune-stanzas.html';
+document.querySelector('.brand').addEventListener('click', async e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  try {
+    if (globalThis.chrome?.tabs?.create) await chrome.tabs.create({ url: TUNE_PAGE });
+    else window.open(TUNE_PAGE, '_blank');
+  } catch (err) {
+    toast('打不开标注页：' + String(err?.message || err).slice(0, 40));
+  }
+});
+
+/* ---------- 搜索 ---------- */
+const qEl = document.getElementById('q');
+const qPanel = document.getElementById('qpanel');
+const qBox = document.getElementById('search');
+let qRows = [];       // { id, title, author, dynasty, snippet, item? }
+let qToken = 0;
+
+function closeQ() {
+  qPanel.hidden = true;
+  qPanel.textContent = '';
+  qRows = [];
+  const clr = document.getElementById('qclear');
+  if (clr) clr.hidden = !qEl.value;
+}
+
+function qParts() {
+  let list = qPanel.querySelector('.qlist');
+  let foot = qPanel.querySelector('.qfoot');
+  if (!list) {
+    qPanel.textContent = '';
+    list = document.createElement('div');
+    list.className = 'qlist';
+    foot = document.createElement('div');
+    foot.className = 'qn qfoot';
+    qPanel.append(list, foot);
+  }
+  return { list, foot };
+}
+
+function qRowEl(r, idx) {
+  const b = document.createElement('button');
+  b.className = 'qi';
+  b.dataset.i = String(idx);
+  const head = document.createElement('b');
+  head.textContent = r.title || '（无题）';
+  b.appendChild(head);
+  const sub = [r.author, r.dynasty].filter(Boolean).join('·');
+  if (sub) {
+    const sp = document.createElement('span');
+    sp.textContent = sub;
+    b.appendChild(sp);
+  }
+  if (r.snippet) {
+    const em = document.createElement('em');
+    em.textContent = r.snippet;
+    b.appendChild(em);
+  }
+  return b;
+}
+
+/** 全量重绘（新关键字时用） */
+function paintQ(note) {
+  const { list, foot } = qParts();
+  list.textContent = '';
+  if (!qRows.length) {
+    const d = document.createElement('div');
+    d.className = 'qn';
+    d.textContent = '暂无匹配';
+    list.appendChild(d);
+  }
+  qRows.slice(0, 60).forEach((r, i) => list.appendChild(qRowEl(r, i)));
+  foot.textContent = note || '';
+  qPanel.hidden = !qRows.length && !note;
+}
+
+/** 增量追加（全文扫描陆续命中时用，不打断滚动） */
+function appendQ(r) {
+  const { list, foot } = qParts();
+  const empty = list.querySelector('.qn:not(.qfoot)');
+  if (empty) empty.remove();
+  if (qRows.length <= 60) list.appendChild(qRowEl(r, qRows.length - 1));
+  qPanel.hidden = false;
+  return foot;
+}
+
+function setFoot(text) {
+  const { foot } = qParts();
+  foot.textContent = text;
+}
+
+async function runSearch() {
+  const q = qEl.value.trim();
+  const token = ++qToken;
+  if (!q) { closeQ(); return; }
+
+  await loadSearchIndex();
+  if (token !== qToken) return;
+
+  const quick = quickSearch(q);
+  qRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, snippet: e.r ? '词牌 ' + e.r : '' }));
+  const seen = new Set(qRows.map(r => r.id));
+
+  const canFull = q.replace(/\s/g, '').length >= 2;
+  paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
+  if (!canFull) return;
+
+  fullSearch(q, item => {
+    if (token !== qToken || seen.has(item.id)) return;
+    seen.add(item.id);
+    qRows.push({
+      id: item.id,
+      item,
+      title: item.title,
+      author: item.author,
+      dynasty: item.dynasty,
+      snippet: (item.lines || []).join('').slice(0, 36),
+    });
+    appendQ(qRows[qRows.length - 1]);
+  }, () => token === qToken)
+    .then(() => {
+      if (token !== qToken) return;
+      setFoot('共 ' + qRows.length + ' 条，已扫完全库');
+    })
+    .catch(() => { if (token === qToken) setFoot('全文检索中断'); });
+}
+
+let qTimer = 0;
+const qClear = document.getElementById('qclear');
+qEl.addEventListener('input', () => {
+  qClear.hidden = !qEl.value;
+  clearTimeout(qTimer);
+  qTimer = setTimeout(runSearch, 220);
+});
+
+qClear.addEventListener('click', () => {
+  qEl.value = '';
+  qClear.hidden = true;
+  qToken++;
+  closeQ();
+  qEl.focus();
+});
+
+qEl.addEventListener('focus', () => { if (qEl.value.trim()) runSearch(); });
+
+qEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { qEl.value = ''; closeQ(); qEl.blur(); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const first = qPanel.querySelector('.qi');
+    if (first) first.click();
+  }
+});
+
+qPanel.addEventListener('click', async e => {
+  const btn = e.target.closest('.qi');
+  if (!btn) return;
+  const row = qRows[Number(btn.dataset.i)];
+  if (!row) return;
+  let item = row.item;
+  if (!item) item = await findById(index, row.id);
+  if (!item) { toast('没找到这首'); return; }
+  qEl.value = '';
+  closeQ();
+  seen.clear();          // 让刚搜到的这首不算"最近读过"，之后仍可能被随机到
+  paint(item, { push: true });
+});
+
+document.addEventListener('click', e => {
+  if (!qBox.contains(e.target)) closeQ();
 });
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {

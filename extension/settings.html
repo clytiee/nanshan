@@ -15,9 +15,9 @@
 
     <section class="block">
       <h2>诗库</h2>
-      <p class="hint">精选集默认启用。全唐诗、全宋词体积大、质量参差，开启后随机命中范围会明显变宽。</p>
+      <p class="hint">精选集默认启用，随机优先在其中选中。名家各自成池、全量收录，可单独关掉。全唐诗、全宋词体积大、质量参差，开启后随机命中范围会明显变宽。</p>
       <div class="pool-list" id="pool-list"></div>
-      <div class="row">
+      <div class="row row-divider">
         <label class="field">
           <span>不重复天数</span>
           <input id="excludeDays" type="number" min="0" max="365" step="1">
@@ -39,8 +39,9 @@
         <label class="field">
           <span>对齐</span>
           <select id="align">
+            <option value="right">靠右</option>
             <option value="center">居中</option>
-            <option value="left">左对齐</option>
+            <option value="left">靠左</option>
           </select>
         </label>
         <label class="field">
