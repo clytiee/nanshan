@@ -107,8 +107,6 @@ function printPaperOnly() {
   clean.querySelectorAll('.fav-hotzone, .paper-fav').forEach(n => n.remove());
   const paper = clean.querySelector('.paper');
   if (!paper) return;
-  paper.style.height = 'auto';
-  paper.style.overflow = 'visible';
 
   const bodyAttrs = ['data-align', 'data-v-align', 'data-wmode']
     .map(k => {
@@ -119,7 +117,10 @@ function printPaperOnly() {
     .join(' ');
   const bodyStyle = `${document.body.getAttribute('style') || ''};background:#fff`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const title = esc((current && current.title) || '随机诗文');
+  // 页面标题：诗文-标题·作者·朝代
+  const headText = [current && current.title, current && current.author, current && current.dynasty]
+    .filter(Boolean).join('·');
+  const title = esc(headText ? `诗文-${headText}` : '诗文');
 
   const w = window.open('', '_blank');
   if (!w) { toast('打印窗口被拦截，请允许弹窗后重试'); return; }
@@ -131,14 +132,19 @@ function printPaperOnly() {
 <style>
   @page { margin: 12mm; }
   html { background: #fff; }
+  /* 打印时绝对不要撑满页高：一页装不下或溢出一个像素，浏览器就会再补一张空白页 */
+  html, body { height: auto !important; min-height: 0 !important; overflow: hidden !important; }
   body { margin: 0; background: #fff !important; }
-  .stage { padding: 0; min-height: 0; }
-  .card { width: auto !important; max-width: none !important; min-height: 0 !important; margin: 0 auto !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
-  .paper {
+  /* .stage 改成按内容高度、不居中占满整页（横向纸页更矮时尤其明显），左右仍居中 */
+  .stage { display: block !important; padding: 0 !important; min-height: 0 !important; height: auto !important; flex: 0 0 auto !important; }
+  .card { margin: 0 auto !important; max-width: 100vw !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; break-inside: avoid; }
+  /* 纸面高度用的是 vh（如 68vh），换成横向纸页时按纸高算会接近甚至超过一页高，
+     溢出的那一小截被浏览器当成第二页且没有内容 → 空白页。这里把溢出裁掉。 */
+  .paper { break-inside: avoid;
     --surface: #fff; --surface-edge: #fff; --ink: #111; --ink-soft: #333; --ink-faint: #555;
     background: #fff !important; background-image: none !important;
     box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
-    height: auto !important; max-height: none !important; min-height: 0 !important; overflow: visible !important;
+    max-width: 100vw !important; overflow: visible !important;
   }
   .paper::before, .paper::after { content: none !important; background: none !important; }
 </style></head><body ${bodyAttrs} style="${bodyStyle}">${clean.outerHTML}</body></html>`);
