@@ -5,6 +5,7 @@ import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/re
 import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
+import { printPoems } from './shared/print.js';
 
 const card = document.getElementById('card');
 const toastEl = document.getElementById('toast');
@@ -62,111 +63,63 @@ function applyWidthMode(card) {
   if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
 }
 
-/** 「时见」扩展 ID：借它自己的竖排/板框预览页排版打印，随机诗文只负责投递数据 */
-const SHIJIAN_EXT_ID = 'abcmjmfokohgnminmnpjndfkmngmkkol';
-
-/** 取纸上实际排完版的正文：一个 .clause 就是显示中的一列/一行，.stanza-gap 补空行 */
-function renderedBodyLines() {
-  const body = card.querySelector('.paper .body');
-  if (!body) return (current.lines || []);
-  const out = [];
-  for (const el of body.children) {
-    if (el.classList.contains('clause')) out.push(el.textContent.trim());
-    else if (el.classList.contains('stanza-gap')) out.push('');
-  }
-  return out.some(Boolean) ? out : (current.lines || []);
+/** 字数提示：按住 Ctrl 时在纸张顶部居中显示正文字数（与「超长诗文」同口径：去标点空白） */
+function bodyChars(item) {
+  const text = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.flat().join('')
+    : (item.lines || []).join('');
+  return text.replace(/\s/g, '').replace(/\p{P}/gu, '').length;
 }
 
-async function printViaShijian() {
+let countEl = null;
+function ensureCountEl() {
+  if (countEl && countEl.isConnected) return countEl;
+  countEl = document.createElement('div');
+  countEl.className = 'wordcount';
+  countEl.hidden = true;
+  card.appendChild(countEl);
+  return countEl;
+}
+
+function showWordCount(on) {
+  const el = ensureCountEl();
+  if (!current) { el.hidden = true; return; }
+  if (on) {
+    // 正文 N 字 · 来源诗库（与标题下那张来源标签同一个口径）
+    const from = String(current.poolLabel || current.collection || '').trim();
+    el.textContent = `正文 ${bodyChars(current)} 字${from ? ` · ${from}` : ''}`;
+  }
+  el.hidden = !on;
+}
+
+/** 打印当前这首：交给「时见」排版；没装时见就降级为浏览器原生打印（只打印纸面内容） */
+async function printCurrent() {
   if (!current) return;
-  const subtitle = [current.dynasty, current.author].filter(Boolean).join(' · ');
-  const body = renderedBodyLines().join('\n');
-  // 赏析只在页面上真的展开显示时才带过去；带过去交给时见按「题记」小字排版
-  const noteEl = card.querySelector('.paper .note');
-  const noteShown = Boolean(noteEl && noteEl.classList.contains('open'));
-  const epigraph = noteShown ? String(current.note || '').trim() : '';
-  try {
-    const res = await chrome.runtime.sendMessage(SHIJIAN_EXT_ID, {
-      type: 'print-poem',
-      item: { title: current.title || '', subtitle, text: body, epigraph },
-    });
-    if (res && res.success) toast('已交给「时见」排版');
-    else toast('「时见」没有接住：' + ((res && res.error) || '未知原因'));
-  } catch {
-    toast('没找到「时见」，改用浏览器打印');
-    printPaperOnly();
-  }
+  const noteEl = card.querySelector(".paper .note");
+  const epigraph = noteEl && noteEl.classList.contains("open") ? String(current.note || "").trim() : "";
+  await printPoems([current], settings, {
+    cardEl: card,
+    epigraph,
+    layout: { ...layoutFor(settings, "full") },
+    onToast: toast,
+  });
 }
 
-/** 没装时见时的兜底：只把纸面上的文字送去浏览器打印，不带纸色、纸纹和卡片背景 */
-function printPaperOnly() {
-  const src = card.querySelector('.paper');
-  if (!src) return;
-  const clean = card.cloneNode(true);
-  clean.removeAttribute('id');
-  clean.querySelectorAll('.fav-hotzone, .paper-fav').forEach(n => n.remove());
-  const paper = clean.querySelector('.paper');
-  if (!paper) return;
-
-  const bodyAttrs = ['data-align', 'data-v-align', 'data-wmode']
-    .map(k => {
-      const v = document.body.getAttribute(k);
-      return v ? `${k}="${v}"` : '';
-    })
-    .filter(Boolean)
-    .join(' ');
-  const bodyStyle = `${document.body.getAttribute('style') || ''};background:#fff`;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // 页面标题：诗文-标题·作者·朝代
-  const headText = [current && current.title, current && current.author, current && current.dynasty]
-    .filter(Boolean).join('·');
-  const title = esc(headText ? `诗文-${headText}` : '诗文');
-
-  const w = window.open('', '_blank');
-  if (!w) { toast('打印窗口被拦截，请允许弹窗后重试'); return; }
-  const doc = w.document;
-  doc.open();
-  doc.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${title}</title>
-<link rel="stylesheet" href="${chrome.runtime.getURL('shared/theme.css')}">
-<link rel="stylesheet" href="${chrome.runtime.getURL('poem.css')}">
-<style>
-  @page { margin: 12mm; }
-  html { background: #fff; }
-  /* 打印时绝对不要撑满页高：一页装不下或溢出一个像素，浏览器就会再补一张空白页 */
-  html, body { height: auto !important; min-height: 0 !important; overflow: hidden !important; }
-  body { margin: 0; background: #fff !important; }
-  /* .stage 改成按内容高度、不居中占满整页（横向纸页更矮时尤其明显），左右仍居中 */
-  .stage { display: block !important; padding: 0 !important; min-height: 0 !important; height: auto !important; flex: 0 0 auto !important; }
-  .card { margin: 0 auto !important; max-width: 100vw !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; break-inside: avoid; }
-  /* 纸面高度用的是 vh（如 68vh），换成横向纸页时按纸高算会接近甚至超过一页高，
-     溢出的那一小截被浏览器当成第二页且没有内容 → 空白页。这里把溢出裁掉。 */
-  .paper { break-inside: avoid;
-    --surface: #fff; --surface-edge: #fff; --ink: #111; --ink-soft: #333; --ink-faint: #555;
-    background: #fff !important; background-image: none !important;
-    box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
-    max-width: 100vw !important; overflow: visible !important;
-  }
-  .paper::before, .paper::after { content: none !important; background: none !important; }
-</style></head><body ${bodyAttrs} style="${bodyStyle}">${clean.outerHTML}</body></html>`);
-  doc.close();
-  // 正文字体等变量写在原页面 <html> 的内联样式上（--font-body / --font-title），一并复制过来
-  try {
-    const rootStyle = document.documentElement.getAttribute('style');
-    if (rootStyle) w.document.documentElement.setAttribute('style', rootStyle);
-  } catch { /* 忽略 */ }
-
-  const fire = () => {
-    // 打印预览开着时浏览器不允许关闭该窗口，必须等预览退出（打印或取消）后再关
-    try {
-      w.addEventListener('afterprint', () => {
-        setTimeout(() => { try { w.close(); } catch { /* 忽略 */ } }, 0);
-      }, { once: true });
-    } catch { /* 忽略 */ }
-    try { w.focus(); w.print(); } catch { /* 用户取消 */ }
-  };
-  if (doc.readyState === 'complete') setTimeout(fire, 320);
-  else w.addEventListener('load', () => setTimeout(fire, 320), { once: true });
-}
+/**
+ * 字数提示的显隐：按住 Ctrl 显示，松开隐藏。
+ * 光标在输入框里时不打扰（那是 Ctrl+A / Ctrl+V 之类）。
+ */
+const isTyping = () => {
+  const a = document.activeElement;
+  return Boolean(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Control' && !isTyping()) showWordCount(true);
+}, true);
+document.addEventListener('keyup', e => {
+  if (e.key === 'Control') showWordCount(false);
+}, true);
+window.addEventListener('blur', () => showWordCount(false));
 
 /** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
 function paintFavState(on) {
@@ -335,6 +288,8 @@ function paint(item, { push }) {
     maxWidth: Math.round(window.innerWidth * 0.95),
   });
   syncTypesetFlag();
+  // 换诗时若还按着 Ctrl，提示里的字数跟着更新
+  if (countEl && !countEl.hidden) showWordCount(true);
   requestAnimationFrame(() => applyWidthMode(card));
   syncNoteBtn();
   // 地址栏记下当前诗的 id：刷新后停在原处，也能直接分享这一首
@@ -546,7 +501,7 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
       toast(`截图失败：${String(err?.message || err).slice(0, 40)}`);
     }
   } else if (act === 'print') {
-    await printViaShijian();
+    await printCurrent();
   } else if (act === 'history') {
     location.href = 'history.html';
   } else if (act === 'settings') {

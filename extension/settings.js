@@ -38,6 +38,8 @@ function renderBgList() {
     el.className = 'bg-item';
     el.dataset.bg = key;
     el.textContent = label;
+    // 「默认」不是固定色：纸面会跟随明暗模式（浅色主题用宣纸色，深色主题用深墨色）
+    if (key === 'none') el.title = '跟随明暗模式：浅色主题为宣纸色，深色主题为深色纸';
     list.appendChild(el);
   }
 }
@@ -67,6 +69,7 @@ function paint() {
   $('shotArea').value = settings.shotArea === 'paper' ? 'paper' : 'card';
   $('showMeta').checked = settings.showMeta !== false;
   $('showNote').checked = settings.showNote !== false;
+  $('printViaShijian').checked = settings.printViaShijian !== false;
   $('fontBody').value = settings.fontBody || '';
   $('fontTitle').value = settings.fontTitle || '';
   setNum('fontSizeBody', settings.fontSizeBody);
@@ -485,6 +488,7 @@ async function boot() {
   }
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
+  $('printViaShijian').addEventListener('change', e => update({ printViaShijian: e.target.checked }));
   $('shotDownload').addEventListener('change', e => update({ shotDownload: e.target.checked }));
   $('shotClipboard').addEventListener('change', e => update({ shotClipboard: e.target.checked }));
   $('shotBg').addEventListener('change', e => update({ shotBg: e.target.checked }));
@@ -863,4 +867,38 @@ async function scanFonts() {
   }
 }
 
+/** 右侧悬浮导航：按区块 h2 标题生成，点击滚动到分区，滚动时高亮当前所在分区 */
+function buildSideNav() {
+  const nav = document.getElementById('side-nav');
+  if (!nav) return;
+  const sections = [...document.querySelectorAll('main .block')].filter(s => s.querySelector('h2'));
+  if (!sections.length) return;
+
+  const items = sections.map(sec => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = sec.querySelector('h2').textContent.trim();
+    btn.addEventListener('click', () => {
+      sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    nav.appendChild(btn);
+    return { sec, btn };
+  });
+
+  let raf = 0;
+  const spy = () => {
+    raf = 0;
+    let cur = 0;
+    const line = Math.round(window.innerHeight * 0.28);
+    items.forEach(({ sec }, i) => { if (sec.getBoundingClientRect().top <= line) cur = i; });
+    // 滚到底时最后一块内容少、顶部到不了判定线，兜底高亮最后一项
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) cur = items.length - 1;
+    items.forEach(({ btn }, i) => { btn.dataset.on = String(i === cur); });
+  };
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
+  window.addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(spy); });
+  spy();
+}
+
 boot();
+buildSideNav();

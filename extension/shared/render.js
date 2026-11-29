@@ -220,10 +220,15 @@ function build(card, item, settings, cap, opts = {}) {
   wireAuthorSearch(paper, head, item);
 }
 
+/** 悬停浮出的搜索按钮只给屏幕上的展开页，浮层与打印渲染台都不需要 */
+function noHoverSurface() {
+  const s = document.body && document.body.dataset.surface;
+  return s === 'popup' || s === 'print';
+}
+
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
 function wireSearchFirstLine(paper, body, item) {
-  // 浮层（popup）空间小，只在展开页显示
-  if (document.body.dataset.surface === 'popup') return;
+  if (noHoverSurface()) return;
   const first = splitSentences((item.lines || []).join(''))[0] || '';
   const query = first.replace(/[，。；：！？、…·\s“”"'‘’「」『』《》〈〉（）()]/g, '');
   const anchor = body.querySelector('.clause');
@@ -285,8 +290,7 @@ function wireSearchFirstLine(paper, body, item) {
 
 /** 标题上悬停时，在来源诗库标签前浮出搜索按钮，点击拿标题去古诗文网查 */
 function wireTitleSearch(title, item) {
-  // 浮层（popup）空间小，只在展开页显示
-  if (document.body.dataset.surface === 'popup') return;
+  if (noHoverSurface()) return;
   const query = String(item.title || '').trim();
   if (!query) return;
 
@@ -315,8 +319,7 @@ function wireTitleSearch(title, item) {
 
 /** 作者上悬停时浮出搜索按钮，点击打开古诗文网作者页 */
 function wireAuthorSearch(paper, head, item) {
-  // 浮层（popup）空间小，只在展开页显示
-  if (document.body.dataset.surface === 'popup') return;
+  if (noHoverSurface()) return;
   const author = String(item.author || '').trim();
   const byline = head.querySelector('.byline');
   if (!author || !byline) return;

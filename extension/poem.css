@@ -348,3 +348,22 @@ body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8);
   border-radius: 14px;
   pointer-events: none;
 }
+
+/* 按住 Ctrl 时在纸张顶部居中显示正文字数 */
+.wordcount {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.wordcount[hidden] { display: none; }

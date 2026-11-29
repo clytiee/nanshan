@@ -133,6 +133,25 @@ body[data-bg="cool"] .paper { background-image: linear-gradient(158deg, #f0f3f2 
 body[data-bg="ink"] .paper { background-image: linear-gradient(158deg, #54554f 0%, #2d2e29 55%, #1c1d19 100%); --ink: #eee7d6; --ink-soft: #c3baa6; --ink-faint: #9d947f; }
 body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 0%, #523830 55%, #34231f 100%); --ink: #f7ecdb; --ink-soft: #d9c3ae; --ink-faint: #b39983; }
 
+/* 深色模式下，暖黄 / 冷灰仍是浅底纸：纸面文字回到墨色，否则深色主题的浅字压在浅底上看不清 */
+body[data-mode="dark"][data-bg="warm"] .paper,
+body[data-mode="dark"][data-bg="cool"] .paper {
+  --ink: #2a2620;
+  --ink-soft: #5f5748;
+  --ink-faint: #8b8271;
+  --accent: #8c2b22;
+}
+/* 浅底纸上的宣纸噪点与暗角按浅色纸处理（深色纸才用提亮/加深的那一套） */
+body[data-mode="dark"][data-bg="warm"] .paper::before,
+body[data-mode="dark"][data-bg="cool"] .paper::before {
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+}
+body[data-mode="dark"][data-bg="warm"] .paper::after,
+body[data-mode="dark"][data-bg="cool"] .paper::after {
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.09) 100%);
+}
+
 /* ---------- 文字 ---------- */
 .title {
   position: relative;

@@ -61,7 +61,7 @@ function itemAllowed(item, pool, settings) {
 }
 
 /** 超长诗文的门槛：正文（标题作者不计）去标点空白后超过这个字数就不随机 */
-const LONG_TEXT_LIMIT = 240;
+const LONG_TEXT_LIMIT = 160;
 
 function textChars(item) {
   const text = Array.isArray(item.stanzas) && item.stanzas.length

@@ -294,6 +294,9 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
 }
 .bg-item[data-on="true"] { border-color: var(--accent); }
 .bg-item[data-bg="none"] { background: #f5ecd8; }
+/* 「默认」的纸色跟着明暗模式走，色块也照实显示，别让人误以为它是浅色 */
+body[data-mode="dark"] .bg-item[data-bg="none"] { background: #1b1a17; color: rgba(231, 223, 205, 0.82); }
+body[data-mode="dark"][data-style="minimal"] .bg-item[data-bg="none"] { background: #17171a; color: rgba(232, 232, 234, 0.82); }
 .bg-item[data-bg="warm"] { background: linear-gradient(155deg, #fcf3dd, #eeddba); }
 .bg-item[data-bg="cool"] { background: linear-gradient(155deg, #eef1f1, #dfe5e4); color: rgba(30, 50, 50, 0.7); }
 .bg-item[data-bg="ink"] { background: linear-gradient(155deg, #4a4b48, #23241f); color: rgba(240, 235, 220, 0.85); }
@@ -412,4 +415,52 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
   padding: 7px 14px;
   border-radius: 14px;
   pointer-events: none;
+}
+
+/* 右侧悬浮导航：按区块标题生成，滚动时高亮当前所在分区 */
+.side-nav {
+  position: fixed;
+  right: max(16px, calc((100vw - 880px) / 2 - 96px));
+  top: 33%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ui-bg) 84%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-ui);
+}
+.side-nav button {
+  appearance: none;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  text-align: left;
+  white-space: nowrap;
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.side-nav button:hover { background: var(--ui-hover); color: var(--ink); }
+.side-nav button[data-on="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* 中等窗口：右侧空位变窄，导航收紧一些但仍保留 */
+@media (max-width: 1040px) {
+  .side-nav { padding: 6px 4px; right: 8px; }
+  .side-nav button { font-size: 11px; padding: 4px 6px; letter-spacing: 0.04em; }
+}
+/* 再窄就真的没地方放了，隐藏 */
+@media (max-width: 900px) {
+  .side-nav { display: none; }
 }

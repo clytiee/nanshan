@@ -1,16 +1,21 @@
 import { getHistory, getFavorites, getSettings } from './shared/store.js';
-import { applyBodySettings } from './shared/render.js';
+import { applyBodySettings, layoutFor } from './shared/render.js';
+import { printPoems } from './shared/print.js';
 
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
 const more = document.getElementById('more');
 const search = document.getElementById('search');
 const favBtn = document.getElementById('to-fav');
+const pickAllBtn = document.getElementById('pick-all');
+const printBtn = document.getElementById('print-sel');
 
 let all = [];
 let filtered = [];
 let rendered = 0;
 let onlyFav = false;
+let settings = null;
+const chosen = new Set();          // 选中的诗文 id，切换搜索/收藏时清空
 const PAGE = 60;
 
 function formatTime(ts) {
@@ -23,7 +28,47 @@ function formatTime(ts) {
   return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
 }
 
+/* 轻量提示：历史页没有展开页的 toast 元素，这里临时造一个 */
+let toastEl = null;
+let toastTimer = 0;
+function toast(msg) {
+  if (!toastEl) {
+    toastEl = document.createElement('div');
+    toastEl.className = 'app-toast';
+    document.body.appendChild(toastEl);
+  }
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, 1800);
+}
+
+function syncPrintBtn() {
+  const n = chosen.size;
+  printBtn.textContent = n ? `打印选中（${n}）` : '打印选中';
+  printBtn.disabled = n === 0 || !settings;
+  const visibleIds = filtered.map(x => x.id);
+  const allPicked = visibleIds.length > 0 && visibleIds.every(id => chosen.has(id));
+  pickAllBtn.textContent = allPicked ? '取消全选' : '全选';
+  pickAllBtn.disabled = visibleIds.length === 0;
+}
+
 function rowFor(item) {
+  const row = document.createElement('div');
+  row.className = 'row';
+
+  const chk = document.createElement('input');
+  chk.type = 'checkbox';
+  chk.className = 'chk';
+  chk.checked = chosen.has(item.id);
+  chk.title = '选中后可一起打印';
+  chk.setAttribute('aria-label', `选中「${item.title}」`);
+  chk.addEventListener('change', () => {
+    if (chk.checked) chosen.add(item.id);
+    else chosen.delete(item.id);
+    syncPrintBtn();
+  });
+
   const el = document.createElement('button');
   el.className = 'item';
   const t = document.createElement('div');
@@ -51,7 +96,9 @@ function rowFor(item) {
   el.addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL(`poem.html?id=${encodeURIComponent(item.id)}`) });
   });
-  return el;
+
+  row.append(chk, el);
+  return row;
 }
 
 function renderChunk() {
@@ -76,15 +123,31 @@ function applyFilter() {
   filtered = q
     ? all.filter(x => (x.title || '').includes(q) || (x.author || '').includes(q) || (x.lines || []).join('').includes(q))
     : all.slice();
+  chosen.clear();
   list.textContent = '';
   rendered = 0;
   empty.textContent = onlyFav ? '还没有收藏' : '还没有记录';
   empty.hidden = filtered.length > 0;
   renderChunk();
+  syncPrintBtn();
+}
+
+async function printSelected() {
+  const items = [...chosen].map(id => all.find(x => x.id === id)).filter(Boolean);
+  if (!items.length || !settings) return;
+  printBtn.disabled = true;
+  const label = printBtn.textContent;
+  printBtn.textContent = '排版中…';
+  try {
+    await printPoems(items, settings, { layout: { ...layoutFor(settings, 'full') }, onToast: toast });
+  } finally {
+    printBtn.textContent = label;
+    syncPrintBtn();
+  }
 }
 
 async function boot() {
-  const settings = await getSettings();
+  settings = await getSettings();
   applyBodySettings(settings);
   all = onlyFav ? await getFavorites() : await getHistory();
   applyFilter();
@@ -96,8 +159,21 @@ async function boot() {
     all = onlyFav ? await getFavorites() : await getHistory();
     applyFilter();
   });
+  pickAllBtn.addEventListener('click', () => {
+    const visibleIds = filtered.map(x => x.id);
+    const allPicked = visibleIds.length > 0 && visibleIds.every(id => chosen.has(id));
+    if (allPicked) chosen.clear();
+    else visibleIds.forEach(id => chosen.add(id));
+    list.querySelectorAll('.row').forEach((row, i) => {
+      const item = filtered[i];
+      if (item) row.querySelector('.chk').checked = chosen.has(item.id);
+    });
+    syncPrintBtn();
+  });
+  printBtn.addEventListener('click', printSelected);
   document.getElementById('back').addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('poem.html') });
+    // 在当前标签页里回到读诗页，不再另开一张
+    location.href = chrome.runtime.getURL('poem.html');
   });
 }
 
