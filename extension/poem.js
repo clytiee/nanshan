@@ -62,6 +62,133 @@ function applyWidthMode(card) {
   if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
 }
 
+/** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
+function paintFavState(on) {
+  const top = document.querySelector('[data-act="fav"]');
+  if (top) top.dataset.on = String(on);
+  const mark = document.getElementById('paper-fav');
+  if (mark) {
+    mark.dataset.on = String(on);
+    mark.title = on ? '已收藏' : '收藏';
+    mark.setAttribute('aria-label', mark.title);
+  }
+}
+
+/** 取消收藏时，把红丝带书签打碎，碎片四散淡出 */
+function burstFav() {
+  const mark = document.getElementById('paper-fav');
+  if (!mark) return;
+  const box = mark.getBoundingClientRect();
+  if (box.width < 6 || box.height < 6) return;
+  // 书签本体立刻退场，画面里只留碎片
+  mark.classList.add('is-bursting');
+  const zone = mark.previousElementSibling;
+  const release = () => {
+    mark.classList.remove('is-bursting');
+    document.removeEventListener('pointermove', onMove);
+  };
+  // 鼠标离开右上角热区后才恢复，下次进入能重新浮出
+  const onMove = e => {
+    const r = (zone && zone.classList.contains('fav-hotzone') ? zone : mark).getBoundingClientRect();
+    const pad = 8;
+    if (e.clientX < r.left - pad || e.clientX > r.right + pad || e.clientY < r.top - pad || e.clientY > r.bottom + pad) release();
+  };
+  document.addEventListener('pointermove', onMove);
+  const cols = 3;
+  const rows = 5;
+  const w = box.width / cols;
+  const h = box.height / rows;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      // 最后一行中间那片只画上面一截，留住书签底部的缺口
+      const notch = row === rows - 1 && col === Math.floor(cols / 2);
+      const shard = document.createElement('span');
+      shard.style.cssText = [
+        'position:fixed',
+        'pointer-events:none',
+        'z-index:40',
+        `left:${box.left + col * w}px`,
+        `top:${box.top + row * h}px`,
+        `width:${w}px`,
+        `height:${notch ? h * 0.55 : h}px`,
+        'background:var(--accent)',
+        'will-change:transform,opacity',
+      ].join(';');
+      document.body.appendChild(shard);
+      const dx = (col - 1) * 16 + (Math.random() * 2 - 1) * 40;
+      const dy = 20 + Math.random() * 80;
+      const rot = (Math.random() * 2 - 1) * 220;
+      shard.animate(
+        [
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg)`, opacity: 0 },
+        ],
+        {
+          duration: 760 + Math.random() * 420,
+          delay: Math.random() * 110,
+          easing: 'cubic-bezier(.22,.55,.28,1)',
+          fill: 'forwards',
+        },
+      );
+      setTimeout(() => shard.remove(), 1600);
+    }
+  }
+}
+
+/** 收藏时从书签位置向上冒出一串小爱心泡泡 */
+function heartsFav() {
+  const mark = document.getElementById('paper-fav');
+  if (!mark) return;
+  const box = mark.getBoundingClientRect();
+  if (box.width < 6 || box.height < 6) return;
+  const heart = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" stroke="none"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z"/></svg>';
+  for (let i = 0; i < 7; i++) {
+    const size = 8 + Math.random() * 6;
+    const h = document.createElement('span');
+    h.style.cssText = [
+      'position:fixed',
+      'pointer-events:none',
+      'z-index:40',
+      `left:${box.left + box.width / 2 - size / 2 + (Math.random() * 2 - 1) * 12}px`,
+      `top:${box.top + box.height * 0.45}px`,
+      `width:${size}px`,
+      `height:${size}px`,
+      i % 3 === 1 ? 'color:color-mix(in srgb, var(--accent) 55%, transparent)' : 'color:var(--accent)',
+      'will-change:transform,opacity',
+    ].join(';');
+    h.innerHTML = heart;
+    document.body.appendChild(h);
+    const dx = (Math.random() * 2 - 1) * 30;
+    const rise = 48 + Math.random() * 56;
+    const rot = (Math.random() * 2 - 1) * 28;
+    h.animate(
+      [
+        { transform: 'translate(0,0) scale(.5)', opacity: 0 },
+        { transform: `translate(${dx * 0.35}px,${-rise * 0.4}px) scale(1.05)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${dx}px,${-rise}px) scale(1.45) rotate(${rot}deg)`, opacity: 0 },
+      ],
+      {
+        duration: 980 + Math.random() * 460,
+        delay: i * 60,
+        easing: 'cubic-bezier(.25,.6,.35,1)',
+        fill: 'forwards',
+      },
+    );
+    setTimeout(() => h.remove(), 2000);
+  }
+}
+
+async function toggleFav() {
+  if (!current) return;
+  const mark = document.getElementById('paper-fav');
+  const wasOn = Boolean(mark && mark.dataset.on === 'true');
+  const { added } = await toggleFavorite(current);
+  if (wasOn && !added) burstFav();
+  else if (!wasOn && added) heartsFav();
+  paintFavState(added);
+  toast(added ? '已收藏' : '已取消收藏');
+}
+
 function toast(text) {
   toastEl.textContent = text;
   toastEl.hidden = false;
@@ -111,7 +238,7 @@ function paint(item, { push }) {
       window.history.replaceState(null, '', window.location.pathname + search);
     }
   } catch { /* file:// 下个别环境不允许改地址，忽略 */ }
-  isFavorite(item.id).then(v => { document.querySelector('[data-act="fav"]').dataset.on = String(v); });
+  isFavorite(item.id).then(v => paintFavState(v));
   if (push) {
     cursor = 0;
     // 记下写入 promise：紧接着点「上一首」时要等它落盘，否则会读到还没更新的列表
@@ -299,9 +426,7 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     await navigator.clipboard.writeText(plainText(current));
     toast('已复制');
   } else if (act === 'fav') {
-    const { added } = await toggleFavorite(current);
-    btn.dataset.on = String(added);
-    toast(added ? '已收藏' : '已取消收藏');
+    await toggleFav();
   } else if (act === 'note') {
     const note = card.querySelector('.note');
     if (!note) return;
@@ -626,6 +751,7 @@ document.addEventListener('mousedown', e => {
   if (selBtn.contains(e.target) || hanBtn.contains(e.target)) return;
   hideSelSearch();
 });
+document.getElementById('paper-fav').addEventListener('click', () => toggleFav());
 window.addEventListener('scroll', hideSelSearch, { passive: true, capture: true });
 // 按下按钮时别让选区先被清掉，否则 click 拿不到选中的文字
 selBtn.addEventListener('mousedown', e => e.preventDefault());

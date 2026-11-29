@@ -142,6 +142,52 @@ body {
 /* 单字时挂在搜索按钮右侧的汉典入口 */
 .han-search img { width: 14px; height: 14px; display: block; object-fit: contain; }
 
+/* 纸张上沿的书签：上边贴住纸张，向下垂一条，底部留书签缺口；
+   只有鼠标进到右上角热区才从上往下渐显，已收藏时常显 */
+.fav-hotzone {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  width: 46px;
+  height: 48px;
+  z-index: 7;
+}
+.paper-fav {
+  position: absolute;
+  top: 0;
+  right: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .1);
+  color: var(--ink-soft);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-14px);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
+  transition: opacity .18s ease, transform .24s cubic-bezier(.22, .61, .36, 1), background .15s ease;
+  z-index: 8;
+}
+.fav-hotzone:hover + .paper-fav,
+.paper-fav:hover,
+.paper-fav:focus-visible { opacity: 1; pointer-events: auto; transform: none; }
+.paper-fav:hover { background: color-mix(in srgb, var(--accent) 44%, transparent); }
+/* 取消收藏的瞬间先让书签退场，只留碎片，免得它靠 hover 还赖着不走 */
+.paper-fav.is-bursting {
+  opacity: 0 !important;
+  transform: translateY(-14px) !important;
+  pointer-events: none !important;
+  transition: opacity .1s linear, transform .1s linear;
+}
+.paper-fav[data-on="true"] { opacity: 1; pointer-events: auto; transform: none; background: var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+
 .btn:hover { background: var(--ui-hover); color: var(--ink); }
 /* hidden 属性会被上面的 display:inline-flex 覆盖，单独兜底 */
 .btn[hidden] { display: none; }
@@ -228,6 +274,7 @@ body {
 :root { --paper-h-v: 68vh; }
 
 .card {
+  position: relative;
   width: min(820px, 92vw);
   min-height: var(--paper-h-v);
   border: 1px solid var(--surface-edge);
