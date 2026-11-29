@@ -6,6 +6,8 @@
 
 ### 整页模式
 <img width="2664" height="1878" alt="image" src="https://github.com/user-attachments/assets/37ebe687-9511-46f3-a4ec-48c2b4207632" />
+
+### 收藏书签
 <img width="2698" height="1878" alt="image" src="https://github.com/user-attachments/assets/f2bb13d7-d8e0-4e95-ad36-051dd13de3f6" />
 
 ### 本地搜索
@@ -14,15 +16,22 @@
 ### 截图功能
 <img width="1762" height="1281" alt="image" src="https://github.com/user-attachments/assets/b1de9de8-c631-4720-8335-80f815a243ac" />
 
+### 打印-调用时见
+<img width="2698" height="1878" alt="image" src="https://github.com/user-attachments/assets/bb923871-0fd5-42cc-9ef3-d3ec2792e4e4" />
+
+### 打印-调用系统
+<img width="2696" height="1877" alt="image" src="https://github.com/user-attachments/assets/09db457d-1b09-4705-9ecc-72ff9154874f" />
+
+### 暗黑模式
+<img width="2556" height="1888" alt="image" src="https://github.com/user-attachments/assets/28c746bb-385c-402d-891a-f0bdaa9b3ae7" />
+
 ### 图标弹窗模式
 <img width="880" height="861" alt="image" src="https://github.com/user-attachments/assets/e6f23123-62c4-4944-8b9f-4fdaebda75b9" />
 
 ### 设置
-<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/77f0ddf2-bb08-49fd-bb92-75f3c9077648" />
-
-<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/537142d9-7535-4e1c-9a5e-54c465f41e45" />
-
-<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/e5489822-75c2-4c29-8b87-2f746930d5d9" />
+<img width="2048" height="1888" alt="image" src="https://github.com/user-attachments/assets/191c1c5d-d49b-4815-b6e6-d895723ffa2d" />
+<img width="2048" height="1888" alt="image" src="https://github.com/user-attachments/assets/e65ca995-3500-495c-aa59-bc5ce1f5804b" />
+<img width="2048" height="1344" alt="image" src="https://github.com/user-attachments/assets/ce2cbb06-3fce-442c-92b5-9e865a86ee91" />
 
 ### 历史记录
 <img width="2588" height="1888" alt="image" src="https://github.com/user-attachments/assets/1dd7019e-8114-435e-a8d2-ff710b8a0de0" />
