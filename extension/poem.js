@@ -62,6 +62,41 @@ function applyWidthMode(card) {
   if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
 }
 
+/** 「时见」扩展 ID：借它自己的竖排/板框预览页排版打印，随机诗文只负责投递数据 */
+const SHIJIAN_EXT_ID = 'abcmjmfokohgnminmnpjndfkmngmkkol';
+
+/** 取纸上实际排完版的正文：一个 .clause 就是显示中的一列/一行，.stanza-gap 补空行 */
+function renderedBodyLines() {
+  const body = card.querySelector('.paper .body');
+  if (!body) return (current.lines || []);
+  const out = [];
+  for (const el of body.children) {
+    if (el.classList.contains('clause')) out.push(el.textContent.trim());
+    else if (el.classList.contains('stanza-gap')) out.push('');
+  }
+  return out.some(Boolean) ? out : (current.lines || []);
+}
+
+async function printViaShijian() {
+  if (!current) return;
+  const subtitle = [current.dynasty, current.author].filter(Boolean).join(' · ');
+  const body = renderedBodyLines().join('\n');
+  // 赏析只在页面上真的展开显示时才带过去；带过去交给时见按「题记」小字排版
+  const noteEl = card.querySelector('.paper .note');
+  const noteShown = Boolean(noteEl && noteEl.classList.contains('open'));
+  const epigraph = noteShown ? String(current.note || '').trim() : '';
+  try {
+    const res = await chrome.runtime.sendMessage(SHIJIAN_EXT_ID, {
+      type: 'print-poem',
+      item: { title: current.title || '', subtitle, text: body, epigraph },
+    });
+    if (res && res.success) toast('已交给「时见」排版');
+    else toast('「时见」没有接住：' + ((res && res.error) || '未知原因'));
+  } catch {
+    toast('没找到「时见」，请确认它已安装并启用');
+  }
+}
+
 /** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
 function paintFavState(on) {
   const top = document.querySelector('[data-act="fav"]');
@@ -439,6 +474,8 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     } catch (err) {
       toast(`截图失败：${String(err?.message || err).slice(0, 40)}`);
     }
+  } else if (act === 'print') {
+    await printViaShijian();
   } else if (act === 'history') {
     location.href = 'history.html';
   } else if (act === 'settings') {
