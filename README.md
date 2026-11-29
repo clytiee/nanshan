@@ -5,14 +5,17 @@
 ## 截图
 
 ### 整页模式
-<img width="2588" height="1888" alt="image" src="https://github.com/user-attachments/assets/05dbce3a-12c8-4b64-b008-12ab686ccd52" />
+<img width="1762" height="1281" alt="image" src="https://github.com/user-attachments/assets/b1de9de8-c631-4720-8335-80f815a243ac" />
 
 ### 图标弹窗模式
-<img width="746" height="735" alt="image" src="https://github.com/user-attachments/assets/45d053a2-3418-4354-a11c-92240f7b86b7" />
+<img width="880" height="861" alt="image" src="https://github.com/user-attachments/assets/e6f23123-62c4-4944-8b9f-4fdaebda75b9" />
 
 ### 设置
-<img width="1520" height="1561" alt="image" src="https://github.com/user-attachments/assets/cb0b1746-004b-4898-b628-c951689c0f2e" />
-<img width="1480" height="1888" alt="image" src="https://github.com/user-attachments/assets/1a118425-96f2-416d-bd50-c24a7f61d06c" />
+<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/77f0ddf2-bb08-49fd-bb92-75f3c9077648" />
+
+<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/537142d9-7535-4e1c-9a5e-54c465f41e45" />
+
+<img width="1520" height="1877" alt="image" src="https://github.com/user-attachments/assets/e5489822-75c2-4c29-8b87-2f746930d5d9" />
 
 ### 历史记录
 <img width="2588" height="1888" alt="image" src="https://github.com/user-attachments/assets/1dd7019e-8114-435e-a8d2-ff710b8a0de0" />
