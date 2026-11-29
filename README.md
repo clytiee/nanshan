@@ -5,6 +5,9 @@
 ## 截图
 
 ### 整页模式
+<img width="2664" height="1878" alt="image" src="https://github.com/user-attachments/assets/37ebe687-9511-46f3-a4ec-48c2b4207632" />
+
+### 截图
 <img width="1762" height="1281" alt="image" src="https://github.com/user-attachments/assets/b1de9de8-c631-4720-8335-80f815a243ac" />
 
 ### 图标弹窗模式
