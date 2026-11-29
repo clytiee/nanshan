@@ -69,6 +69,7 @@ function paint() {
   $('shotArea').value = settings.shotArea === 'paper' ? 'paper' : 'card';
   $('showMeta').checked = settings.showMeta !== false;
   $('showNote').checked = settings.showNote !== false;
+  $('cleanBrackets').checked = settings.cleanBrackets === true;
   $('printViaShijian').checked = settings.printViaShijian !== false;
   $('fontBody').value = settings.fontBody || '';
   $('fontTitle').value = settings.fontTitle || '';
@@ -488,6 +489,7 @@ async function boot() {
   }
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
+  $('cleanBrackets').addEventListener('change', e => update({ cleanBrackets: e.target.checked }));
   $('printViaShijian').addEventListener('change', e => update({ printViaShijian: e.target.checked }));
   $('shotDownload').addEventListener('change', e => update({ shotDownload: e.target.checked }));
   $('shotClipboard').addEventListener('change', e => update({ shotClipboard: e.target.checked }));

@@ -594,7 +594,24 @@ function ensureTitleVisible(paper) {
   }
 }
 
+/** 版式「清理括号」：把全角（）与半角() 连同括号内的文字一起去掉 */
+export function stripBracketText(text) {
+  return String(text || '')
+    .replace(/（[^（）]*）/g, '')
+    .replace(/\([^()]*\)/g, '');
+}
+
+/** 只清理正文（lines / stanzas），标题、作者、赏析保持原样 */
+function withoutBrackets(item) {
+  const lines = Array.isArray(item.lines) ? item.lines.map(stripBracketText) : item.lines;
+  const stanzas = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.map(group => group.map(stripBracketText))
+    : item.stanzas;
+  return { ...item, lines, stanzas };
+}
+
 export function renderPoem(card, item, settings, opts = {}) {
+  if (settings.cleanBrackets) item = withoutBrackets(item);
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
   card.style.setProperty('--align', settings.align || 'right');
