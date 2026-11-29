@@ -6,11 +6,12 @@
 
 ### 整页模式
 <img width="2664" height="1878" alt="image" src="https://github.com/user-attachments/assets/37ebe687-9511-46f3-a4ec-48c2b4207632" />
+<img width="2698" height="1878" alt="image" src="https://github.com/user-attachments/assets/f2bb13d7-d8e0-4e95-ad36-051dd13de3f6" />
 
 ### 本地搜索
 <img width="2664" height="1878" alt="image" src="https://github.com/user-attachments/assets/c877df62-e1e1-4719-871f-9d1ccbff2fa3" />
 
-### 截图
+### 截图功能
 <img width="1762" height="1281" alt="image" src="https://github.com/user-attachments/assets/b1de9de8-c631-4720-8335-80f815a243ac" />
 
 ### 图标弹窗模式
