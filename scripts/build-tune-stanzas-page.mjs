@@ -332,7 +332,6 @@ const html = `<!doctype html>
   <button class="btn" id="attach" title="请选仓库里的 scripts/tune-stanzas.tsv；绑定后每次标注都会直接写进这个文件">绑定保存文件</button>
   <button class="btn" id="dl" title="下载到浏览器下载目录，随后可拷进 scripts/">保存到下载目录</button>
   <span class="stat" id="saveState"></span>
-  <button class="btn" id="reset">清空重来</button>
 </div>
 <div class="wrap" id="list"></div>
 <div class="jump">
@@ -344,6 +343,7 @@ const html = `<!doctype html>
   <span style="margin-left:auto"></span>
   <button class="btn primary" id="export">导出 TSV</button>
   <button class="btn" id="syncJson" title="以 TSV 为准全量覆盖：先把标注写入 tsv，再读回 tsv 写 json（断句/分阕有值写入、空值清空，最后重建 layout）">写入词牌数据</button>
+  <button class="btn" id="reset" title="清空浏览器里的全部标注（含疑难标记），不影响已写入的文件">清空重来</button>
 </div>
 
 <dialog id="dlg">
@@ -455,13 +455,13 @@ async function flushFile() {
   };
   try {
     await writeOnce();
-    setState('已写入 ' + (fileHandle.name || '文件') + ' · ' + stamp());
+    setState('已写入 ' + (fileHandle.name || '文件') + lastNote + ' · ' + stamp());
   } catch (e) {
     // InvalidStateError 多为句柄过期（文件被移动/另存/编辑器占用），换新句柄前先等一拍重试一次
     try {
       await new Promise(r => setTimeout(r, 200));
       await writeOnce();
-      setState('已写入 ' + (fileHandle.name || '文件') + ' · ' + stamp());
+      setState('已写入 ' + (fileHandle.name || '文件') + lastNote + ' · ' + stamp());
       return;
     } catch (e2) {
       fileHandle = null;
@@ -471,7 +471,9 @@ async function flushFile() {
   }
 }
 // 串行化，避免连点时并发写同一个文件
-function save() {
+let lastNote = '';   // 这次保存是哪个词牌、哪类改动，写文件成功后显示在状态条上
+function save(note) {
+  lastNote = note ? '（' + note + '）' : '';
   localStorage.setItem(KEY, JSON.stringify(splitMap));
   localStorage.setItem(DKEY, JSON.stringify(doubtMap));
   localStorage.setItem(BKKEY, JSON.stringify(breakMap));
@@ -907,7 +909,7 @@ function card(d) {
   const doubtBtn = meta.querySelector('.doubt');
   if (doubtBtn) doubtBtn.onclick = () => {
     if (doubtMap[d.tune]) delete doubtMap[d.tune]; else doubtMap[d.tune] = 1;
-    save(); render();
+    save(d.tune + " 疑难"); render();
   };
 
   // 词牌下的样本下拉：点开列出全部样本，可输入作者或句子筛选；离开后恢复显示当前样本
@@ -1036,7 +1038,7 @@ function card(d) {
       }).filter(x => x > 0 && x < shownRows.length);
       splitMap[d.tune] = [...new Set(moved)].sort((a, b) => a - b);
     }
-    save(); render();
+    save(d.tune + " 断句"); render();
   };
   // 已确认断句的词牌，给一个「原换行」对照：右侧拉出一层，按数据源原本的断行显示
   // （逗号处断开的行并成一句），方便看模板到底改了什么
@@ -1108,7 +1110,7 @@ function card(d) {
       localStorage.setItem(TKEY, '0');
       syncTplBtn();
     }
-    save(); render();
+    save(d.tune + (editMap[d.tune] ? " 进入编辑" : " 退出编辑")); render();
   };
   head.querySelector('.b2').onclick = () => {
     const hasInl = Object.keys(inlineMap).some(k => k.startsWith(d.tune + '#'));
@@ -1117,14 +1119,14 @@ function card(d) {
     delete wplMap[d.tune];
     for (const k of Object.keys(inlineMap)) if (k.startsWith(d.tune + '#')) delete inlineMap[k];
     editMap[d.tune] = false;
-    save(); render();
+    save(d.tune + " 重置"); render();
   };
 
   const toggleCut = k => {
     const cur = cuts.slice();
     // 标成“不分阕”要留个空数组，别删——删了会被当成“没标过”，元数据的默认分阕又会冒出来
     splitMap[d.tune] = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k].sort((a, b) => a - b);
-    save(); render();
+    save(d.tune + " 分阕"); render();
   };
 
   // 没标过的词牌：按句数一半、落在最近的句号后，给一个虚线预分阕
@@ -1167,7 +1169,7 @@ function card(d) {
   const toggleInline = at => {
     inlineMap[vkey] = inl().includes(at) ? inl().filter(x => x !== at) : [...inl(), at];
     if (!inlineMap[vkey].length) delete inlineMap[vkey];
-    save(); render();
+    save(d.tune + " 行内断"); render();
   };
   // 点标点：正好是某个短行的行末时沿用原来的换行/合并语义，否则记一条行内断点
   const clickPunct = at => {
@@ -1409,7 +1411,7 @@ $('#tplView').addEventListener('click', () => {
 syncTplBtn();
 $('#reset').addEventListener('click', () => {
   if (!confirm('清空所有标注（含疑难标记）？')) return;
-  splitMap = {}; doubtMap = {}; save(); render();
+  splitMap = {}; doubtMap = {}; save("已清空全部标注"); render();
 });
 
 /* ---------- 一键写入词牌数据：等价于 apply-wpl → apply-stanza-lines → build-tune-layout ---------- */
