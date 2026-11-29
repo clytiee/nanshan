@@ -93,8 +93,73 @@ async function printViaShijian() {
     if (res && res.success) toast('已交给「时见」排版');
     else toast('「时见」没有接住：' + ((res && res.error) || '未知原因'));
   } catch {
-    toast('没找到「时见」，请确认它已安装并启用');
+    toast('没找到「时见」，改用浏览器打印');
+    printPaperOnly();
   }
+}
+
+/** 没装时见时的兜底：只把纸面上的文字送去浏览器打印，不带纸色、纸纹和卡片背景 */
+function printPaperOnly() {
+  const src = card.querySelector('.paper');
+  if (!src) return;
+  const clean = card.cloneNode(true);
+  clean.removeAttribute('id');
+  clean.querySelectorAll('.fav-hotzone, .paper-fav').forEach(n => n.remove());
+  const paper = clean.querySelector('.paper');
+  if (!paper) return;
+  paper.style.height = 'auto';
+  paper.style.overflow = 'visible';
+
+  const bodyAttrs = ['data-align', 'data-v-align', 'data-wmode']
+    .map(k => {
+      const v = document.body.getAttribute(k);
+      return v ? `${k}="${v}"` : '';
+    })
+    .filter(Boolean)
+    .join(' ');
+  const bodyStyle = `${document.body.getAttribute('style') || ''};background:#fff`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const title = esc((current && current.title) || '随机诗文');
+
+  const w = window.open('', '_blank');
+  if (!w) { toast('打印窗口被拦截，请允许弹窗后重试'); return; }
+  const doc = w.document;
+  doc.open();
+  doc.write(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${title}</title>
+<link rel="stylesheet" href="${chrome.runtime.getURL('shared/theme.css')}">
+<link rel="stylesheet" href="${chrome.runtime.getURL('poem.css')}">
+<style>
+  @page { margin: 12mm; }
+  html { background: #fff; }
+  body { margin: 0; background: #fff !important; }
+  .stage { padding: 0; min-height: 0; }
+  .card { width: auto !important; max-width: none !important; min-height: 0 !important; margin: 0 auto !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; overflow: visible !important; }
+  .paper {
+    --surface: #fff; --surface-edge: #fff; --ink: #111; --ink-soft: #333; --ink-faint: #555;
+    background: #fff !important; background-image: none !important;
+    box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+    height: auto !important; max-height: none !important; min-height: 0 !important; overflow: visible !important;
+  }
+  .paper::before, .paper::after { content: none !important; background: none !important; }
+</style></head><body ${bodyAttrs} style="${bodyStyle}">${clean.outerHTML}</body></html>`);
+  doc.close();
+  // 正文字体等变量写在原页面 <html> 的内联样式上（--font-body / --font-title），一并复制过来
+  try {
+    const rootStyle = document.documentElement.getAttribute('style');
+    if (rootStyle) w.document.documentElement.setAttribute('style', rootStyle);
+  } catch { /* 忽略 */ }
+
+  const fire = () => {
+    // 打印预览开着时浏览器不允许关闭该窗口，必须等预览退出（打印或取消）后再关
+    try {
+      w.addEventListener('afterprint', () => {
+        setTimeout(() => { try { w.close(); } catch { /* 忽略 */ } }, 0);
+      }, { once: true });
+    } catch { /* 忽略 */ }
+    try { w.focus(); w.print(); } catch { /* 用户取消 */ }
+  };
+  if (doc.readyState === 'complete') setTimeout(fire, 320);
+  else w.addEventListener('load', () => setTimeout(fire, 320), { once: true });
 }
 
 /** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
