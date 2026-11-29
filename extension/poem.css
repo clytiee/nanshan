@@ -137,6 +137,11 @@ body {
 .btn.icon.typeset[data-on="true"],
 .btn.icon.typeset[data-on="true"]:hover { color: var(--accent); }
 
+/* 划词搜索按钮：钉在视口坐标，跟着选区右下角 */
+.sel-search { position: fixed; z-index: 20; }
+/* 单字时挂在搜索按钮右侧的汉典入口 */
+.han-search img { width: 14px; height: 14px; display: block; object-fit: contain; }
+
 .btn:hover { background: var(--ui-hover); color: var(--ink); }
 /* hidden 属性会被上面的 display:inline-flex 覆盖，单独兜底 */
 .btn[hidden] { display: none; }

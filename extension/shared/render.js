@@ -142,6 +142,7 @@ function build(card, item, settings, cap, opts = {}) {
   // 悬停标题时在下方显示来源诗库（池名，缺省退回 collection）
   const srcPool = item.poolLabel || item.collection;
   if (srcPool) title.dataset.pool = srcPool;
+  wireTitleSearch(title, item);
   head.appendChild(title);
 
   if (settings.showMeta !== false) {
@@ -216,6 +217,7 @@ function build(card, item, settings, cap, opts = {}) {
   }
 
   wireSearchFirstLine(paper, body, item);
+  wireAuthorSearch(paper, head, item);
 }
 
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
@@ -232,7 +234,7 @@ function wireSearchFirstLine(paper, body, item) {
   btn.className = 'line-search';
   btn.title = `在古诗文网搜索「${query}」`;
   btn.setAttribute('aria-label', btn.title);
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.7 15.7L21 21"/></svg>';
+  btn.innerHTML = '<img src="icons/gushiwen.ico" alt="">';
   btn.addEventListener('click', e => {
     e.stopPropagation();
     const w = window.open('https://www.gushiwen.cn/search.aspx?value=' + encodeURIComponent(query), '_blank');
@@ -281,8 +283,99 @@ function wireSearchFirstLine(paper, body, item) {
   btn.addEventListener('mouseleave', hide);
 }
 
-/* ---------- 唐诗断行：数据源分行不齐时按固定句式重排 ---------- */
+/** 标题上悬停时，在来源诗库标签前浮出搜索按钮，点击拿标题去古诗文网查 */
+function wireTitleSearch(title, item) {
+  // 浮层（popup）空间小，只在展开页显示
+  if (document.body.dataset.surface === 'popup') return;
+  const query = String(item.title || '').trim();
+  if (!query) return;
 
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'title-search';
+  btn.title = `在古诗文网搜索「${query}」`;
+  btn.setAttribute('aria-label', btn.title);
+  btn.innerHTML = '<img src="icons/gushiwen.ico" alt="">';
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const w = window.open('https://www.gushiwen.cn/search.aspx?value=' + encodeURIComponent(query), '_blank');
+    if (w) w.opener = null;
+  });
+  title.appendChild(btn);
+
+  // 按钮浮在标题盒子外面，用带延迟的显隐把「标题 → 按钮」这段间距连起来
+  let hideTimer = 0;
+  const show = () => { clearTimeout(hideTimer); btn.classList.add('on'); };
+  const hide = () => { hideTimer = setTimeout(() => btn.classList.remove('on'), 160); };
+  title.addEventListener('mouseenter', show);
+  title.addEventListener('mouseleave', hide);
+  btn.addEventListener('mouseenter', show);
+  btn.addEventListener('mouseleave', hide);
+}
+
+/** 作者上悬停时浮出搜索按钮，点击打开古诗文网作者页 */
+function wireAuthorSearch(paper, head, item) {
+  // 浮层（popup）空间小，只在展开页显示
+  if (document.body.dataset.surface === 'popup') return;
+  const author = String(item.author || '').trim();
+  const byline = head.querySelector('.byline');
+  if (!author || !byline) return;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'line-search byline-search';
+  btn.title = `在古诗文网查看「${author}」`;
+  btn.setAttribute('aria-label', btn.title);
+  btn.innerHTML = '<img src="icons/gushiwen.ico" alt="">';
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const w = window.open('https://www.gushiwen.cn/authorv.aspx?name=' + encodeURIComponent(author), '_blank');
+    if (w) w.opener = null;
+  });
+  paper.appendChild(btn);
+
+  // 作者那一段的屏幕矩形（byline 里作者在前，朝代在后，按作者字数截出来）
+  const authorRect = () => {
+    const node = [...byline.childNodes].find(n => n.nodeType === 3 && n.textContent);
+    if (node) {
+      const r = document.createRange();
+      r.setStart(node, 0);
+      r.setEnd(node, Math.min(author.length, node.textContent.length));
+      const rect = r.getBoundingClientRect();
+      if (rect.width || rect.height) return rect;
+    }
+    return byline.getBoundingClientRect();
+  };
+
+  const place = () => {
+    const rect = authorRect();
+    const pRect = paper.getBoundingClientRect();
+    const vertical = getComputedStyle(paper).writingMode.startsWith('vertical');
+    const w = btn.offsetWidth || 22;
+    const h = btn.offsetHeight || 22;
+    let x = vertical
+      ? rect.left - pRect.left + (rect.width - w) / 2
+      : rect.right - pRect.left + 6;
+    let y = vertical
+      ? rect.bottom - pRect.top + 4
+      : rect.top - pRect.top + (rect.height - h) / 2;
+    // 靠边时别让按钮跑出纸面
+    x = Math.max(2, Math.min(x, paper.clientWidth - w - 2));
+    y = Math.max(2, Math.min(y, paper.clientHeight - h - 2));
+    btn.style.left = Math.round(x) + 'px';
+    btn.style.top = Math.round(y) + 'px';
+  };
+
+  let hideTimer = 0;
+  const show = () => { clearTimeout(hideTimer); place(); btn.classList.add('on'); };
+  const hide = () => { hideTimer = setTimeout(() => btn.classList.remove('on'), 140); };
+  byline.addEventListener('mouseenter', show);
+  byline.addEventListener('mouseleave', hide);
+  btn.addEventListener('mouseenter', show);
+  btn.addEventListener('mouseleave', hide);
+}
+
+/* ---------- 唐诗断行：数据源分行不齐时按固定句式重排 ---------- */
 const PUNCT_ALL = /[，。；：？！、…·—""''《》（）〈〉「」『』\s]/g;
 const plainLen = s => String(s || '').replace(PUNCT_ALL, '').length;
 const isSentEnd = ch => '，。！？；：'.includes(ch);

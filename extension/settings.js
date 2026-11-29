@@ -224,6 +224,32 @@ function poemBookRow(pool, book, count) {
   return el;
 }
 
+/** 分组默认折叠：点标题（或回车/空格）展开收起，全选勾选框不触发折叠 */
+function makeCollapsible(group) {
+  group.classList.add('collapsible');
+  group.dataset.collapsed = 'true';
+  const title = group.querySelector('.pool-group-title');
+  if (!title) return;
+  title.classList.add('is-toggle');
+  title.tabIndex = 0;
+  title.setAttribute('role', 'button');
+  title.setAttribute('aria-expanded', 'false');
+  const toggle = () => {
+    const expand = group.dataset.collapsed !== 'false';
+    group.dataset.collapsed = String(!expand);
+    title.setAttribute('aria-expanded', String(!expand));
+  };
+  title.addEventListener('click', e => {
+    if (e.target.closest('input, label, button')) return;
+    toggle();
+  });
+  title.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    toggle();
+  });
+}
+
 function poemBooksGroup(pool) {
   const group = document.createElement('div');
   group.className = 'pool-group';
@@ -256,6 +282,7 @@ function poemBooksGroup(pool) {
   grid.className = 'pool-grid';
   for (const [book, count] of books) grid.appendChild(poemBookRow(pool, book, count));
   group.append(title, grid);
+  makeCollapsible(group);
   return group;
 }
 
@@ -328,6 +355,7 @@ function buildPoolList() {
   for (const p of customPools) grid.appendChild(poolRow({ ...p, label: p.author }, { deletable: true }));
   grid.appendChild(authorAddCard());
   group.append(title, grid);
+  makeCollapsible(group);
   list.appendChild(group);
 }
 

@@ -183,6 +183,21 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
 .pool-group-title .check { font-size: 12px; gap: 5px; letter-spacing: 0; }
 .pool-group-title .check input { width: 13px; height: 13px; margin: 0; }
 .pool-title-tools { display: inline-flex; align-items: center; gap: 10px; }
+
+/* 分组折叠：默认收起，点标题展开 */
+.pool-group.collapsible[data-collapsed="true"] .pool-grid { display: none; }
+.pool-group-title.is-toggle { cursor: pointer; user-select: none; }
+.pool-group-title.is-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pool-group-title.is-toggle > span:first-child::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  margin-right: 3px;
+  color: var(--ink-faint);
+}
+.pool-group.collapsible[data-collapsed="false"] .pool-group-title.is-toggle > span:first-child::before {
+  content: "▾";
+}
 .pool-add-input {
   flex: 0 1 180px;
   min-width: 100px;

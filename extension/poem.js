@@ -576,6 +576,73 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (settings?.darkMode === 'auto') applyBodySettings(settings, 'full');
 });
 
+/* ---------- 划词搜索：选中纸面文字后浮出放大镜，点开古诗文网 ---------- */
+const selBtn = document.getElementById('sel-search');
+const hanBtn = document.getElementById('han-btn');
+let selText = '';
+
+function hideSelSearch() {
+  selBtn.classList.remove('on');
+  hanBtn.classList.remove('on');
+  selText = '';
+}
+
+function placeSelSearch() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return hideSelSearch();
+  const text = String(sel).trim();
+  if (!text || text.length > 40) return hideSelSearch();
+  const node = sel.anchorNode;
+  const el = node && (node.nodeType === 1 ? node : node.parentElement);
+  // 只在纸面正文上出现，输入框、搜索框里的选择不算
+  if (!el || !el.closest('.paper')) return hideSelSearch();
+  if (el.closest('input, textarea, [contenteditable="true"]')) return hideSelSearch();
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
+  if (!rect.width && !rect.height) return hideSelSearch();
+  selText = text;
+  const size = selBtn.offsetWidth || 22;
+  const x = Math.min(Math.max(4, rect.left + rect.width / 2 - size / 2), window.innerWidth - size - 8);
+  const y = Math.min(Math.max(4, rect.bottom + 4), window.innerHeight - size - 8);
+  selBtn.style.left = Math.round(x) + 'px';
+  selBtn.style.top = Math.round(y) + 'px';
+  selBtn.classList.add('on');
+
+  // 只选中一个字时，搜索按钮下方再挂一个汉典入口
+  const single = [...text].length === 1;
+  hanBtn.classList.toggle('on', single);
+  if (single) {
+    let hy = y + size + 4;
+    if (hy + size > window.innerHeight - 8) hy = Math.max(4, y - size - 4);
+    hanBtn.style.left = Math.round(x) + 'px';
+    hanBtn.style.top = Math.round(hy) + 'px';
+  }
+}
+
+document.addEventListener('mouseup', e => {
+  if (selBtn.contains(e.target) || hanBtn.contains(e.target)) return;
+  setTimeout(placeSelSearch, 0);   // 等浏览器把选区落定
+});
+document.addEventListener('mousedown', e => {
+  if (selBtn.contains(e.target) || hanBtn.contains(e.target)) return;
+  hideSelSearch();
+});
+window.addEventListener('scroll', hideSelSearch, { passive: true, capture: true });
+// 按下按钮时别让选区先被清掉，否则 click 拿不到选中的文字
+selBtn.addEventListener('mousedown', e => e.preventDefault());
+hanBtn.addEventListener('mousedown', e => e.preventDefault());
+selBtn.addEventListener('click', () => {
+  const text = selText || String(window.getSelection() || '').trim();
+  if (!text) return;
+  const w = window.open('https://www.gushiwen.cn/search.aspx?value=' + encodeURIComponent(text), '_blank');
+  if (w) w.opener = null;
+});
+hanBtn.addEventListener('click', () => {
+  const text = selText || String(window.getSelection() || '').trim();
+  if ([...text].length !== 1) return;
+  const w = window.open('https://zdic.net/hans/' + encodeURIComponent(text), '_blank');
+  if (w) w.opener = null;
+});
+
 boot().catch(err => {
   card.querySelector('.paper').innerHTML = `<div class="empty">${err.message}</div>`;
 });
