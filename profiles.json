@@ -101,6 +101,16 @@
       "collection": "全宋词（汉典）",
       "dynasty": "宋",
       "genre": "词"
+    },
+    {
+      "key": "ciji",
+      "label": "词集",
+      "enabled": true,
+      "adapter": "zdic",
+      "source": "sources/zdic-ciji/poems.ndjson",
+      "collection": "词集",
+      "dynasty": "历代",
+      "genre": "词"
     }
   ],
   "rules": {

@@ -246,6 +246,7 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
 }
 .pool-grid.pool-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pool-grid.pool-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pool-grid.pool-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pool-grid .pool {
   position: relative;
   flex-direction: column;

@@ -1,4 +1,6 @@
 export const DEFAULT_SETTINGS = {
+  // 池内子项开关（如「诗集」里每本书是否参与随机）：{ [池key]: { [书名]: false } }
+  poolItems: {},
   pools: {
     core: true,
     tang: false,

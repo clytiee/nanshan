@@ -86,6 +86,20 @@ function paint() {
   document.querySelectorAll('input[data-pool]').forEach(el => {
     el.checked = settings.pools[el.dataset.pool] !== false;
   });
+  document.querySelectorAll('input[data-pool-item]').forEach(el => {
+    const [poolKey, book] = el.dataset.poolItem.split('|');
+    const cfg = (settings.poolItems || {})[poolKey] || {};
+    el.checked = cfg[book] !== false;
+  });
+  const poemAll = $('poem-all');
+  if (poemAll && poemIndex) {
+    const pool = poemIndex.pools.find(p => p.key === 'ciji');
+    const books = Object.keys((pool && pool.collections) || {});
+    const cfg = (settings.poolItems || {}).ciji || {};
+    const on = books.filter(b => cfg[b] !== false).length;
+    poemAll.checked = on === books.length;
+    poemAll.indeterminate = on > 0 && on < books.length;
+  }
   const allBox = $('author-all');
   if (allBox && authorKeys.length) {
     const on = authorKeys.filter(k => settings.pools[k] !== false).length;
@@ -190,6 +204,60 @@ function poolRow(p, { detailed = false, deletable = false } = {}) {
   return el;
 }
 
+/** 「诗集」分组：一本一项，勾掉的书不参与随机 */
+function poemBookRow(pool, book, count) {
+  const el = document.createElement('label');
+  el.className = 'pool';
+  const name = document.createElement('span');
+  name.className = 'name';
+  name.textContent = book;
+  const num = document.createElement('span');
+  num.className = 'count';
+  const author = (pool.bookAuthors || {})[book];
+  num.textContent = author ? `${author} · ${count} 首` : `${count} 首`;
+  num.title = author ? `${book} · ${author}` : book;
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.dataset.poolItem = `${pool.key}|${book}`;
+  el.append(name, num, cb);
+  return el;
+}
+
+function poemBooksGroup(pool) {
+  const group = document.createElement('div');
+  group.className = 'pool-group';
+  const title = document.createElement('div');
+  title.className = 'pool-group-title';
+  const name = document.createElement('span');
+  const books = Object.entries(pool.collections || {});
+  name.textContent = `诗集 · ${books.length} 本`;
+
+  const tools = document.createElement('span');
+  tools.className = 'pool-title-tools';
+  const allWrap = document.createElement('label');
+  allWrap.className = 'check';
+  allWrap.title = '一次开关下面所有书目';
+  const allBox = document.createElement('input');
+  allBox.type = 'checkbox';
+  allBox.id = 'poem-all';
+  const allText = document.createElement('span');
+  allText.textContent = '全选';
+  allWrap.append(allBox, allText);
+  allBox.addEventListener('change', () => {
+    const cfg = {};
+    for (const [book] of books) cfg[book] = allBox.checked;
+    update({ poolItems: { ...(settings.poolItems || {}), [pool.key]: cfg } });
+  });
+  tools.append(allWrap);
+  title.append(name, tools);
+
+  const grid = document.createElement('div');
+  grid.className = 'pool-grid';
+  for (const [book, count] of books) grid.appendChild(poemBookRow(pool, book, count));
+  group.append(title, grid);
+  return group;
+}
+
 function buildPoolList() {
   const list = $('pool-list');
   list.textContent = '';
@@ -202,7 +270,11 @@ function buildPoolList() {
   }
   list.appendChild(baseGrid);
 
-  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key));
+  // 「诗集」：每本词集/诗集一项，可逐本开关
+  const booksPool = poemIndex.pools.find(p => p.key === 'ciji' && p.collections);
+  if (booksPool) list.appendChild(poemBooksGroup(booksPool));
+
+  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && p.key !== 'ciji');
   const customPools = poemIndex.pools.filter(p => p.custom);
   authorKeys = [...authorPools, ...customPools].map(p => p.key);
 
@@ -354,6 +426,14 @@ async function boot() {
   $('history-count').textContent = `已记录 ${history.length} / ${HISTORY_LIMIT} 首`;
 
   $('pool-list').addEventListener('change', e => {
+    const raw = e.target.dataset.poolItem;
+    if (raw) {
+      const [poolKey, book] = raw.split('|');
+      const cfg = { ...(settings.poolItems?.[poolKey] || {}) };
+      cfg[book] = e.target.checked;
+      update({ poolItems: { ...(settings.poolItems || {}), [poolKey]: cfg } });
+      return;
+    }
     const key = e.target.dataset.pool;
     if (!key) return;
     const anyOn = [...document.querySelectorAll('input[data-pool]')].some(x => x.checked);

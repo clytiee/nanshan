@@ -150,10 +150,6 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
 .title[data-pool]::after {
   content: attr(data-pool);
   position: absolute;
-  inset-inline-start: 100%;
-  inset-block: 0;
-  margin-block: auto;
-  margin-inline-start: 6px;
   white-space: nowrap;
   font-family: var(--font-ui);
   font-size: 12px;
@@ -174,6 +170,20 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
   z-index: 6;
 }
 .title[data-pool]:hover::after { opacity: 1; }
+
+/* 位置用物理属性区分方向，避免逻辑属性在横排/竖排间算错 */
+.card[data-orient="h"] .title[data-pool]::after {
+  left: 100%;
+  top: 50%;
+  margin-left: 6px;
+  transform: translateY(-50%);
+}
+.card[data-orient="v"] .title[data-pool]::after {
+  top: 100%;
+  left: 50%;
+  margin-top: 6px;
+  transform: translateX(-50%);
+}
 
 /* 横排：标题盒子收成文字宽度，提示才能贴住这一行的末尾 */
 .card[data-orient="h"] .title[data-pool] { width: fit-content; }

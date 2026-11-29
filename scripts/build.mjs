@@ -185,7 +185,7 @@ const adapters = {
       const lines = !sents.length ? [] : (wpl ? pack(sents, wpl) : pair(sents));
       return {
         title: o.tune, rhythmic: canon, author: o.author, lines,
-        collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
+        collection: o.collection || cfg.collection, dynasty: o.dynasty || cfg.dynasty, genre: cfg.genre,
         note: [o.preface, o.titleNote].filter(Boolean).join(' '),
         preface: o.preface || undefined,
         titleNote: o.titleNote || undefined,
@@ -265,7 +265,15 @@ function writePool(pool, items) {
     shards.push(`${pool.key}/${name}`);
   }
   const byCollection = {};
-  for (const it of items) byCollection[it.collection] = (byCollection[it.collection] || 0) + 1;
+  const bookAuthors = {};
+  for (const it of items) {
+    byCollection[it.collection] = (byCollection[it.collection] || 0) + 1;
+    // 一本书对应一位作者时记下来，设置页可在书名旁淡显（同一本出现多位作者则留空）
+    if (!it.collection || !it.author) continue;
+    if (bookAuthors[it.collection] === undefined) bookAuthors[it.collection] = it.author;
+    else if (bookAuthors[it.collection] !== it.author) bookAuthors[it.collection] = '';
+  }
+  const hasAuthors = Object.values(bookAuthors).some(Boolean);
   return {
     key: pool.key,
     label: pool.label,
@@ -273,6 +281,7 @@ function writePool(pool, items) {
     count: items.length,
     shards,
     collections: byCollection,
+    ...(hasAuthors ? { bookAuthors } : {}),
   };
 }
 
