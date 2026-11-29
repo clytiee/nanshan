@@ -146,7 +146,7 @@ async function update(patch) {
 
 /* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
 
-const BASIC_POOLS = ['core', 'tang', 'songci'];
+const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic'];
 /** 自定义池的元信息（IndexedDB 里存着） */
 let customAuthors = [];
 
@@ -195,7 +195,7 @@ function buildPoolList() {
   list.textContent = '';
 
   const baseGrid = document.createElement('div');
-  baseGrid.className = 'pool-grid pool-grid-3';
+  baseGrid.className = 'pool-grid pool-grid-4';
   for (const key of BASIC_POOLS) {
     const pool = poemIndex.pools.find(p => p.key === key);
     if (pool) baseGrid.appendChild(poolRow(pool));

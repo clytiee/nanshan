@@ -35,6 +35,12 @@ async function loadShard(relPath) {
 /** 精选集（core）的命中概率：其余概率才落到其他已启用池 */
 const CORE_PICK_PROB = 0.75;
 
+/** 给条目附上来源池，供页面显示；不改动分片缓存里的原对象 */
+function withPool(item, pool) {
+  if (!item) return item;
+  return { ...item, poolKey: pool.key, poolLabel: pool.custom ? (pool.label || pool.author) : (pool.label || pool.key) };
+}
+
 /**
  * 随机取一首。
  * 优先在精选集里挑（CORE_PICK_PROB），剩下的概率按首数在其他池间加权；
@@ -65,23 +71,23 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
       const items = await getCustomPool(pool.key);
       if (!items.length) continue;
       const item = items[Math.floor(Math.random() * items.length)];
-      if (!excludeIds.has(item.id)) return item;
+      if (!excludeIds.has(item.id)) return withPool(item, pool);
       continue;
     }
     const shardPath = pool.shards[Math.floor(Math.random() * pool.shards.length)];
     const items = await loadShard(shardPath);
     if (!items.length) continue;
     const item = items[Math.floor(Math.random() * items.length)];
-    if (!excludeIds.has(item.id)) return item;
+    if (!excludeIds.has(item.id)) return withPool(item, pool);
   }
   // 兜底：忽略去重，优先精选
   const pool = (core && !core.custom) ? core : (pools.find(p => !p.custom) || pools[0]);
   if (pool.custom) {
     const items = await getCustomPool(pool.key);
-    return items[0] || null;
+    return withPool(items[0], pool) || null;
   }
   const items = await loadShard(pool.shards[0]);
-  return items[0] || null;
+  return withPool(items[0], pool) || null;
 }
 
 /** 按 id 精确找回一首（全页/历史跳转用），走索引全池扫描 */
@@ -90,14 +96,14 @@ export async function findById(index, id) {
     for (const shard of pool.shards || []) {
       const items = await loadShard(shard);
       const hit = items.find(x => x.id === id);
-      if (hit) return hit;
+      if (hit) return withPool(hit, pool);
     }
   }
   // 自定义作者池没有分片，直接查本地库
   for (const p of customPools) {
     const items = await getCustomPool(p.key);
     const hit = items.find(x => x.id === id);
-    if (hit) return hit;
+    if (hit) return withPool(hit, p);
   }
   return null;
 }

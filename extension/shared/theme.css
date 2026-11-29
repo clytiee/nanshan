@@ -135,6 +135,7 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
 
 /* ---------- 文字 ---------- */
 .title {
+  position: relative;
   margin: 0;
   font-family: var(--font-title);
   font-weight: 500;
@@ -144,6 +145,67 @@ body[data-bg="dusk"] .paper { background-image: linear-gradient(158deg, #82594b 
   letter-spacing: 0.06em;
   text-align: var(--align, center);
 }
+
+/* 悬停标题：沿阅读方向浮出所属诗库 —— 横排在标题右侧，竖排在标题同列的下方 */
+.title[data-pool]::after {
+  content: attr(data-pool);
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block: 0;
+  margin-block: auto;
+  margin-inline-start: 6px;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--surface-edge);
+  border-radius: 6px;
+  padding-block: 3px;
+  padding-inline: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+  z-index: 6;
+}
+.title[data-pool]:hover::after { opacity: 1; }
+
+/* 横排：标题盒子收成文字宽度，提示才能贴住这一行的末尾 */
+.card[data-orient="h"] .title[data-pool] { width: fit-content; }
+body[data-align="left"] .card[data-orient="h"] .title[data-pool] { margin-inline-end: auto; }
+body[data-align="center"] .card[data-orient="h"] .title[data-pool] { margin-inline: auto; }
+body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inline-start: auto; }
+
+/* 正文首句悬停浮出的搜索按钮：横排贴这句右侧，竖排贴这句下方 */
+.line-search {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  writing-mode: horizontal-tb;
+  border: 1px solid var(--surface-edge);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-soft);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.92);
+  transition: opacity .15s ease, transform .15s ease, color .15s ease, border-color .15s ease;
+  z-index: 7;
+}
+.line-search.on { opacity: 1; pointer-events: auto; transform: scale(1); }
+.line-search:hover { color: var(--accent); border-color: var(--accent); }
+.line-search svg { width: 14px; height: 14px; display: block; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
 
 .byline {
   margin-top: 10px;

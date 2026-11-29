@@ -91,6 +91,16 @@
       "collection": "全宋词",
       "dynasty": "宋",
       "genre": "词"
+    },
+    {
+      "key": "zdic",
+      "label": "汉典全宋词",
+      "enabled": true,
+      "adapter": "zdic",
+      "source": "sources/zdic-quansongci/poems.ndjson",
+      "collection": "全宋词（汉典）",
+      "dynasty": "宋",
+      "genre": "词"
     }
   ],
   "rules": {

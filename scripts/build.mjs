@@ -16,6 +16,19 @@ const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles.json'), 'utf
 const SRC_ROOT = path.resolve(ROOT, CONFIG.sources.chinesePoetry);
 const OUT_ROOT = path.join(ROOT, 'extension', 'data');
 
+// 词牌断句表（用于把句级文本拼回词的行；汉典数据是句级）
+let TUNES = {};
+try {
+  TUNES = JSON.parse(fs.readFileSync(path.join(OUT_ROOT, 'tune-patterns.json'), 'utf8')).tunes || {};
+} catch { TUNES = {}; }
+// 常见别名 → 词表正名（汉典沿用《全宋词》原牌名）
+const TUNE_ALIAS = {
+  '醉落魄': '一斛珠', '江神子': '江城子', '酹江月': '念奴娇', '望江南': '忆江南',
+  '南柯子': '南歌子', '丑奴儿': '采桑子', '凤栖梧': '蝶恋花', '秦楼月': '忆秦娥',
+  '浣沙溪': '浣溪沙', '醉桃源': '阮郎归', '宴桃源': '阮郎归', '忆仙姿': '如梦令',
+  '减字浣溪沙': '浣溪沙', '摊破浣溪沙': '浣溪沙', '糖多令': '唐多令',
+};
+
 const args = process.argv.slice(2);
 const onlyPool = (args.find(a => a.startsWith('--pool=')) || '').split('=')[1] || 'all';
 
@@ -59,6 +72,8 @@ function makeItem(base) {
     rhythmic: base.rhythmic ? toSimplified(base.rhythmic) : undefined,
     tags: base.tags && base.tags.length ? base.tags.map(titleOf) : undefined,
     note: base.note ? toSimplified(base.note) : undefined,
+    preface: base.preface ? toSimplified(base.preface) : undefined,
+    titleNote: base.titleNote ? toSimplified(base.titleNote) : undefined,
     lines,
     stanzas,
   };
@@ -141,6 +156,42 @@ const adapters = {
       collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
     }));
   },
+  // 汉典古籍《全宋词》抓取结果：句级，需按词牌断句表拼回行
+  zdic(items, cfg) {
+    const bare = s => s.replace(/[，。；：！？、·「」『』""'']/g, '').length;
+    const pack = (sents, wpl) => {
+      const out = [];
+      let cur = '';
+      let i = 0;
+      for (const s of sents) {
+        if (i >= wpl.length) { out.push(cur); cur = ''; i = 0; }
+        cur += s;
+        if (bare(cur) >= wpl[i]) { out.push(cur); cur = ''; i++; }
+      }
+      if (cur.trim()) out.push(cur);
+      return out;
+    };
+    const pair = sents => {
+      const out = [];
+      for (let i = 0; i < sents.length; i += 2) out.push(sents.slice(i, i + 2).join(''));
+      return out;
+    };
+    return items.map(o => {
+      // 正名用于套词牌模板（别名如「酹江月」→「念奴娇」），标题仍保留汉典原牌名
+      const canon = TUNES[o.tune] ? o.tune : (TUNES[TUNE_ALIAS[o.tune]] ? TUNE_ALIAS[o.tune] : o.tune);
+      const d = TUNES[canon] || null;
+      const wpl = d && d.wordsPerLine && d.wordsPerLine.length ? d.wordsPerLine : null;
+      const sents = (o.lines || []).filter(Boolean);
+      const lines = !sents.length ? [] : (wpl ? pack(sents, wpl) : pair(sents));
+      return {
+        title: o.tune, rhythmic: canon, author: o.author, lines,
+        collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
+        note: [o.preface, o.titleNote].filter(Boolean).join(' '),
+        preface: o.preface || undefined,
+        titleNote: o.titleNote || undefined,
+      };
+    });
+  },
 };
 
 function matchGlob(pattern) {
@@ -150,8 +201,31 @@ function matchGlob(pattern) {
   return fs.readdirSync(dir).filter(f => re.test(f)).sort();
 }
 
+function dedupe(items) {
+  const seen = new Set();
+  return items.filter(it => {
+    const k = `${it.title}|${it.author}|${it.lines[0]}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
 function collectPool(pool) {
   const items = [];
+  if (pool.source) {
+    // 直接读 NDJSON 行数据（如 scripts 抓取产物）
+    const adapter = adapters[pool.adapter];
+    if (!adapter) throw new Error(`未知 adapter: ${pool.adapter}`);
+    const p = path.join(ROOT, pool.source);
+    if (!fs.existsSync(p)) throw new Error(`数据源不存在：${p}`);
+    const rows = fs.readFileSync(p, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+    for (const base of adapter(rows, pool)) {
+      const item = makeItem(base);
+      if (item) items.push(item);
+    }
+    return CONFIG.rules.dedupe ? dedupe(items) : items;
+  }
   if (pool.collections) {
     for (const cfg of pool.collections) {
       const adapter = adapters[cfg.adapter];
@@ -174,15 +248,7 @@ function collectPool(pool) {
       }
     }
   }
-  if (CONFIG.rules.dedupe) {
-    const seen = new Set();
-    return items.filter(it => {
-      const k = `${it.title}|${it.author}|${it.lines[0]}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  }
+  if (CONFIG.rules.dedupe) return dedupe(items);
   return items;
 }
 
@@ -211,7 +277,8 @@ function writePool(pool, items) {
 }
 
 function main() {
-  if (!fs.existsSync(SRC_ROOT)) {
+  const needSrc = CONFIG.pools.filter(p => onlyPool === 'all' ? !p.source : (p.key === onlyPool && !p.source));
+  if (needSrc.length && !fs.existsSync(SRC_ROOT)) {
     console.error(`数据源不存在：${SRC_ROOT}\n请修改 profiles.json 里的 sources.chinesePoetry`);
     process.exit(1);
   }
@@ -230,7 +297,8 @@ function main() {
   let mergedPools = pools;
   if (onlyPool !== 'all' && fs.existsSync(oldIndexPath)) {
     const old = JSON.parse(fs.readFileSync(oldIndexPath, 'utf8'));
-    mergedPools = old.pools.map(p => pools.find(np => np.key === p.key) || p);
+    mergedPools = [...old.pools.map(p => pools.find(np => np.key === p.key) || p),
+      ...pools.filter(np => !old.pools.some(p => p.key === np.key))];
   }
   const index = {
     version: 1,
