@@ -111,6 +111,26 @@
       "collection": "词集",
       "dynasty": "历代",
       "genre": "词"
+    },
+    {
+      "key": "shiji",
+      "label": "诗集",
+      "enabled": true,
+      "adapter": "shi",
+      "source": "sources/zdic-shi/poems.ndjson",
+      "collection": "诗集",
+      "dynasty": "历代",
+      "genre": "诗"
+    },
+    {
+      "key": "guwendao",
+      "label": "古文岛",
+      "enabled": true,
+      "adapter": "guwendao",
+      "source": "sources/guwendao-xianqin/poems.ndjson",
+      "collection": "先秦诗文",
+      "dynasty": "先秦",
+      "genre": "诗文"
     }
   ],
   "rules": {

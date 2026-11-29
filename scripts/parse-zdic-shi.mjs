@@ -1,0 +1,305 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const RAW = 'sources/zdic-shi/raw';
+const OUT = 'sources/zdic-shi';
+const ONLY = process.argv.find(a => a.startsWith('--book='))?.split('=')[1];
+
+const CAT = JSON.parse(fs.readFileSync(path.join(OUT, 'catalog.json'), 'utf8'));
+
+const strip = (s) => s
+  .replace(/<br\s*\/?>/g, '\n')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;/g, ' ')
+  .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d))
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+
+function bodyText(html) {
+  const cleaned = html
+    .replace(/<!--[\s\S]*?-->/g, '')          // 注释里有整行横线，会混进正文
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '');
+  const m = cleaned.match(/<div class="article-body[^"]*"[^>]*>([\s\S]*?)<div class="(?:share-bottom|pagenav|subscribe|footer-ad)/);
+  if (!m) return '';
+  return strip(m[1])
+    .split('\n')
+    .filter(l => !/^\s*(var|let|const|function|\$|if\s*\(|for\s*\(|return\b|url:|error:|enews:|bookid:)/.test(l))
+    .filter(l => !/[{}]|=>|\.html\(|\.ajax\(|console\./.test(l))
+    .filter(l => !/^\s*(\/\/|替换成|var newText)/.test(l))
+    .join('\n');
+}
+
+/** 去掉校勘/出处括注（《类聚》作某、○《文苑英华》…）与方头括号注、整段分隔线 */
+function dropAnnot(s) {
+  return s
+    .replace(/[（(][^（）()]{0,400}?[）)]/g, '')
+    .replace(/[（(][^（）()]*$/, '')     // 页面本身缺「）」的残注，直接砍到段尾
+    .replace(/〖[\s\S]{0,2000}?〗/g, '')
+    .replace(/[-—_─═]{4,}/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+const RE_VOL_HEAD = /^卷[之一二三四五六七八九十百千零〇\d]+$/;
+const RE_NOTE = /^(编校|校对|校注|校释|原注|按|案|注|笺注|题解|集注|评|校勘)[：:]/;
+const RE_CITE = /^(《[^》]{1,30}》[曰云：:]|[《【].{1,30}[】》]\s*(曰|云|书|志|传)[：:]).*$/;
+const RE_FRONT = /^(编校说明|编校|前言|序言|自序|目录|附录|凡例|后记|作者小传|小传)$/;
+const PUNCT = /[，。；！？：、]/u;
+const TAIL = /[歌行辞詞銘铭诗詩吟篇操怨谣謠曲樂乐赋賦引颂頌赞贊章首令弄咏詠叹嘆調词詞序引]/u;
+
+const isNote = (t) => RE_NOTE.test(t) || RE_CITE.test(t) || /^[（(].{0,40}[）)]$/.test(t) || RE_FRONT.test(t);
+
+const cleanTitle = (t) => t.replace(/^.*【/, '').replace(/^[\s!！?？■○●◎◆◇△▲☆★【]+/, '').replace(/[】]+$/, '').trim();
+const RE_ORDINAL = /^(?:其)?(?:[一二三四五六七八九十百零〇]+|\d+)$/;
+const RE_CATEGORY = /^(乐府|郊庙|燕射|鼓吹|横吹|相和|清商|舞曲|琴曲|杂曲|近代曲|杂歌谣|新乐府|雅乐|俗乐)$/;
+
+/** 段首可能是「题名+正文」粘连（如「击壤歌日出而作，日入而息」），在无标点前缀里找最后一个题名尾字 */
+function splitSeg(seg) {
+  const p = seg.search(PUNCT);
+  if (p < 0) return seg.length <= 14 ? { title: seg, rest: '' } : { title: '', rest: seg };
+  const pre = seg.slice(0, p);
+  let cut = -1;
+  for (let i = Math.min(pre.length - 1, 11); i >= 2; i--) {
+    if (TAIL.test(pre[i])) { cut = i + 1; break; }
+  }
+  // 拆出的正文至少一句（4 字起），避免「青萝拂行衣。」这类诗句被误切成题名
+  if (cut >= 2 && cut <= 12 && seg.length - cut >= 4) return { title: pre.slice(0, cut), rest: seg.slice(cut) };
+  return { title: '', rest: seg };
+}
+
+const tailText = (s) => s.replace(/[，。；！？：、]+$/, '');
+
+function parseBook(book) {
+  const poems = [];
+  let cur = null;
+  const flush = () => { if (cur) { if (cur.lines.length) poems.push(cur); cur = null; } };
+  let inUnpunct = false;   // 《题名》体例：正文逐句单行且常不带标点（目前只有「诗（历代诸家）」是这种版式）
+  const BM_BOOK = book.id === '1215';
+  // 古籍附的英文意译（如《古谣谚》每首后的英文说明）不是正文，挪进注/赏析
+  const addBody = (t) => {
+    if (!cur || !t) return;
+    const en = (t.match(/[A-Za-z]/g) || []).length;
+    const zh = (t.match(/[\u4e00-\u9fa5]/g) || []).length;
+    if (en >= 8 && en > zh * 2) {
+      cur.preface = (cur.preface ? cur.preface + ' ' : '') + t;
+      return;
+    }
+    cur.lines.push(t);
+  };
+  const start = (title, vol, note = '') => {
+    flush();
+    cur = { title: cleanTitle(title), titleNote: note, lines: [], preface: '', vol, book: book.title };
+  };
+
+  for (const vol of book.vols) {
+    const f = path.join(RAW, `${book.id}-${vol}.html`);
+    if (!fs.existsSync(f)) continue;
+    inUnpunct = false;
+    let text = bodyText(fs.readFileSync(f, 'utf8'));
+    // 括号校注、方头括号注常被换行/全角空格切成两半，必须在切段前整块清掉
+    text = text
+      .replace(/[（(][^（）()]{0,400}?[）)]/g, '')
+      .replace(/〖[\s\S]{0,4000}?〗/g, '');
+    for (const rawLine of text.split('\n')) {
+      const line = rawLine.replace(/[ \t\u3000]+$/g, '').trim();
+      if (!line) continue;
+
+      const segs = line.split(/\u3000\u3000/).map(s => s.trim()).filter(Boolean);
+      for (let si = 0; si < segs.length; si++) {
+        const rawSeg0 = segs[si];
+        // 分类词 + 作者名（仙道☆桓法【初入山作诗】/鬼神【鸟妖诗】）只是题名前缀
+        let rawSeg = rawSeg0.replace(/^(?:◎|○|●|■|□|△|▲|\s)*(?:仙道|鬼神|乐府|郊庙|燕射|鼓吹|横吹|相和|清商|舞曲|琴曲|杂曲|近代曲|杂歌谣|新乐府|雅乐|俗乐)[^【]{0,14}【/, '【');
+        const bpos = rawSeg.indexOf('【');
+        const star = rawSeg.lastIndexOf('☆', bpos);
+        if (bpos > 0 && star >= 0) rawSeg = rawSeg.slice(bpos);
+        if (RE_VOL_HEAD.test(rawSeg)) continue;
+        // 作者行（☆沈约〈小传〉）不是题目
+        if (/^[☆★]/.test(rawSeg)) continue;
+        // 独占一行的作者名（孔融），下一段是《题名》
+        if (BM_BOOK && /^[\u4e00-\u9fa5]{2,4}$/.test(rawSeg) && segs[si + 1] && /^《/.test(segs[si + 1])) { inUnpunct = false; continue; }
+
+        // 《题名》：诗（历代诸家）等用书名号独占一行，正文逐句单行且不带标点
+        const bm = BM_BOOK ? rawSeg.match(/^《([^》]{1,28})》\s*([\s\S]*)$/) : null;
+        if (bm) {
+          start(bm[1], vol, '');
+          inUnpunct = true;
+          const rest = dropAnnot(bm[2]);
+          if (rest) addBody(rest);
+          continue;
+        }
+
+        // 方括号题名是可靠的条目边界（逯钦立《先秦汉魏晋南北朝诗》等用这个体例）
+        const br = rawSeg.match(/^【([^】]{1,30})】?\s*([\s\S]*)$/);
+        if (br) {
+          inUnpunct = false;
+          const t = cleanTitle(dropAnnot(br[1]));
+          const rest = dropAnnot(br[2]);
+          if (RE_CATEGORY.test(t)) continue;
+          if (/^(同前|同上|又|又一首|其一|其二|其三|其四|其五)$/.test(t)) {
+            const prev = cur && cur.title ? cur.title : poems[poems.length - 1]?.title || book.title;
+            start(prev, vol, t === '同前' || t === '同上' ? '' : t);
+          } else {
+            start(t, vol, '');
+          }
+          if (rest) addBody(rest);
+          continue;
+        }
+
+        const seg = dropAnnot(rawSeg);
+        if (!seg) continue;
+        if (isNote(seg)) { if (cur && !cur.lines.length) cur.preface += seg + ' '; continue; }
+
+        // 《题名》之后的无标点短句一律是正文，不再猜题名
+        if (BM_BOOK && inUnpunct && cur) { addBody(seg); continue; }
+
+        // 组诗序号「其一」「其二」另起一条
+        const sub = seg.match(/^(其[一二三四五六七八九十百]+)[∶:、]?\s*([\s\S]*)$/);
+        if (sub && cur) {
+          start(cur.title, vol, sub[1]);
+          if (sub[2]) addBody(sub[2]);
+          continue;
+        }
+
+        const { title, rest } = splitSeg(seg);
+        if (title && /^[（(]/.test(title)) {
+          if (cur) addBody(seg);
+          continue;
+        }
+        if (title && RE_ORDINAL.test(title)) {
+          // 纯序号（其一/二十一）：当作上一首的续作，题名沿用上题
+          const last = poems[poems.length - 1] || cur;
+          const base = last && !RE_ORDINAL.test(last.title) ? last.title : book.title;
+          start(base, vol, title);
+          if (rest) addBody(rest);
+          continue;
+        }
+        if (title) {
+          // 题名带括注，如「送蔡希鲁（一作曾）都尉…」
+          const m = title.match(/^([^（(]{1,20})[（(](.{0,40})[）)]\s*$/);
+          start(m ? m[1] : title, vol, m ? m[2] : '');
+          if (rest) addBody(rest);
+        } else if (cur) {
+          addBody(rest || seg);
+        }
+      }
+    }
+    flush();
+  }
+  return poems;
+}
+
+/* ---------- 《婉约词》（1080）：词选本，每首词后附「作者简介」「注释」「评解」「集评」 ---------- */
+
+/** 词牌表：内置词牌断句表 + 已入库词集/全宋词取到的牌名 */
+function tuneNames() {
+  const set = new Set(Object.keys(JSON.parse(fs.readFileSync('extension/data/tune-patterns.json', 'utf8')).tunes));
+  for (const dir of ['extension/data/zdic', 'extension/data/ciji']) {
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith('.ndjson')) continue;
+      for (const l of fs.readFileSync(path.join(dir, f), 'utf8').split('\n')) {
+        if (!l) continue;
+        const o = JSON.parse(l);
+        if (o.title && o.title.length >= 2 && o.title.length <= 8) set.add(o.title.replace(/·.*/, ''));
+      }
+    }
+  }
+  for (const t of ['蝴蝶儿', '醉公子', '梦江南', '阳台梦', '惜分飞', '青门引', '采莲子']) set.add(t);
+  set.delete('大');
+  return [...set];
+}
+
+const WY_NOTE = /「(注释|评解|集评|作者简介|简析|赏析|说明|注解|作者|集注)」/;
+const WY_NOHEAD = /^(这首|此词|本词|该词|全词|上片|下片|起句|结句|结拍|过片|词人|作者|选自|①|②|③|④|⑤|⑥|⑦|⑧|⑨|⑩|\d+[.、])/;
+const WY_COMMENT = /这首|此词|本词|全词|上片|下片|词人|作者简介|评解|集评|赏析|词牌|调寄|：指/;
+const WY_PREFACE = /^(辛[亥丑寅卯]|壬[戌亥子丑]|甲[子寅辰午申戌]|乙[丑卯巳未酉亥]|丙[子寅辰午申戌]|丁[丑卯巳未酉亥]|戊[子寅辰午申戌]|己[丑卯巳未酉亥]|庚[子寅辰午申戌])(之|年|冬|春|夏|秋)/;
+
+function parseWanyue(book) {
+  const TUNES = tuneNames();
+  const lyrics = [];
+  const looksPoem = s => {
+    if (!s || s.length > 200 || s.length < 8) return false;
+    if (WY_NOHEAD.test(s) || WY_COMMENT.test(s)) return false;
+    if (s.startsWith('《') || s.startsWith('（') || s.startsWith('(') || s.includes('“') || /》：/.test(s)) return false;
+    return (s.match(/[，。；！？]/g) || []).length >= 2;
+  };
+  const tuneHit = s => {
+    let best = null;
+    for (const t of TUNES) {
+      if (t.length < 2) continue;
+      const i = s.indexOf(t);
+      if (i >= 0 && i <= 6 && (!best || t.length > best.t.length)) best = { i, t };
+    }
+    return best;
+  };
+  for (const vol of book.vols) {
+    if (String(vol) === '32382') continue;   // 前言／词论卷，不是作品
+    const f = path.join(RAW, `${book.id}-${vol}.html`);
+    if (!fs.existsSync(f)) continue;
+    const text = bodyText(fs.readFileSync(f, 'utf8'));
+    const segs = text.split(/\n/).flatMap(l => l.split(/\u3000\u3000/)).map(s => s.trim()).filter(Boolean);
+    let inNote = false;
+    let cur = null;
+    const flush = () => {
+      if (!cur) return;
+      const lines = cur.body.split(/(?<=[，。；！？])/u).map(s => s.trim()).filter(Boolean);
+      if (lines.length) lyrics.push({ title: cur.title, author: cur.author, titleNote: '', lines, preface: '', vol, book: book.title });
+      cur = null;
+    };
+    for (const seg of segs) {
+      let s = seg;
+      const nm = s.search(WY_NOTE);
+      if (nm >= 0) {
+        const pre = s.slice(0, nm).trim();
+        if (pre && looksPoem(pre)) {
+          const th = tuneHit(pre);
+          const head = pre.slice(0, th ? th.i : 0);
+          if (th && head.length <= 5) {
+            flush();
+            cur = { title: th.t, author: head, body: pre.slice(th.i + th.t.length) };
+          } else if (cur) {
+            cur.body += pre;
+          }
+        }
+        flush();
+        inNote = true;
+        continue;
+      }
+      if (WY_PREFACE.test(s)) { flush(); continue; }
+      if (inNote) {
+        const th = looksPoem(s) ? tuneHit(s) : null;
+        if (th && s.slice(0, th.i).length <= 5) {
+          flush();
+          cur = { title: th.t, author: s.slice(0, th.i), body: s.slice(th.i + th.t.length) };
+          inNote = false;
+        }
+        continue;
+      }
+      if (looksPoem(s)) {
+        const th = tuneHit(s);
+        if (th && s.slice(0, th.i).length <= 5) {
+          flush();
+          cur = { title: th.t, author: s.slice(0, th.i), body: s.slice(th.i + th.t.length) };
+          continue;
+        }
+        if (cur) { cur.body += s; continue; }
+        inNote = true;
+        continue;
+      }
+      inNote = true;
+    }
+    flush();
+  }
+  return lyrics;
+}
+
+const report = [];
+for (const book of CAT) {
+  if (ONLY && book.id !== ONLY) continue;
+  const poems = book.id === '1080' ? parseWanyue(book) : parseBook(book);
+  report.push({ id: book.id, title: book.title, vols: book.vols.length, poems: poems.length });
+  console.log(`${book.id}\t${book.title}\t首 ${poems.length}\t卷 ${book.vols.length}`);
+  fs.mkdirSync(path.join(OUT, 'poems'), { recursive: true });
+  fs.writeFileSync(path.join(OUT, 'poems', `${book.id}.json`), JSON.stringify(poems, null, 1));
+}
+if (!ONLY) fs.writeFileSync(path.join(OUT, 'stat.json'), JSON.stringify(report, null, 2));

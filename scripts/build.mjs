@@ -54,14 +54,19 @@ function titleOf(s) {
 function makeItem(base) {
   const raw = (base.lines || []).map(s => toSimplified(String(s || '').trim())).filter(Boolean);
   if (!raw.length) return null;
-  // 原始段落先切成分句，但保留段落分组（一联一组），渲染时按组排布
-  const stanzas = raw.map(splitClauses).map(g => g.filter(Boolean)).filter(g => g.length);
+  // 原始段落先切成分句，但保留段落分组（一联一组），渲染时按组排布。
+  // 古文散文原文是整段，切句会把一段拆成逐句显示，故 noSplit 时按段落原样保留。
+  const stanzas = base.noSplit
+    ? raw.map(s => [s])
+    : raw.map(splitClauses).map(g => g.filter(Boolean)).filter(g => g.length);
   const lines = stanzas.flat();
   const rules = CONFIG.rules;
   if (rules.maxLines && lines.length > rules.maxLines) return null;
   const title = titleOf(base.title) || toSimplified(lines[0].slice(0, 12));
   const author = toSimplified(String(base.author || '').trim());
-  const key = `${base.collection}|${title}|${author}|${lines[0]}`;
+  // 散文 lines[0] 是整段，ID 仍取首句，保证重建前后 id 不变（历史/收藏不失效）
+  const idSource = base.noSplit ? (splitClauses(lines[0])[0] || lines[0]) : lines[0];
+  const key = `${base.collection}|${title}|${author}|${idSource}`;
   return {
     id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 10),
     title,
@@ -154,6 +159,47 @@ const adapters = {
     return root.map(x => ({
       title: x.rhythmic, rhythmic: x.rhythmic, author: x.author, lines: x.paragraphs,
       collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
+    }));
+  },
+  // 古文岛「先秦」分类抓取结果：诗 / 楚辞 / 古文散文混排，正文已按 <br>、<p> 分段。
+  // 池配置里可选 genres: ["诗", "楚辞"] 只收韵文；不填则全量收录。
+  // 散文原文是整段，不能按标点切句，否则展开页会逐句换行；noSplit 让 makeItem 按段落原样保留。
+  guwendao(items, cfg) {
+    const want = cfg.genres && cfg.genres.length ? new Set(cfg.genres) : null;
+    const max = CONFIG.rules.maxLines || 80;
+    const splitClauses = s => s.split(/(?<=[。，；：？！])/).map(x => x.trim()).filter(Boolean);
+    return items
+      .filter(o => !want || want.has(o.genre))
+      // 散文按段落保留，但过滤仍按「潜在句数」判断：超长古文不进池
+      .filter(o => o.genre !== '文' || o.lines.flatMap(splitClauses).length <= max)
+      .map(o => ({
+        title: o.title,
+        author: o.author,
+        lines: o.lines,
+        noSplit: o.genre === '文',
+        collection: o.collection || cfg.collection,
+        dynasty: o.dynasty || cfg.dynasty,
+        genre: o.genre || cfg.genre,
+        tags: o.tags,
+      }));
+  },
+  // 汉典古籍「集部」诗文集抓取结果：句级，按两句一行合联
+  shi(items, cfg) {
+    const pair = sents => {
+      const out = [];
+      for (let i = 0; i < sents.length; i += 2) out.push(sents.slice(i, i + 2).join(''));
+      return out;
+    };
+    return items.map(o => ({
+      title: o.title,
+      author: o.author,
+      lines: pair((o.lines || []).filter(Boolean)),
+      collection: o.collection || cfg.collection,
+      dynasty: o.dynasty || cfg.dynasty,
+      genre: o.genre || cfg.genre,
+      note: [o.preface, o.titleNote].filter(Boolean).join(' ') || undefined,
+      preface: o.preface || undefined,
+      titleNote: o.titleNote || undefined,
     }));
   },
   // 汉典古籍《全宋词》抓取结果：句级，需按词牌断句表拼回行

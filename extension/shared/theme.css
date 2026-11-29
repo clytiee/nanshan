@@ -307,14 +307,15 @@ body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inlin
   justify-content: flex-start;
   flex-direction: column;
   overflow-x: auto;
-  overflow-y: auto;
+  overflow-y: hidden;
   height: var(--paper-h);
   padding: 22px 24px 22px;
 }
 
 /* 竖排水平对齐：竖排从右往左排，主轴起点在右侧，故靠右 = flex-start，靠左 = flex-end */
 body[data-align="right"] .card[data-orient="v"] .paper { justify-content: flex-start; }
-body[data-align="center"] .card[data-orient="v"] .paper { justify-content: center; }
+/* 居中用 safe：内容超出纸面时退回起点（右侧），避免标题列被居中挤出视野 */
+body[data-align="center"] .card[data-orient="v"] .paper { justify-content: safe center; }
 body[data-align="left"] .card[data-orient="v"] .paper { justify-content: flex-end; }
 
 /* 文字块容器：默认不生成盒子（等价旧结构），竖排垂直居中时作为整块参与对齐 */
@@ -355,6 +356,16 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 .card[data-orient="v"] .body .clause {
   display: block;
   margin: 0 0 0 var(--col-gap, 0px);
+}
+
+/* 竖排一列放不下时：标题/正文各自保持自然宽度，横向溢出交给纸面滚动，
+   否则 flex 会把标题列压成零宽（列数一多就看不到标题和作者） */
+.card[data-orient="v"] .paper > .head,
+.card[data-orient="v"] .paper > .body,
+.card[data-orient="v"] .paper > .note,
+body[data-v-align="center"] .card[data-orient="v"] .paper > .piece > .head,
+body[data-v-align="center"] .card[data-orient="v"] .paper > .piece > .body {
+  flex: 0 0 auto;
 }
 
 /* 横排：兜底横向滚动，应对无标点的超长句 */

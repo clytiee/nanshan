@@ -80,6 +80,7 @@ function paint() {
   if (document.activeElement !== $('excludeDays')) {
     $('excludeDays').value = String(Number(settings.excludeDays) || 0);
   }
+  $('hideLong').checked = settings.hideLong !== false;
   document.querySelectorAll('.bg-item').forEach(el => {
     el.dataset.on = String((el.dataset.bg || 'none') === (settings.bg || 'none'));
   });
@@ -91,15 +92,15 @@ function paint() {
     const cfg = (settings.poolItems || {})[poolKey] || {};
     el.checked = cfg[book] !== false;
   });
-  const poemAll = $('poem-all');
-  if (poemAll && poemIndex) {
-    const pool = poemIndex.pools.find(p => p.key === 'ciji');
+  document.querySelectorAll('input[data-poem-all]').forEach(el => {
+    if (!poemIndex) return;
+    const pool = poemIndex.pools.find(p => p.key === el.dataset.poemAll);
     const books = Object.keys((pool && pool.collections) || {});
-    const cfg = (settings.poolItems || {}).ciji || {};
+    const cfg = (settings.poolItems || {})[el.dataset.poemAll] || {};
     const on = books.filter(b => cfg[b] !== false).length;
-    poemAll.checked = on === books.length;
-    poemAll.indeterminate = on > 0 && on < books.length;
-  }
+    el.checked = on === books.length;
+    el.indeterminate = on > 0 && on < books.length;
+  });
   const allBox = $('author-all');
   if (allBox && authorKeys.length) {
     const on = authorKeys.filter(k => settings.pools[k] !== false).length;
@@ -160,7 +161,7 @@ async function update(patch) {
 
 /* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
 
-const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic'];
+const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic', 'guwendao'];
 /** 自定义池的元信息（IndexedDB 里存着） */
 let customAuthors = [];
 
@@ -230,7 +231,7 @@ function poemBooksGroup(pool) {
   title.className = 'pool-group-title';
   const name = document.createElement('span');
   const books = Object.entries(pool.collections || {});
-  name.textContent = `诗集 · ${books.length} 本`;
+  name.textContent = `${pool.label || '诗集'} · ${books.length} 本`;
 
   const tools = document.createElement('span');
   tools.className = 'pool-title-tools';
@@ -239,7 +240,7 @@ function poemBooksGroup(pool) {
   allWrap.title = '一次开关下面所有书目';
   const allBox = document.createElement('input');
   allBox.type = 'checkbox';
-  allBox.id = 'poem-all';
+  allBox.dataset.poemAll = pool.key;
   const allText = document.createElement('span');
   allText.textContent = '全选';
   allWrap.append(allBox, allText);
@@ -270,11 +271,14 @@ function buildPoolList() {
   }
   list.appendChild(baseGrid);
 
-  // 「诗集」：每本词集/诗集一项，可逐本开关
-  const booksPool = poemIndex.pools.find(p => p.key === 'ciji' && p.collections);
-  if (booksPool) list.appendChild(poemBooksGroup(booksPool));
+  // 「词集」「诗集」：每本一项，可逐本开关
+  const BOOK_POOLS = ['ciji', 'shiji'];
+  for (const key of BOOK_POOLS) {
+    const booksPool = poemIndex.pools.find(p => p.key === key && p.collections);
+    if (booksPool) list.appendChild(poemBooksGroup(booksPool));
+  }
 
-  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && p.key !== 'ciji');
+  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && !BOOK_POOLS.includes(p.key));
   const customPools = poemIndex.pools.filter(p => p.custom);
   authorKeys = [...authorPools, ...customPools].map(p => p.key);
 
@@ -300,7 +304,7 @@ function buildPoolList() {
   allBox.addEventListener('change', () => {
     const on = allBox.checked;
     if (!on) {
-      const others = [...document.querySelectorAll('input[data-pool]')]
+      const others = [...document.querySelectorAll('input[data-pool], input[data-pool-item]')]
         .filter(el => !authorKeys.includes(el.dataset.pool) && el.checked);
       if (!others.length) {
         allBox.checked = true;
@@ -408,6 +412,10 @@ function authorAddCard() {
 }
 
 async function boot() {
+  // 刷新时不恢复上次的滚动位置：浏览器默认会记住，加上线程池列表异步撑高，
+  // 锚定容易把视图落到「背景」那一块
+  if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
+  document.documentElement.style.overflowAnchor = 'none';
   settings = await getSettings();
   applyBodySettings(settings);
 
@@ -422,13 +430,17 @@ async function boot() {
   renderBgList();
   paint();
 
-  const history = await getHistory();
-  $('history-count').textContent = `已记录 ${history.length} / ${HISTORY_LIMIT} 首`;
+  const hist = await getHistory();
+  $('history-count').textContent = `已记录 ${hist.length} / ${HISTORY_LIMIT} 首`;
 
   $('pool-list').addEventListener('change', e => {
+    // 「池卡片」与「诗集/词集书目」任一开着都算有诗库可选
+    const anyPoolOn = () =>
+      [...document.querySelectorAll('input[data-pool], input[data-pool-item]')].some(x => x.checked);
     const raw = e.target.dataset.poolItem;
     if (raw) {
       const [poolKey, book] = raw.split('|');
+      if (!e.target.checked && !anyPoolOn()) { e.target.checked = true; toast('至少要启用一个诗库'); return; }
       const cfg = { ...(settings.poolItems?.[poolKey] || {}) };
       cfg[book] = e.target.checked;
       update({ poolItems: { ...(settings.poolItems || {}), [poolKey]: cfg } });
@@ -436,8 +448,7 @@ async function boot() {
     }
     const key = e.target.dataset.pool;
     if (!key) return;
-    const anyOn = [...document.querySelectorAll('input[data-pool]')].some(x => x.checked);
-    if (!anyOn) { e.target.checked = true; toast('至少要启用一个诗库'); return; }
+    if (!anyPoolOn()) { e.target.checked = true; toast('至少要启用一个诗库'); return; }
     update({ pools: { [key]: e.target.checked } });
   });
 
@@ -560,6 +571,7 @@ async function boot() {
     e.target.value = String(v);
     update({ excludeDays: v });
   });
+  $('hideLong').addEventListener('change', e => update({ hideLong: e.target.checked }));
 
   $('scan-fonts').addEventListener('click', scanFonts);
   {
@@ -590,6 +602,9 @@ async function boot() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (settings.darkMode === 'auto') applyBodySettings(settings);
   });
+
+  // 初始化补齐后再归位一次，避免列表插入过程中的滚动锚定偏移
+  requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
 }
 
 /* ---------- 本机字体 ---------- */

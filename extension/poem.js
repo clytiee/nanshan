@@ -15,9 +15,6 @@ let settings, index, current;
 let cursor = 0;
 let lastPush = Promise.resolve();
 const seen = new Set();
-
-// 逗号断行只对当前这一首生效，换诗/回看都回到关闭
-let commaBreak = false;
 let paintedId = null;
 
 // 宽度模式：'' 默认 820px / 'wide' 视口 95% / 'fit' 贴合内容（上限 95%），跨会话记住
@@ -29,9 +26,40 @@ function syncWidth() {
   if (wideBtn) wideBtn.dataset.on = String(wmode === 'wide');
   if (fitBtn) fitBtn.dataset.on = String(wmode === 'fit');
 }
-function syncCommaBreak() {
-  document.querySelector('[data-act="comma"]').dataset.on = String(commaBreak);
-  document.body.dataset.break = commaBreak ? 'comma' : '';
+
+/** 自动排版规则的中文说明，用于指示图标的悬浮提示 */
+const TYPESET_LABELS = {
+  plan: '按词牌模板断行分阕',
+  sentence: '一列多句时按句号分列',
+  prose: '散文按字数硬切分列',
+};
+
+/** 排版规则指示图标：本首应用了自动排版就高亮，悬浮显示应用了哪几条 */
+function syncTypesetFlag() {
+  const el = document.getElementById('typeset-flag');
+  if (!el) return;
+  const keys = (card.dataset.typeset || '').split('|').filter(Boolean);
+  el.dataset.on = String(keys.length > 0);
+  el.title = keys.length ? `自动排版：${keys.map(k => TYPESET_LABELS[k] || k).join('；')}` : '自动排版：本首未应用';
+}
+card.addEventListener('poem:fitted', syncTypesetFlag);
+
+/** 宽度按钮的实际效果：竖排卡片宽度被「纸面高度 ×1.38」锁死，
+ *  wide 靠放大纸面（CSS）；fit 以默认宽为下限，内容更宽时跟着长，最多视口 95% */
+function applyWidthMode(card) {
+  const paper = card.querySelector('.paper');
+  if (!paper) return;
+  card.style.width = '';
+  // 列数多、纸面放不下时也按内容加宽（默认档同样生效，上限视口 95%），避免标题列被挤出
+  if (wmode === 'wide' || document.body.dataset.orient !== 'v') return;
+  const base = card.getBoundingClientRect().width;      // 清掉内联后的默认宽
+  card.style.width = 'max-content';                     // 竖排按内容自然分列
+  const natural = Math.ceil(card.getBoundingClientRect().width);
+  const cap = Math.round(window.innerWidth * 0.95);
+  const want = Math.max(base, Math.min(natural, cap));
+  if (want > 0) card.style.width = `${Math.ceil(want)}px`;
+  // 宽度定下来后，若仍横向溢出，滚动位置归到最右，先看到标题作者列
+  if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
 }
 
 function toast(text) {
@@ -65,15 +93,16 @@ function syncNoteBtn() {
 }
 
 function paint(item, { push }) {
-  if (item.id !== paintedId) { commaBreak = false; paintedId = item.id; }
+  if (item.id !== paintedId) paintedId = item.id;
   current = item;
   seen.add(item.id);
-  syncCommaBreak();
   syncWidth();
-  renderPoem(card, item, { ...layoutFor(settings, 'full'), breakComma: commaBreak }, {
-    maxHeight: Math.round(window.innerHeight * 0.76),
-    maxWidth: Math.round(window.innerWidth * (wmode === '' ? 0.88 : 0.95)),
+  renderPoem(card, item, { ...layoutFor(settings, 'full') }, {
+    maxHeight: Math.round(window.innerHeight * (wmode === 'wide' ? 0.82 : 0.76)),
+    maxWidth: Math.round(window.innerWidth * 0.95),
   });
+  syncTypesetFlag();
+  requestAnimationFrame(() => applyWidthMode(card));
   syncNoteBtn();
   // 地址栏记下当前诗的 id：刷新后停在原处，也能直接分享这一首
   try {
@@ -254,7 +283,10 @@ document.addEventListener('click', e => {
 card.addEventListener('dblclick', () => setTimeout(syncNoteBtn, 0));
 
 // 窗口变化时重新把赏析贴回按钮下方
-window.addEventListener('resize', () => { if (card.querySelector('.note')) syncNoteBtn(); });
+window.addEventListener('resize', () => {
+  if (card.querySelector('.note')) syncNoteBtn();
+  requestAnimationFrame(() => applyWidthMode(card));
+});
 
 document.querySelector('.top-actions').addEventListener('click', async (e) => {
   const btn = e.target.closest('button');
@@ -275,10 +307,6 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     if (!note) return;
     note.classList.toggle('open');
     syncNoteBtn();
-  } else if (act === 'comma') {
-    commaBreak = !commaBreak;
-    syncCommaBreak();
-    paint(current, { push: false });
   } else if (act === 'shot') {
     try {
       const res = await shootPaper(card, current.title, settings, { author: current.author, dynasty: current.dynasty });

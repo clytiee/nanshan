@@ -51,6 +51,7 @@ extension/             插件本体（直接加载这个目录）
 | 23 位名家集（默认启用） | 每人一池、全量收录，可在设置里逐个勾选：李清照、柳永、范仲淹、晏殊、姜夔、周邦彦、岳飞、文天祥、蒋捷、李煜、王维、温庭筠、岑参、高适、韦庄、薛涛、冯延巳、李璟、陶渊明、曹操、曹丕、曹植、谢道韫 | 3118 |
 | tang（默认关闭） | 全唐诗 | 57410 |
 | songci（默认关闭） | 全宋词 | 20889 |
+| guwendao（默认启用） | 古文岛（原古诗文网）先秦诗文：诗经、楚辞、诸子散文与古文 | 250 |
 
 作者池用 `profiles.json` 里的 `authors` 字段从全宋词过滤生成，与全宋词池共用同一批 id；23 位名家池是在已构建分片上抽取的（`scripts/build-author-pools.mjs`），同样与全唐诗/全宋词共用 id。所有作者池都剔除与精选集完全重复的篇目，保证同一首诗只在一个池里出现。
 
@@ -62,6 +63,19 @@ extension/             插件本体（直接加载这个目录）
 18 位库内作者由 `scripts/build-author-pools.mjs` 从全唐诗/全宋词全量抽取；陶渊明、曹丕、曹植、谢道韫 用 `scripts/fetch-xgushici.mjs` 抓 xgushiciw.com 作者全集（过滤散文与超长文、繁转简）；曹操 26 首来自 chinese-poetry 曹操诗集。
 
 繁体来源统一转简体，同池内按“标题+作者+首句”去重，超过 40 行的长诗不进池。构建时按 200 首一片切分，运行时只随机取一片，不加载全量。
+
+### 古文岛（先秦）
+
+来源：[古文岛（原古诗文网）先秦分类](https://www.gushiwen.cn/shiwens/default.aspx?cstr=%E5%85%88%E7%A7%A6)，共 30 页 300 篇。列表页已含全文，不必逐篇请求详情页：
+
+```bash
+node scripts/fetch-guwendao.mjs      # 抓 30 页原始 HTML → sources/guwendao-xianqin/raw/
+node scripts/parse-guwendao.mjs      # 解析 → sources/guwendao-xianqin/poems.ndjson
+node scripts/build.mjs --pool=guwendao
+node scripts/build-search-index.mjs
+```
+
+`sources/` 被 `.gitignore` 忽略，换机器按上面顺序重跑即可。构建沿用通用规则（切句后超过 80 行的长文不进池），《离骚》《劝学》《韩非子·五蠹》等 50 篇被剔除，实际入库 250 首：诗 159、楚辞 23、古文散文 68。古文散文按原文段落保留（`noSplit`），不按标点切句，避免展开页逐句换行；竖排分列时这类整段文字按字数硬切，不在标点处另起一列（诗词仍按句/标点分列）；超长文仍按潜在句数过滤，`id` 也仍取首句，重建不会让历史/收藏失效。只想要诗词的话，在 `profiles.json` 的 `guwendao` 池里加 `"genres": ["诗", "楚辞"]` 再重建即可。
 
 源数据目录不在本机时，可用 `node scripts/migrate-pools.mjs` 直接从未剔除前的分片重组池子。
 

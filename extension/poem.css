@@ -131,6 +131,12 @@ body {
   transform: translateY(-3px);   /* 逗号在基线下，抬高一点看起来居中 */
 }
 
+/* 自动排版规则指示：只显示不响应点击，应用了规则时变朱红 */
+.btn.icon.typeset { cursor: default; }
+.btn.icon.typeset:hover { background: transparent; color: var(--ink-soft); }
+.btn.icon.typeset[data-on="true"],
+.btn.icon.typeset[data-on="true"]:hover { color: var(--accent); }
+
 .btn:hover { background: var(--ui-hover); color: var(--ink); }
 /* hidden 属性会被上面的 display:inline-flex 覆盖，单独兜底 */
 .btn[hidden] { display: none; }
@@ -231,12 +237,20 @@ body {
 /* 加宽：纸面占视口 95%，同时放开左右留白 */
 body[data-wmode="wide"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
 body[data-wmode="wide"] .card { width: 95vw; }
-body[data-wmode="wide"] .card[data-orient="v"] { width: min(95vw, calc(var(--paper-h-v) * 1.38)); }
+/* 竖排宽度由纸面高度推导，加宽时把纸面一并放大（82vh），比例仍是 1.38 */
+body[data-wmode="wide"] .card[data-orient="v"] { width: min(95vw, calc(82vh * 1.38)); }
+body[data-wmode="wide"] .card[data-orient="v"] .paper,
+body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; }
 
 /* 自适应：宽度贴合内容，最窄不小于默认宽度，最多到视口 95% */
 body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
 body[data-wmode="fit"] .card { width: fit-content; min-width: min(820px, 92vw); max-width: 95vw; }
-body[data-wmode="fit"] .card[data-orient="v"] { min-width: 0; max-width: min(95vw, calc(var(--paper-h-v) * 1.38)); }
+/* 竖排先回落到默认宽（纸面高×1.38），再由脚本按内容加宽，最少保持这个默认宽 */
+body[data-wmode="fit"] .card[data-orient="v"] {
+  width: min(92vw, calc(var(--paper-h-v) * 1.38));
+  min-width: 0;
+  max-width: 95vw;
+}
 body[data-wmode="fit"] .paper { padding-left: 56px; padding-right: 64px; }
 
 body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8); }

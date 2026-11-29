@@ -1,0 +1,85 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const OUT = 'sources/zdic-shi';
+const POEMS = path.join(OUT, 'poems');
+const CAT = JSON.parse(fs.readFileSync(path.join(OUT, 'catalog.json'), 'utf8'));
+
+// 书目元信息：作者 / 朝代 / 体裁（汉典页面未给作者，按通行本补）
+const META = {
+  1228: { author: '', dynasty: '历代', genre: '诗' },
+  1227: { author: '郭茂倩', dynasty: '历代', genre: '诗' },
+  1225: { author: '沈德潜', dynasty: '历代', genre: '诗' },
+  1223: { author: '丁福保', dynasty: '汉', genre: '诗' },
+  1219: { author: '阮籍', dynasty: '魏晋', genre: '诗' },
+  1218: { author: '逯钦立', dynasty: '历代', genre: '诗' },
+  1215: { author: '', dynasty: '历代', genre: '诗' },
+  1212: { author: '', dynasty: '历代', genre: '词' },
+  1206: { author: '杜文澜', dynasty: '历代', genre: '诗' },
+  1203: { author: '谢朓', dynasty: '南朝', genre: '诗' },
+  1202: { author: '陆游', dynasty: '宋', genre: '诗' },
+  1200: { author: '谢灵运', dynasty: '南朝', genre: '诗' },
+  1197: { author: '陶渊明', dynasty: '晋', genre: '诗' },
+  1193: { author: '孟郊', dynasty: '唐', genre: '诗' },
+  1191: { author: '李商隐', dynasty: '唐', genre: '诗' },
+  1148: { author: '白居易', dynasty: '唐', genre: '诗' },
+  1144: { author: '杜甫', dynasty: '唐', genre: '诗' },
+  1142: { author: '李白', dynasty: '唐', genre: '诗' },
+  1129: { author: '岑参', dynasty: '唐', genre: '诗' },
+  1124: { author: '陶渊明', dynasty: '晋', genre: '诗' },
+  1121: { author: '徐陵', dynasty: '南朝', genre: '诗' },
+  1115: { author: '王维', dynasty: '唐', genre: '诗' },
+  1109: { author: '李白', dynasty: '唐', genre: '诗' },
+  1106: { author: '苏轼', dynasty: '宋', genre: '诗' },
+  1080: { author: '', dynasty: '宋', genre: '词' },
+};
+
+const BAD_TITLE = /^(编校说明|编校|校对|前言|序|序言|自序|目录|附录|凡例|后记|作者小传|小传|其他|佚名)$/;
+
+/** 页面常把整首诗塞成一行，按句末标点拆成句，交给 build 两句一行合联 */
+const splitSents = (lines) => {
+  const out = [];
+  for (const l of lines) {
+    if (l.length <= 20 && !/[。！？]/.test(l)) { out.push(l); continue; }
+    for (const s of l.split(/(?<=[。！？])/u)) {
+      const t = s.trim();
+      if (t) out.push(t);
+    }
+  }
+  return out;
+};
+
+const rows = [];
+const skipped = {};
+const outPath = path.join(OUT, 'poems.ndjson');
+const write = [];
+for (const book of CAT) {
+  const f = path.join(POEMS, `${book.id}.json`);
+  if (!fs.existsSync(f)) continue;
+  const meta = META[book.id] || { author: '', dynasty: '历代', genre: '诗' };
+  const arr = JSON.parse(fs.readFileSync(f, 'utf8'));
+  let kept = 0;
+  for (const p of arr) {
+    const title = (p.title || '').replace(/\s+/g, '').trim();
+    const lines = splitSents((p.lines || []).map(s => s.trim()).filter(Boolean));
+    if (!title || !lines.length) { skipped[book.id] = (skipped[book.id] || 0) + 1; continue; }
+    if (BAD_TITLE.test(title) || title.length > 30) { skipped[book.id] = (skipped[book.id] || 0) + 1; continue; }
+    write.push(JSON.stringify({
+      title,
+      titleNote: p.titleNote || '',
+      preface: p.preface || '',
+      bookId: book.id,
+      book: book.title,
+      author: p.author || meta.author,
+      dynasty: meta.dynasty,
+      genre: meta.genre,
+      collection: book.title,
+      lines,
+    }));
+    kept++;
+  }
+}
+fs.writeFileSync(outPath, write.join('\n') + '\n');
+fs.writeFileSync(path.join(OUT, 'meta.json'), JSON.stringify({ META, skipped }, null, 2));
+console.log(`总计 ${write.length} 首`);
+console.log(Object.entries(skipped).map(([k, v]) => `${k}:丢${v}`).join(' '));

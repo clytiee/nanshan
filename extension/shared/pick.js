@@ -25,11 +25,16 @@ export function activePools(index, settings) {
 
 async function loadShard(relPath) {
   if (shardCache.has(relPath)) return shardCache.get(relPath);
-  const res = await fetch(chrome.runtime.getURL('data/' + relPath));
-  const text = await res.text();
-  const items = text.split('\n').filter(Boolean).map(line => JSON.parse(line));
-  shardCache.set(relPath, items);
-  return items;
+  try {
+    const res = await fetch(chrome.runtime.getURL('data/' + relPath));
+    const text = await res.text();
+    const items = text.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    shardCache.set(relPath, items);
+    return items;
+  } catch (e) {
+    console.warn('分片读取失败', relPath, e);
+    return [];
+  }
 }
 
 /** 精选集（core）的命中概率：其余概率才落到其他已启用池 */
@@ -55,11 +60,49 @@ function itemAllowed(item, pool, settings) {
   return cfg[name] !== false;
 }
 
+/** 超长诗文的门槛：正文（标题作者不计）去标点空白后超过这个字数就不随机 */
+const LONG_TEXT_LIMIT = 240;
+
+function textChars(item) {
+  const text = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.flat().join('')
+    : (item.lines || []).join('');
+  return (text.replace(/\s/g, '').replace(/\p{P}/gu, '').length);
+}
+
+function tooLong(item) {
+  return textChars(item) > LONG_TEXT_LIMIT;
+}
+
+/** 一项是否可进入随机：子项开关 + 超长过滤 */
+function accept(item, pool, settings) {
+  if (!itemAllowed(item, pool, settings)) return false;
+  if (settings && settings.hideLong !== false && tooLong(item)) return false;
+  return true;
+}
+
 /**
  * 随机取一首。
  * 优先在精选集里挑（CORE_PICK_PROB），剩下的概率按首数在其他池间加权；
  * 同池内先随机片、再随机首；excludeIds 用于避开最近读过的，最多重试 12 次。
  */
+const shardSetCache = new Map();
+
+/** 池内按本关掉了部分书时，很多片会整片为空，先算出有可用条目的片（结果缓存） */
+async function usableShards(pool, settings) {
+  const cfg = settings && settings.poolItems && settings.poolItems[pool.key];
+  const hasOff = cfg && Object.values(cfg).some(v => v === false);
+  if (!hasOff) return pool.shards || [];
+  const key = pool.key + '|' + Object.entries(cfg).filter(([, v]) => v === false).map(([k]) => k).join(',');
+  if (shardSetCache.has(key)) return shardSetCache.get(key);
+  const list = [];
+  for (const s of pool.shards || []) {
+    if ((await loadShard(s)).some(it => accept(it, pool, settings))) list.push(s);
+  }
+  shardSetCache.set(key, list);
+  return list;
+}
+
 export async function pickPoem(index, settings, excludeIds = new Set()) {
   const pools = activePools(index, settings);
   if (!pools.length) return null;
@@ -78,32 +121,37 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
     return others[others.length - 1];
   };
 
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 32; attempt++) {
     const pool = choosePool();
     if (!pool) continue;
     if (pool.custom) {
       const items = await getCustomPool(pool.key);
-      if (!items.length) continue;
-      const item = items[Math.floor(Math.random() * items.length)];
+      const ok = items.filter(it => !(settings.hideLong !== false && tooLong(it)));
+      if (!ok.length) continue;
+      const item = ok[Math.floor(Math.random() * ok.length)];
       if (!excludeIds.has(item.id)) return withPool(item, pool);
       continue;
     }
-    const shardPath = pool.shards[Math.floor(Math.random() * pool.shards.length)];
-    const items = (await loadShard(shardPath)).filter(it => itemAllowed(it, pool, settings));
+    const list = await usableShards(pool, settings);
+    if (!list.length) continue;
+    const shardPath = list[Math.floor(Math.random() * list.length)];
+    const items = (await loadShard(shardPath)).filter(it => accept(it, pool, settings));
     if (!items.length) continue;
     const item = items[Math.floor(Math.random() * items.length)];
     if (!excludeIds.has(item.id)) return withPool(item, pool);
   }
-  // 兜底：忽略去重，优先精选
-  const pool = (core && !core.custom) ? core : (pools.find(p => !p.custom) || pools[0]);
-  if (pool.custom) {
-    const items = await getCustomPool(pool.key);
-    return withPool(items[0], pool) || null;
-  }
-  // 兜底也跳过被关掉的书目，逐片找第一条可取的
-  for (const shard of pool.shards || []) {
-    const hit = (await loadShard(shard)).find(it => itemAllowed(it, pool, settings));
-    if (hit) return withPool(hit, pool);
+  // 兜底：忽略去重，跨所有启用池逐片找第一条可取的（池内按单本关掉的书目也要跳过）
+  for (const pool of core ? [core, ...others] : others) {
+    if (pool.custom) {
+      const items = await getCustomPool(pool.key);
+      const ok = items.filter(it => !(settings.hideLong !== false && tooLong(it)));
+      if (ok.length) return withPool(ok[0], pool);
+      continue;
+    }
+    for (const shard of pool.shards || []) {
+      const hit = (await loadShard(shard)).find(it => accept(it, pool, settings));
+      if (hit) return withPool(hit, pool);
+    }
   }
   return null;
 }

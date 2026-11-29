@@ -83,12 +83,16 @@ function findCut(text, cap) {
   return cap;
 }
 
-function wrapStanza(text, cap) {
+/**
+ * 把长段切成若干列。hard=true 时按字数硬切（用于散文整段）——
+ * 否则 findCut 会优先在句号/逗号处下刀，把一段文章切成一句一列，看着像逐句换行。
+ */
+function wrapStanza(text, cap, hard = false) {
   if (cap <= 0 || text.length <= cap) return [text];
   const out = [];
   let s = text;
   while (s.length > cap) {
-    const cut = findCut(s, cap);
+    const cut = hard ? cap : findCut(s, cap);
     out.push(s.slice(0, cut));
     s = s.slice(cut);
   }
@@ -96,8 +100,32 @@ function wrapStanza(text, cap) {
   return out;
 }
 
+/** 句末标点（句号/问号/叹号）个数，用来判断一列里塞了几句 */
+function stopCount(text) {
+  return (text.match(/[。！？]/g) || []).length;
+}
+
+/** 按句末标点切开，标点跟着前一句 */
+function splitByStop(text) {
+  const out = [];
+  let buf = '';
+  for (const ch of text) {
+    buf += ch;
+    if ('。！？'.includes(ch)) { out.push(buf.trim()); buf = ''; }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out.filter(Boolean);
+}
+
+/** 记录这首被应用了哪些自动排版规则，供页面上的指示图标显示 */
+function markTypeset(card, key) {
+  const cur = (card.dataset.typeset || '').split('|').filter(Boolean);
+  if (!cur.includes(key)) cur.push(key);
+  card.dataset.typeset = cur.join('|');
+}
+
 /* ---------- 构建 ---------- */
-function build(card, item, settings, cap) {
+function build(card, item, settings, cap, opts = {}) {
   const paper = card.querySelector('.paper');
   paper.textContent = '';
 
@@ -135,6 +163,7 @@ function build(card, item, settings, cap) {
   // 命中词谱时按模板行字数断行（忽略标点），并按 stanzaLines 在上/下阕之间空一行
   const plan = patternRowsFor(item);
   if (plan) card.dataset.lines = '1'; else delete card.dataset.lines;
+  if (plan) markTypeset(card, 'plan');
   const groups = plan
     ? plan.lines.map(l => [l])
     : poemGroups(item);
@@ -145,15 +174,22 @@ function build(card, item, settings, cap) {
     for (let i = 0; i < plan.breaks.length - 1; i++) { acc += plan.breaks[i]; gapAfter.add(acc); }
   }
 
+  // 古文散文原文整段、不分句；竖排分列时按字数硬切，避免 findCut 在标点处切出「一句一列」
+  const hardCut = !plan && item.genre === '文';
+  if (hardCut) markTypeset(card, 'prose');
   groups.forEach((group, gi) => {
     const text = group.join('');
     // 逗号换行：每个逗号后另起一行/列（应对部分诗词标点不规整的情况）
     const segs = plan
       ? [text]
       : (settings.breakComma
-        ? text.split(/(?<=，)/).flatMap(part => wrapStanza(part.trim(), cap)).filter(Boolean)
-        : wrapStanza(text, cap));
-    for (const seg of segs) {
+        ? text.split(/(?<=，)/).flatMap(part => wrapStanza(part.trim(), cap, hardCut)).filter(Boolean)
+        : wrapStanza(text, cap, hardCut));
+    // 列少而一列里句号多时，句号后再换列（一句一列），只在多句列上切，单句列原样保留
+    const finalSegs = (opts.splitBySentence && !plan)
+      ? segs.flatMap(seg => (stopCount(seg) >= 2 ? splitByStop(seg).flatMap(part => wrapStanza(part, cap, hardCut)) : [seg]))
+      : segs;
+    for (const seg of finalSegs) {
       const s = document.createElement('span');
       s.className = 'clause';
       s.textContent = seg;
@@ -445,6 +481,23 @@ function fitLinesH(card, maxHeight, minLh = 1.1) {
   return true;
 }
 
+/** 竖排横向放不下时把滚动位置归到起始端（最右），保证先看到标题作者列 */
+function ensureTitleVisible(paper) {
+  const title = paper.querySelector('.title');
+  if (!title || paper.scrollWidth <= paper.clientWidth + 1) return;
+  const visible = () => {
+    const pr = paper.getBoundingClientRect();
+    const tr = title.getBoundingClientRect();
+    return tr.right <= pr.right + 1 && tr.left >= pr.left - 1;
+  };
+  if (visible()) return;
+  // 两个书写方向下 scrollLeft 的正负约定不同，逐个试，取能让标题回到视野的那个
+  for (const pos of [paper.scrollWidth, 0, -paper.scrollWidth]) {
+    paper.scrollLeft = pos;
+    if (visible()) return;
+  }
+}
+
 export function renderPoem(card, item, settings, opts = {}) {
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
@@ -457,6 +510,7 @@ export function renderPoem(card, item, settings, opts = {}) {
   paperEl.style.overflow = '';
   paperEl.style.overflowY = '';
   card.dataset.clippedY = '0';
+  delete card.dataset.typeset;
 
   build(card, item, settings, 0);
 
@@ -468,12 +522,34 @@ export function renderPoem(card, item, settings, opts = {}) {
       paper.style.height = 'auto';
       const natural = maxColumnHeight(paper);
       const overflow = natural > max + 1;
+      let cap = 0;
       if (overflow) {
-        const cap = columnCapacity(paper, max);
+        cap = columnCapacity(paper, max);
         build(card, item, settings, cap);
+      }
+      // 列少而一列里塞了几句（按句号算）时，句号后再换列；不改原来的装箱与断句优先级
+      {
+        const bodyEl = paper.querySelector('.body');
+        const okType = bodyEl && !patternRowsFor(item) && item.genre !== '文';
+        const clauses = okType ? [...bodyEl.querySelectorAll('.clause')] : [];
+        if (clauses.some(el => stopCount(el.textContent) >= 2)) {
+          const fs = parseFloat(getComputedStyle(bodyEl).fontSize) || 19;
+          const after = clauses.reduce((n, el) => n + Math.max(1, stopCount(el.textContent)), 0);
+          const limit = Math.min(opts.maxWidth || paper.clientWidth, paper.clientWidth);
+          if (after > clauses.length && after * (fs * 1.15) <= limit) {
+            if (!cap) cap = columnCapacity(paper, max);
+            build(card, item, settings, cap, { splitBySentence: true });
+            markTypeset(card, 'sentence');
+            if (maxColumnHeight(paper) > max + 1) {
+              cap = columnCapacity(paper, max);
+              build(card, item, settings, cap, { splitBySentence: true });
+            }
+          }
+        }
       }
       fitHeight(card, max);
       fitColumns(card, opts.maxWidth);
+      ensureTitleVisible(paper);
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));
     });
   } else {
