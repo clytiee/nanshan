@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-11-30T15:20:36.562Z",
+  "builtAt": "2026-11-30T16:04:35.405Z",
   "shardSize": 200,
-  "total": 144189,
+  "total": 145149,
   "pools": [
     {
       "key": "core",
@@ -1047,7 +1047,7 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 39104,
+      "count": 40064,
       "shards": [
         "shiji/shard-000.ndjson",
         "shiji/shard-001.ndjson",
@@ -1244,7 +1244,12 @@
         "shiji/shard-192.ndjson",
         "shiji/shard-193.ndjson",
         "shiji/shard-194.ndjson",
-        "shiji/shard-195.ndjson"
+        "shiji/shard-195.ndjson",
+        "shiji/shard-196.ndjson",
+        "shiji/shard-197.ndjson",
+        "shiji/shard-198.ndjson",
+        "shiji/shard-199.ndjson",
+        "shiji/shard-200.ndjson"
       ],
       "collections": {
         "十八家诗抄": 632,
@@ -1271,7 +1276,8 @@
         "王右丞集笺注": 480,
         "李太白全集三十六卷": 792,
         "蘇東坡全集": 4617,
-        "婉约词": 487
+        "婉约词": 487,
+        "明诗别裁集": 960
       },
       "bookAuthors": {
         "乐府诗集": "郭茂倩",
