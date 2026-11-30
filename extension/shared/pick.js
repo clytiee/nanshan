@@ -40,6 +40,13 @@ async function loadShard(relPath) {
 /** 精选集（core）的命中概率：其余概率才落到其他已启用池 */
 const CORE_PICK_PROB = 0.75;
 
+/**
+ * 非精选池的随机权重：按篇数开平方，而不是线性篇数。
+ * 线性加权时一个 25 万首的超大池会独占 others 的一半以上（全宋诗约 64%），
+ * 开方后压到约 30%，既保留「大池更常出现」，又不会让个别集子霸占随机。
+ */
+const poolWeight = pool => Math.sqrt(pool.count) || 0;
+
 /** 给条目附上来源池，供页面显示；不改动分片缓存里的原对象 */
 function withPool(item, pool) {
   if (!item) return item;
@@ -108,15 +115,16 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
   if (!pools.length) return null;
   const core = pools.find(p => p.key === 'core') || null;
   const others = pools.filter(p => p.key !== 'core');
-  const total = others.reduce((s, p) => s + p.count, 0);
+  const weights = others.map(poolWeight);
+  const total = weights.reduce((s, w) => s + w, 0);
 
   const choosePool = () => {
     if (core && (!others.length || Math.random() < CORE_PICK_PROB)) return core;
     if (!others.length) return core;
     let r = Math.random() * total;
-    for (const p of others) {
-      if (r < p.count) return p;
-      r -= p.count;
+    for (let i = 0; i < others.length; i++) {
+      if (r < weights[i]) return others[i];
+      r -= weights[i];
     }
     return others[others.length - 1];
   };
