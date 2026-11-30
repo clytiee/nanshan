@@ -334,6 +334,9 @@ body[data-mode="dark"] .card { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.55);
 .card[data-orient="h"] .title { font-size: var(--fs-title-user, 28px); }
 .card[data-orient="h"] .body { font-size: var(--fs-body-user, 19px); line-height: var(--lh-body-user, 2.05); }
 
+/* 展开页标题悬停会浮出来源标签，单击可复制；打印台不可见，排除掉避免误显手型 */
+body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
+
 .empty { color: var(--ink-faint); font-size: 13px; text-align: center; }
 
 .toast {

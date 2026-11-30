@@ -472,6 +472,21 @@ document.addEventListener('click', e => {
 // 双击标题也会展开/收起赏析，同步按钮文案与开启态
 card.addEventListener('dblclick', () => setTimeout(syncNoteBtn, 0));
 
+// 悬停标题会浮出来源标签；单击标题复制该来源（双击时浏览器仍会先派发一次单击，只复制一次）
+card.addEventListener('click', async (e) => {
+  if (e.detail !== 1) return;
+  const title = e.target.closest('.title[data-pool]');
+  if (!title) return;
+  const src = String(title.dataset.pool || '').trim();
+  if (!src) return;
+  try {
+    await navigator.clipboard.writeText(src);
+    toast(`已复制来源：${src}`);
+  } catch {
+    toast('复制来源失败');
+  }
+});
+
 // 窗口变化时重新把赏析贴回按钮下方
 window.addEventListener('resize', () => {
   if (card.querySelector('.note')) syncNoteBtn();

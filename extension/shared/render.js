@@ -139,7 +139,7 @@ function build(card, item, settings, cap, opts = {}) {
   const title = document.createElement('h1');
   title.className = 'title';
   title.textContent = item.title;
-  // 悬停标题时在下方显示来源诗库（池名，缺省退回 collection）
+  // 悬停标题时浮出来源诗库（池名，缺省退回 collection）；展开页单击标题会复制这个来源
   const srcPool = item.poolLabel || item.collection;
   if (srcPool) title.dataset.pool = srcPool;
   wireTitleSearch(title, item);
