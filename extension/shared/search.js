@@ -11,13 +11,17 @@ let qLoad = null;
 export function loadSearchIndex() {
   if (QIDX) return Promise.resolve(QIDX);
   if (qLoad) return qLoad;
-  const url = globalThis.chrome?.runtime?.getURL
-    ? chrome.runtime.getURL('data/search-index.json')
-    : 'data/search-index.json';
-  qLoad = fetch(url)
+  const url = name => globalThis.chrome?.runtime?.getURL
+    ? chrome.runtime.getURL('data/' + name)
+    : 'data/' + name;
+  const loadOne = name => fetch(url(name))
     .then(r => (r.ok ? r.json() : []))
-    .then(list => { QIDX = list || []; return QIDX; })
-    .catch(() => { QIDX = []; return QIDX; });
+    .catch(() => []);
+  qLoad = Promise.all([loadOne('search-index.json'), loadOne('search-index.offline.json')])
+    .then(([main, offline]) => {
+      QIDX = [...(main || []), ...(offline || [])];
+      return QIDX;
+    });
   return qLoad;
 }
 

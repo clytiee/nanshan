@@ -63,6 +63,7 @@ extension/             插件本体（直接加载这个目录）
 | songci（默认关闭） | 全宋词 | 20889 |
 | guwendao（默认启用） | 古文岛（原古诗文网）先秦诗文：诗经、楚辞、诸子散文与古文 | 250 |
 | yuanqu300（默认启用） | 古文岛「元曲三百首」：元曲小令与套数，含少量金末明初作者 | 274 |
+| quansongshi（本地离线库） | chinese-poetry《全宋诗》，仅本机存在，不随仓库分发 | 253844 |
 
 作者池用 `profiles.json` 里的 `authors` 字段从全宋词过滤生成，与全宋词池共用同一批 id；23 位名家池是在已构建分片上抽取的（`scripts/build-author-pools.mjs`），同样与全唐诗/全宋词共用 id。所有作者池都剔除与精选集完全重复的篇目，保证同一首诗只在一个池里出现。
 
@@ -102,6 +103,33 @@ node scripts/build-search-index.mjs
 ```
 
 曲牌保留在标题里（如「天净沙·秋思」），正文按原分段保留（`noSplit`，不逐句切）。选本含元好问（金）、王磐（明）各 2 首，按站方标注保留原朝代。
+
+### 离线库（全宋诗）
+
+体积极大的池不进仓库，改用**本地离线库**：索引和分片只在本机存在，构建与运行时会自动合并，别人 clone 后没有离线文件也照常用（相关文件不显示、不参与随机和搜索）。
+
+当前离线库只有全宋诗：来源 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry)（MIT），数据在仓库的 `全唐诗/poet.song.*.json`（上游把宋诗也放在这个目录下）。255 个文件约 107MB，合并后 254225 首，按通用规则切句、剔除空正文后入库 **253844 首 / 1270 片**，繁体统一转简体。分片约 141MB，离线搜索索引约 20MB。
+
+本地文件（均在 `.gitignore` 里）：
+
+| 文件 | 内容 |
+| --- | --- |
+| `profiles.offline.json` | 离线池定义，格式同 `profiles.json` 的 `pools` 数组 |
+| `extension/data/index.offline.json` | 离线池索引（分片路径指向 `offline/<池名>/`） |
+| `extension/data/search-index.offline.json` | 离线搜索索引 |
+| `extension/data/offline/<池名>/` | 离线池分片 |
+| `scripts/fetch-quansongshi.mjs`、`scripts/parse-quansongshi.mjs` | 全宋诗抓取/解析脚本 |
+
+构建脚本读两份 profiles、分别写两份索引；`pick.js` 与 `search.js` 加载时把两份索引合并，离线那份不存在就跳过。以后新增超大池，只需在 `profiles.offline.json` 里加池定义，分片和索引会自动落到离线目录。
+
+全宋诗重建命令：
+
+```bash
+node scripts/fetch-quansongshi.mjs   # 并发下载 255 个 JSON → sources/quansongshi/raw/
+node scripts/parse-quansongshi.mjs   # 合并 → sources/quansongshi/poems.ndjson
+node scripts/build.mjs --pool=quansongshi
+node scripts/build-search-index.mjs
+```
 
 源数据目录不在本机时，可用 `node scripts/migrate-pools.mjs` 直接从未剔除前的分片重组池子。
 

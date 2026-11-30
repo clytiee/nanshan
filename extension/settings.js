@@ -166,7 +166,7 @@ async function update(patch) {
 
 /* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
 
-const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic', 'guwendao', 'yuanqu300'];
+const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic', 'guwendao', 'yuanqu300', 'quansongshi'];
 /** 自定义池的元信息（IndexedDB 里存着） */
 let customAuthors = [];
 

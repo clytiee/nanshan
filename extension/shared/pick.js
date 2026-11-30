@@ -5,11 +5,30 @@ let basePools = [];
 let customPools = [];
 const shardCache = new Map();
 
+async function loadIndexFile(name) {
+  try {
+    const res = await fetch(chrome.runtime.getURL('data/' + name));
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function loadIndex() {
   if (indexCache) return indexCache;
-  const res = await fetch(chrome.runtime.getURL('data/index.json'));
-  indexCache = await res.json();
-  basePools = indexCache.pools || [];
+  const [main, offline] = await Promise.all([
+    loadIndexFile('index.json'),
+    loadIndexFile('index.offline.json'),
+  ]);
+  // 离线索引不存在（未安装离线库）时等同于只有常规库，行为与原来一致
+  const pools = [...(main?.pools || []), ...(offline?.pools || [])];
+  indexCache = {
+    ...(main || {}),
+    pools,
+    total: pools.reduce((s, p) => s + (p.count || 0), 0),
+  };
+  basePools = pools;
   return indexCache;
 }
 

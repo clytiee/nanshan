@@ -16,6 +16,16 @@ const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles.json'), 'utf
 const SRC_ROOT = path.resolve(ROOT, CONFIG.sources.chinesePoetry);
 const OUT_ROOT = path.join(ROOT, 'extension', 'data');
 
+// 离线库：profiles.offline.json 只在本机存在（gitignore），里面定义的池
+// 打上 offline 标记，分片写进 data/offline/，索引单独写 index.offline.json。
+// 没有这个文件时构建行为与原来完全一致。
+function readOfflinePools() {
+  const p = path.join(ROOT, 'profiles.offline.json');
+  if (!fs.existsSync(p)) return [];
+  const cfg = JSON.parse(fs.readFileSync(p, 'utf8'));
+  return (cfg.pools || []).map(pool => ({ ...pool, offline: true }));
+}
+
 // 词牌断句表（用于把句级文本拼回词的行；汉典数据是句级）
 let TUNES = {};
 try {
@@ -312,7 +322,8 @@ function collectPool(pool) {
 }
 
 function writePool(pool, items) {
-  const dir = path.join(OUT_ROOT, pool.key);
+  const relDir = pool.offline ? path.join('offline', pool.key) : pool.key;
+  const dir = path.join(OUT_ROOT, relDir);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const size = CONFIG.shardSize || 200;
@@ -321,7 +332,7 @@ function writePool(pool, items) {
     const name = `shard-${String(Math.floor(i / size)).padStart(3, '0')}.ndjson`;
     const body = items.slice(i, i + size).map(it => JSON.stringify(it)).join('\n');
     fs.writeFileSync(path.join(dir, name), body + '\n', 'utf8');
-    shards.push(`${pool.key}/${name}`);
+    shards.push(`${relDir.replace(/\\/g, '/')}/${name}`);
   }
   const byCollection = {};
   const bookAuthors = {};
@@ -341,11 +352,36 @@ function writePool(pool, items) {
     shards,
     collections: byCollection,
     ...(hasAuthors ? { bookAuthors } : {}),
+    ...(pool.offline ? { offline: true } : {}),
   };
 }
 
+function writeIndex(name, pools, isOffline) {
+  const filePath = path.join(OUT_ROOT, name);
+  let merged = pools;
+  if (onlyPool !== 'all' && fs.existsSync(filePath)) {
+    const old = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    merged = [...old.pools.map(p => pools.find(np => np.key === p.key) || p),
+      ...pools.filter(np => !old.pools.some(p => p.key === np.key))];
+  }
+  // 没有任何离线池、也没有旧离线索引时，就不生成空的离线索引
+  if (isOffline && !merged.length && !fs.existsSync(filePath)) return null;
+  const index = {
+    version: 1,
+    builtAt: new Date().toISOString(),
+    shardSize: CONFIG.shardSize,
+    total: merged.reduce((s, p) => s + p.count, 0),
+    pools: merged,
+  };
+  fs.writeFileSync(filePath, JSON.stringify(index, null, 2), 'utf8');
+  console.log(`${name}：${merged.length} 池，${index.total} 首`);
+  return index;
+}
+
 function main() {
-  const needSrc = CONFIG.pools.filter(p => onlyPool === 'all' ? !p.source : (p.key === onlyPool && !p.source));
+  const offlinePools = readOfflinePools();
+  const allPools = [...CONFIG.pools, ...offlinePools];
+  const needSrc = allPools.filter(p => onlyPool === 'all' ? !p.source : (p.key === onlyPool && !p.source));
   if (needSrc.length && !fs.existsSync(SRC_ROOT)) {
     console.error(`数据源不存在：${SRC_ROOT}\n请修改 profiles.json 里的 sources.chinesePoetry`);
     process.exit(1);
@@ -353,7 +389,7 @@ function main() {
   fs.mkdirSync(OUT_ROOT, { recursive: true });
   const pools = [];
   const t0 = Date.now();
-  for (const pool of CONFIG.pools) {
+  for (const pool of allPools) {
     if (onlyPool !== 'all' && pool.key !== onlyPool) continue;
     process.stdout.write(`构建 ${pool.key} (${pool.label}) ... `);
     const items = collectPool(pool);
@@ -361,22 +397,10 @@ function main() {
     pools.push(meta);
     console.log(`${meta.count} 首 / ${meta.shards.length} 片 ; ${JSON.stringify(meta.collections)}`);
   }
-  const oldIndexPath = path.join(OUT_ROOT, 'index.json');
-  let mergedPools = pools;
-  if (onlyPool !== 'all' && fs.existsSync(oldIndexPath)) {
-    const old = JSON.parse(fs.readFileSync(oldIndexPath, 'utf8'));
-    mergedPools = [...old.pools.map(p => pools.find(np => np.key === p.key) || p),
-      ...pools.filter(np => !old.pools.some(p => p.key === np.key))];
-  }
-  const index = {
-    version: 1,
-    builtAt: new Date().toISOString(),
-    shardSize: CONFIG.shardSize,
-    total: mergedPools.reduce((s, p) => s + p.count, 0),
-    pools: mergedPools,
-  };
-  fs.writeFileSync(oldIndexPath, JSON.stringify(index, null, 2), 'utf8');
-  console.log(`\n完成，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s，总计 ${index.total} 首`);
+  const mainIndex = writeIndex('index.json', pools.filter(p => !p.offline), false);
+  const offIndex = writeIndex('index.offline.json', pools.filter(p => p.offline), true);
+  console.log(`\n完成，用时 ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  if (mainIndex) console.log(`常规库 ${mainIndex.total} 首${offIndex ? `，离线库 ${offIndex.total} 首` : ''}`);
 }
 
 main();

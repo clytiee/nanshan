@@ -4,7 +4,13 @@ sources/
 *.log
 .DS_Store
 
-# 全宋诗：仅本地保留，暂不入库（数据 141MB + 抓取/解析脚本）
-extension/data/quansongshi/
+# 离线库：超大池只保留在本机，不进仓库。
+# 新增超大池时，在 profiles.offline.json 里定义，分片会写到 extension/data/offline/<池名>/。
+profiles.offline.json
+extension/data/offline/
+extension/data/index.offline.json
+extension/data/search-index.offline.json
+
+# 离线库的抓取/解析脚本
 scripts/fetch-quansongshi.mjs
 scripts/parse-quansongshi.mjs
