@@ -72,6 +72,7 @@ function paint() {
   $('cleanBrackets').checked = settings.cleanBrackets === true;
   $('printViaShijian').checked = settings.printViaShijian !== false;
   if (document.activeElement !== $('shijianExtId')) $('shijianExtId').value = settings.shijianExtId || '';
+  if (document.activeElement !== $('yajiExtId')) $('yajiExtId').value = settings.yajiExtId || '';
   $('fontBody').value = settings.fontBody || '';
   $('fontTitle').value = settings.fontTitle || '';
   setNum('fontSizeBody', settings.fontSizeBody);
@@ -494,6 +495,12 @@ async function boot() {
   $('printViaShijian').addEventListener('change', e => update({ printViaShijian: e.target.checked }));
   $('shijianExtId').addEventListener('input', e => update({ shijianExtId: e.target.value.trim() }));
   $('shijianExtId').addEventListener('blur', e => {
+    const v = e.target.value.trim();
+    e.target.value = v;
+    if (v && !/^[a-p]{32}$/.test(v)) toast('扩展 ID 应是 32 位小写字母，请核对');
+  });
+  $('yajiExtId').addEventListener('input', e => update({ yajiExtId: e.target.value.trim() }));
+  $('yajiExtId').addEventListener('blur', e => {
     const v = e.target.value.trim();
     e.target.value = v;
     if (v && !/^[a-p]{32}$/.test(v)) toast('扩展 ID 应是 32 位小写字母，请核对');

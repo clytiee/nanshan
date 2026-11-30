@@ -65,6 +65,7 @@ export const DEFAULT_SETTINGS = {
   paperHeight: 68,       // 展开页竖排纸面高度（vh），宽度按 1.38 比例推导
   printViaShijian: true, // 打印时优先交给「时见」排版；关闭则直接用浏览器打印纸面
   shijianExtId: 'abcmjmfokohgnminmnpjndfkmngmkkol', // 「时见」扩展 ID：不同机器加载未打包扩展时 ID 可能不同
+  yajiExtId: '', // 「雅集」扩展 ID：留空则摘录功能提示先填写
   showNote: true,
   showMeta: true,
 };

@@ -5,7 +5,7 @@ import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/re
 import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
-import { printPoems } from './shared/print.js';
+import { printPoems, rowsFromCard } from './shared/print.js';
 
 const card = document.getElementById('card');
 const toastEl = document.getElementById('toast');
@@ -105,6 +105,32 @@ async function printCurrent() {
     layout: { ...layoutFor(settings, "full") },
     onToast: toast,
   });
+}
+
+/** 摘录当前这首：把标题、朝代·作者、正文投递给「雅集」，由它排成摘录卡 */
+async function excerptToYaji() {
+  if (!current) return;
+  const extId = String(settings.yajiExtId || '').trim();
+  if (!/^[a-p]{32}$/.test(extId)) {
+    toast('请先在设置里填写「雅集」扩展 ID');
+    return;
+  }
+  // 取展开页实际显示的断句，与「时见」投递同源
+  const row = rowsFromCard(card, current)[0];
+  const item = {
+    title: row.title || '',
+    subtitle: row.subtitle || '',
+    text: (row.lines || []).join('\n'),
+  };
+  if (!item.text.trim()) { toast('没有可摘录的正文'); return; }
+  try {
+    const res = await chrome.runtime.sendMessage(extId, { type: 'yaji-excerpt', item });
+    if (res && res.success) toast('已交给「雅集」摘录');
+    else if (res) toast('「雅集」没有接住：' + (res.error || '未知原因'));
+    else toast('「雅集」没有接住，请核对扩展 ID 与白名单');
+  } catch {
+    toast('没找到「雅集」，请核对扩展 ID');
+  }
 }
 
 /**
@@ -519,6 +545,8 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     }
   } else if (act === 'print') {
     await printCurrent();
+  } else if (act === 'yaji') {
+    await excerptToYaji();
   } else if (act === 'history') {
     location.href = 'history.html';
   } else if (act === 'settings') {
