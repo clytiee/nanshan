@@ -3,3 +3,8 @@ sources/
 .workbuddy/
 *.log
 .DS_Store
+
+# 全宋诗：仅本地保留，暂不入库（数据 141MB + 抓取/解析脚本）
+extension/data/quansongshi/
+scripts/fetch-quansongshi.mjs
+scripts/parse-quansongshi.mjs

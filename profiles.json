@@ -131,6 +131,16 @@
       "collection": "先秦诗文",
       "dynasty": "先秦",
       "genre": "诗文"
+    },
+    {
+      "key": "yuanqu300",
+      "label": "元曲三百首",
+      "enabled": true,
+      "adapter": "yuanqu300",
+      "source": "sources/yuanqu300/poems.ndjson",
+      "collection": "元曲三百首",
+      "dynasty": "元",
+      "genre": "曲"
     }
   ],
   "rules": {

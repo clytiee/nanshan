@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-11-30T03:34:45.137Z",
+  "builtAt": "2026-11-30T15:20:36.562Z",
   "shardSize": 200,
-  "total": 140843,
+  "total": 144189,
   "pools": [
     {
       "key": "core",
@@ -883,7 +883,7 @@
       "key": "ciji",
       "label": "词集",
       "enabled": true,
-      "count": 4645,
+      "count": 7717,
       "shards": [
         "ciji/shard-000.ndjson",
         "ciji/shard-001.ndjson",
@@ -908,7 +908,22 @@
         "ciji/shard-020.ndjson",
         "ciji/shard-021.ndjson",
         "ciji/shard-022.ndjson",
-        "ciji/shard-023.ndjson"
+        "ciji/shard-023.ndjson",
+        "ciji/shard-024.ndjson",
+        "ciji/shard-025.ndjson",
+        "ciji/shard-026.ndjson",
+        "ciji/shard-027.ndjson",
+        "ciji/shard-028.ndjson",
+        "ciji/shard-029.ndjson",
+        "ciji/shard-030.ndjson",
+        "ciji/shard-031.ndjson",
+        "ciji/shard-032.ndjson",
+        "ciji/shard-033.ndjson",
+        "ciji/shard-034.ndjson",
+        "ciji/shard-035.ndjson",
+        "ciji/shard-036.ndjson",
+        "ciji/shard-037.ndjson",
+        "ciji/shard-038.ndjson"
       ],
       "collections": {
         "曹组词集": 27,
@@ -954,7 +969,19 @@
         "安陆集": 116,
         "乐章集": 97,
         "珠玉词": 119,
-        "李煜词全集": 37
+        "李煜词全集": 37,
+        "花间集": 478,
+        "尊前集": 286,
+        "东山词": 280,
+        "惜香乐府": 323,
+        "山中白云词": 323,
+        "于湖词": 222,
+        "龙川词": 74,
+        "樵歌": 245,
+        "后村长短句": 268,
+        "须溪词": 352,
+        "花外集": 68,
+        "草窗词": 153
       },
       "bookAuthors": {
         "曹组词集": "曹组",
@@ -1269,6 +1296,19 @@
         "李太白全集三十六卷": "李白",
         "蘇東坡全集": "苏轼",
         "婉约词": ""
+      }
+    },
+    {
+      "key": "yuanqu300",
+      "label": "元曲三百首",
+      "enabled": true,
+      "count": 274,
+      "shards": [
+        "yuanqu300/shard-000.ndjson",
+        "yuanqu300/shard-001.ndjson"
+      ],
+      "collections": {
+        "元曲三百首": 274
       }
     }
   ]

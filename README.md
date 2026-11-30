@@ -62,6 +62,7 @@ extension/             插件本体（直接加载这个目录）
 | tang（默认关闭） | 全唐诗 | 57410 |
 | songci（默认关闭） | 全宋词 | 20889 |
 | guwendao（默认启用） | 古文岛（原古诗文网）先秦诗文：诗经、楚辞、诸子散文与古文 | 250 |
+| yuanqu300（默认启用） | 古文岛「元曲三百首」：元曲小令与套数，含少量金末明初作者 | 274 |
 
 作者池用 `profiles.json` 里的 `authors` 字段从全宋词过滤生成，与全宋词池共用同一批 id；23 位名家池是在已构建分片上抽取的（`scripts/build-author-pools.mjs`），同样与全唐诗/全宋词共用 id。所有作者池都剔除与精选集完全重复的篇目，保证同一首诗只在一个池里出现。
 
@@ -86,6 +87,19 @@ node scripts/build-search-index.mjs
 ```
 
 `sources/` 被 `.gitignore` 忽略，换机器按上面顺序重跑即可。构建沿用通用规则（切句后超过 80 行的长文不进池），《离骚》《劝学》《韩非子·五蠹》等 50 篇被剔除，实际入库 250 首：诗 159、楚辞 23、古文散文 68。古文散文按原文段落保留（`noSplit`），不按标点切句，避免展开页逐句换行；竖排分列时这类整段文字按字数硬切，不在标点处另起一列（诗词仍按句/标点分列）；超长文仍按潜在句数过滤，`id` 也仍取首句，重建不会让历史/收藏失效。只想要诗词的话，在 `profiles.json` 的 `guwendao` 池里加 `"genres": ["诗", "楚辞"]` 再重建即可。
+
+### 元曲三百首
+
+来源：[古文岛「元曲三百首」分类](https://www.gushiwen.cn/shiwens/default.aspx?tstr=%E5%85%83%E6%9B%B2%E4%B8%89%E7%99%BE%E9%A6%96)，实测 28 页 274 篇（未触及站点 30 页上限，可抓全）。列表页已含全文：
+
+```bash
+node scripts/fetch-yuanqu300.mjs      # 抓 28 页 → sources/yuanqu300/raw/
+node scripts/parse-yuanqu300.mjs      # 解析 → sources/yuanqu300/poems.ndjson
+node scripts/build.mjs --pool=yuanqu300
+node scripts/build-search-index.mjs
+```
+
+曲牌保留在标题里（如「天净沙·秋思」），正文按原分段保留（`noSplit`，不逐句切）。选本含元好问（金）、王磐（明）各 2 首，按站方标注保留原朝代。
 
 源数据目录不在本机时，可用 `node scripts/migrate-pools.mjs` 直接从未剔除前的分片重组池子。
 

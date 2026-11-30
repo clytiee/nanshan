@@ -183,6 +183,19 @@ const adapters = {
         tags: o.tags,
       }));
   },
+  // 古文岛「元曲三百首」抓取结果：曲牌在标题里，正文按原分段保留（不逐句切）
+  yuanqu300(items, cfg) {
+    return items.map(o => ({
+      title: o.title,
+      author: o.author,
+      lines: o.lines,
+      noSplit: true,
+      collection: o.collection || cfg.collection,
+      dynasty: o.dynasty === '元代' ? '元' : (o.dynasty || cfg.dynasty),
+      genre: o.genre || cfg.genre,
+      tags: o.tags,
+    }));
+  },
   // 汉典古籍「集部」诗文集抓取结果：句级，按两句一行合联
   shi(items, cfg) {
     const pair = sents => {
