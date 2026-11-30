@@ -34,6 +34,7 @@ export const DEFAULT_SETTINGS = {
     cao_pi: true,
     cao_zhi: true,
     xie_dao_yun: true,
+    zhang_ke_jiu: true,
   },
   orient: 'v',          // 'h' 横排 | 'v' 竖排
   style: 'paper',       // 'paper' 宣纸 | 'minimal' 极简
@@ -63,6 +64,7 @@ export const DEFAULT_SETTINGS = {
   shotArea: 'card',      // 截图范围：'card' 大图（整张卡片）| 'paper' 小图（只截纸面）
   paperHeight: 68,       // 展开页竖排纸面高度（vh），宽度按 1.38 比例推导
   printViaShijian: true, // 打印时优先交给「时见」排版；关闭则直接用浏览器打印纸面
+  shijianExtId: 'abcmjmfokohgnminmnpjndfkmngmkkol', // 「时见」扩展 ID：不同机器加载未打包扩展时 ID 可能不同
   showNote: true,
   showMeta: true,
 };

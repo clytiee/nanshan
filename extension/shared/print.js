@@ -206,10 +206,22 @@ export async function printPoems(items, settings, opts = {}) {
   }
 
   const payload = shijianPayload(rows);
+  // 目标扩展 ID 以设置为准：不同机器以「加载未打包扩展」方式安装时 ID 不一样
+  const extId = String((settings && settings.shijianExtId) || SHIJIAN_EXT_ID).trim();
+  if (!/^[a-p]{32}$/.test(extId)) {
+    onToast('「时见」扩展 ID 不合法，请到设置里核对，改用浏览器打印');
+    printRowsPaperOnly(rows, onToast);
+    return;
+  }
   try {
-    const res = await chrome.runtime.sendMessage(SHIJIAN_EXT_ID, { type: 'print-poem', item: payload });
+    const res = await chrome.runtime.sendMessage(extId, { type: 'print-poem', item: payload });
     if (res && res.success) onToast('已交给「时见」排版');
-    else onToast('「时见」没有接住：' + ((res && res.error) || '未知原因'));
+    else if (res) onToast('「时见」没有接住：' + (res.error || '未知原因'));
+    else {
+      // 目标扩展不在白名单里时，onMessageExternal 拿不到响应：按「没接住」处理并降级
+      onToast('「时见」没有接住，改用浏览器打印');
+      printRowsPaperOnly(rows, onToast);
+    }
   } catch {
     onToast('没找到「时见」，改用浏览器打印');
     printRowsPaperOnly(rows, onToast);

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-11-29T11:27:42.891Z",
+  "builtAt": "2026-11-30T03:34:45.137Z",
   "shardSize": 200,
-  "total": 140018,
+  "total": 140843,
   "pools": [
     {
       "key": "core",
@@ -366,6 +366,22 @@
       ],
       "collections": {
         "谢道韫集": 3
+      }
+    },
+    {
+      "key": "zhang_ke_jiu",
+      "label": "张可久曲集",
+      "enabled": true,
+      "count": 825,
+      "shards": [
+        "zhang_ke_jiu/shard-000.ndjson",
+        "zhang_ke_jiu/shard-001.ndjson",
+        "zhang_ke_jiu/shard-002.ndjson",
+        "zhang_ke_jiu/shard-003.ndjson",
+        "zhang_ke_jiu/shard-004.ndjson"
+      ],
+      "collections": {
+        "张可久曲集": 825
       }
     },
     {

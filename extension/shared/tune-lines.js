@@ -103,6 +103,7 @@ export function cutByRowsSnap(text, rows, maxShift = 3) {
 /** 命中词谱且字数完全吻合时返回切好的行与分阕断点，否则 null（差 1 字的异体硬切会累积错位，退回原分行） */
 export function patternRowsFor(item, table = TABLE) {
   if (!table || !item || !item.rhythmic) return null;
+  if (item.genre === '曲') return null;   // 曲与词同名曲牌格律不同，不套词谱断行
   const def = table[item.rhythmic];
   if (!def) return null;
 

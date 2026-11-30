@@ -75,6 +75,11 @@
         <label class="check"><input type="checkbox" id="printViaShijian"> 优先用「时见」排版打印</label>
       </div>
       <p class="hint">开启后点打印会先把诗文交给「时见」扩展竖排或加板框，再在它的预览页打印；没装「时见」，或关闭本项时，直接用浏览器打印纸面内容（白底、无边框）。</p>
+      <label class="field stack">
+        <span>「时见」扩展 ID</span>
+        <input id="shijianExtId" type="text" spellcheck="false" autocomplete="off" placeholder="abcmjmfokohgnminmnpjndfkmngmkkol">
+      </label>
+      <p class="hint">填 Chrome 扩展管理页里「时见」的 ID（32 位小写字母）。不同机器以「加载未打包扩展」方式安装时 ID 可能不同；留空则用默认值。改完记得在「时见」的 manifest 里把本扩展的 ID 也写进 externally_connectable。</p>
     </section>
 
     <section class="block">
