@@ -8,7 +8,7 @@ import readline from 'node:readline';
 import OpenCC from 'opencc-js';
 
 const DATA = 'extension/data';
-const SRC = 'sources/quansongshi/poems.ndjson';
+const FULL = 'sources/quansongshi/poems.ndjson';
 const KEY = 'shiji';
 const SIZE = 200;
 const DRY = process.argv.includes('--dry');
@@ -49,7 +49,17 @@ function add(o, book) {
   });
 }
 
-const rl = readline.createInterface({ input: fs.createReadStream(SRC), crlfDelay: Infinity });
+if (!fs.existsSync(FULL)) {
+  console.error(
+    '找不到宋诗源文件：' + FULL + '（gitignore，仅本机保留，约 141MB）\n' +
+    '需要重新推导时可从公开源重建：\n' +
+    '  node scripts/fetch-quansongshi.mjs   # 下载 chinese-poetry 全宋诗原始 JSON\n' +
+    '  node scripts/parse-quansongshi.mjs   # 合并为 ' + FULL
+  );
+  process.exit(1);
+}
+
+const rl = readline.createInterface({ input: fs.createReadStream(FULL), crlfDelay: Infinity });
 for await (const line of rl) {
   if (!line.trim()) continue;
   const o = JSON.parse(line);
