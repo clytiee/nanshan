@@ -279,7 +279,7 @@ body {
   min-height: var(--paper-h-v);
   border: 1px solid var(--surface-edge);
   border-radius: 6px;
-  box-shadow: 0 18px 48px -28px rgba(60, 48, 30, 0.45);
+  box-shadow: 0 8px 22px -14px rgba(60, 48, 30, 0.3);
   overflow: hidden;
 }
 
@@ -305,7 +305,7 @@ body[data-wmode="fit"] .card[data-orient="v"] {
 }
 body[data-wmode="fit"] .paper { padding-left: 56px; padding-right: 64px; }
 
-body[data-mode="dark"] .card { box-shadow: 0 18px 48px -28px rgba(0, 0, 0, 0.8); }
+body[data-mode="dark"] .card { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.55); }
 
 .paper {
   min-height: var(--paper-h-v);

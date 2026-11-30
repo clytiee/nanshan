@@ -109,10 +109,10 @@ body[data-style="paper"] .paper::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.09) 100%);
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 body[data-mode="dark"][data-style="paper"] .paper::before { opacity: 0.22; mix-blend-mode: screen; }
-body[data-mode="dark"][data-style="paper"] .paper::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.35) 100%); }
+body[data-mode="dark"][data-style="paper"] .paper::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.2) 100%); }
 
 /* 背景 */
 body[data-bg]:not([data-bg="none"]) .paper {
@@ -149,7 +149,7 @@ body[data-mode="dark"][data-bg="cool"] .paper::before {
 }
 body[data-mode="dark"][data-bg="warm"] .paper::after,
 body[data-mode="dark"][data-bg="cool"] .paper::after {
-  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.09) 100%);
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 
 /* ---------- 文字 ---------- */
