@@ -294,16 +294,16 @@ body[data-wmode="wide"] .card[data-orient="v"] { width: min(95vw, calc(82vh * 1.
 body[data-wmode="wide"] .card[data-orient="v"] .paper,
 body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; }
 
-/* 自适应：宽度贴合内容，最窄不小于默认宽度，最多到视口 95% */
+/* 自适应：宽度贴合内容，短诗可比默认窄（脚本下限 360px），最多到视口 95% */
 body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
 body[data-wmode="fit"] .card { width: fit-content; min-width: min(820px, 92vw); max-width: 95vw; }
-/* 竖排先回落到默认宽（纸面高×1.38），再由脚本按内容加宽，最少保持这个默认宽 */
+/* 竖排先回落到默认宽（纸面高×1.38），再由脚本按内容伸缩；fit 允许更窄 */
 body[data-wmode="fit"] .card[data-orient="v"] {
   width: min(92vw, calc(var(--paper-h-v) * 1.38));
   min-width: 0;
   max-width: 95vw;
 }
-body[data-wmode="fit"] .paper { padding-left: 56px; padding-right: 64px; }
+body[data-wmode="fit"] .card[data-orient="h"] .paper { padding-left: 56px; padding-right: 64px; }
 
 body[data-mode="dark"] .card { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.55); }
 

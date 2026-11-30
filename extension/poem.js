@@ -45,19 +45,21 @@ function syncTypesetFlag() {
 }
 card.addEventListener('poem:fitted', syncTypesetFlag);
 
-/** 宽度按钮的实际效果：竖排卡片宽度被「纸面高度 ×1.38」锁死，
- *  wide 靠放大纸面（CSS）；fit 以默认宽为下限，内容更宽时跟着长，最多视口 95% */
+/** 宽度按钮的实际效果：
+ *  wide 靠放大纸面（CSS）；竖排下 fit 按内容伸缩（下限 360px），默认档保底默认宽，二者最多视口 95% */
 function applyWidthMode(card) {
   const paper = card.querySelector('.paper');
   if (!paper) return;
   card.style.width = '';
-  // 列数多、纸面放不下时也按内容加宽（默认档同样生效，上限视口 95%），避免标题列被挤出
+  // 列数多、纸面放不下时默认档也会按内容加宽（上限视口 95%），避免标题列被挤出；fit 档允许比默认更窄
   if (wmode === 'wide' || document.body.dataset.orient !== 'v') return;
   const base = card.getBoundingClientRect().width;      // 清掉内联后的默认宽
   card.style.width = 'max-content';                     // 竖排按内容自然分列
   const natural = Math.ceil(card.getBoundingClientRect().width);
   const cap = Math.round(window.innerWidth * 0.95);
-  const want = Math.max(base, Math.min(natural, cap));
+  const want = wmode === 'fit'
+    ? Math.max(360, Math.min(natural, cap))
+    : Math.max(base, Math.min(natural, cap));
   if (want > 0) card.style.width = `${Math.ceil(want)}px`;
   // 宽度定下来后，若仍横向溢出，滚动位置归到最右，先看到标题作者列
   if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
