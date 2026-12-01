@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "随机诗文",
-  "version": "0.1.0",
+  "name": "随机诗词",
+  "version": "0.1.1",
   "description": "点一下图标，随机读一首古诗词。",
   "permissions": ["storage", "unlimitedStorage", "downloads", "clipboardWrite"],
   "action": {

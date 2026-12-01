@@ -1,9 +1,9 @@
 {
   "name": "random_poem",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
-  "description": "随机诗文 · 浏览器插件",
+  "description": "随机诗词 · 浏览器插件",
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:core": "node scripts/build.mjs --pool=core"
