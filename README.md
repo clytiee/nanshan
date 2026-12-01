@@ -25,6 +25,9 @@
 ### 暗黑模式
 <img width="2556" height="1888" alt="image" src="https://github.com/user-attachments/assets/28c746bb-385c-402d-891a-f0bdaa9b3ae7" />
 
+### 雪花特效
+<img width="1920" height="878" alt="image" src="https://github.com/user-attachments/assets/598a556f-4c08-4b80-a1b7-5d04ed1d60cd" />
+
 ### 图标弹窗模式
 <img width="880" height="861" alt="image" src="https://github.com/user-attachments/assets/e6f23123-62c4-4944-8b9f-4fdaebda75b9" />
 
