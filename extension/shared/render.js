@@ -419,8 +419,8 @@ export function poemGroups(item) {
   const stanzas = Array.isArray(item.stanzas) && item.stanzas.length ? item.stanzas : null;
 
   if (item.rhythmic) {
-    // 词走模板，这里只兜底
-    return stanzas || lines.map(l => [l]);
+    // 词走模板，这里只兜底：没有 stanzas 就是不分阕，整首一片
+    return stanzas || [lines];
   }
 
   const sent = splitSentences(lines.join(''));
@@ -435,6 +435,16 @@ export function poemGroups(item) {
     for (let i = 0; i < units.length; i += m) out.push(units.slice(i, i + m));
     return out;
   }
+
+  // 数据里压过的分片信息：每片几句（片长一致时只存数字，不存整首分组）
+  const perStanza = Number.isInteger(item.linesPerStanza) && item.linesPerStanza > 0 ? item.linesPerStanza : 0;
+  if (perStanza && perStanza < lines.length) {
+    const out = [];
+    for (let i = 0; i < lines.length; i += perStanza) out.push(lines.slice(i, i + perStanza));
+    return out;
+  }
+  // 每行字数一致（片长不齐的杂言）：一句一行，不按「两句一行」重排
+  if (Number.isInteger(item.charsPerLine) && item.charsPerLine > 0) return lines.map(l => [l]);
 
   // 没有 stanzas：一行里塞了多句时，按句子字数重排，两句一行（律绝通例）
   if (uniform && sent.length > lines.length) {
@@ -452,9 +462,17 @@ function paddingOf(el) {
   return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
 }
 
+/** 最长的一列有多高：量文字本身。
+ *  不能量子元素盒子——竖排下 .piece 会被拉满纸面高度，offsetHeight 恒等于当前纸面高，
+ *  scrollHeight 在竖排里又是横向的，都会算出个假的定值。 */
 function maxColumnHeight(paper) {
   let col = 0;
-  for (const child of paper.children) col = Math.max(col, child.offsetHeight);
+  for (const el of paper.querySelectorAll('.clause, .title, .byline')) {
+    if (!el.textContent.trim()) continue;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    col = Math.max(col, r.getBoundingClientRect().height);
+  }
   return col + paddingOf(paper) + 2;
 }
 
@@ -466,6 +484,75 @@ function columnCapacity(paper, maxHeight) {
   const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 2;
   const avail = maxHeight - paddingOf(paper);
   return Math.max(4, Math.floor(avail / lh));
+}
+
+/** 标题比正文最长的一列还长 1.5 倍以上时（长题序常见），拆成多列，
+ *  每列字数取「标题一半」与「正文最长列」的较小值，免得顶出纸面下沿 */
+function splitLongTitle(paper) {
+  const title = paper.querySelector('.title');
+  const body = paper.querySelector('.body');
+  if (!title || !body) return;
+  const text = title.dataset.fullTitle || title.textContent;
+  title.dataset.fullTitle = text;
+  const maxCol = [...body.querySelectorAll('.clause')]
+    .reduce((m, el) => Math.max(m, el.textContent.length), 0);
+  const segs = title.querySelectorAll('.title-seg');
+  if (!maxCol || text.length <= maxCol * 1.5) {
+    if (segs.length) title.textContent = text;     // 条件不成立，还原成一列
+    return;
+  }
+  if (segs.length) return;
+  // 每列留几个字：标题一半 与 正文最长列 取小
+  const step = Math.max(1, Math.min(Math.ceil(text.length / 2), maxCol));
+  title.textContent = '';
+  for (let i = 0; i < text.length; i += step) {
+    const s = document.createElement('span');
+    s.className = 'title-seg';
+    s.textContent = text.slice(i, i + step);
+    title.appendChild(s);
+  }
+}
+
+/** 一列比纸面可用高度还高时的兜底拆列：切在对半分处最接近的那个标点之后——
+ *  先看句号/问号/叹号；三个都没有，再看逗号；连逗号都没有才从中间硬劈。 */
+const SENT_END = '。！？';
+const CLAUSE_MARK = '，';
+function nearestMarkCut(t, marks) {
+  const mid = t.length / 2;
+  let best = -1;
+  for (let i = 1; i < t.length; i++) {
+    if (!marks.includes(t[i - 1])) continue;
+    if (best < 0 || Math.abs(i - mid) < Math.abs(best - mid)) best = i;
+  }
+  return best;
+}
+
+export function splitTallColumns(paper, inner) {
+  let split = 0;
+  for (const el of [...paper.querySelectorAll('.clause')]) {
+    const t = el.textContent;
+    if (t.length < 2) continue;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    if (r.getBoundingClientRect().height <= inner + 2) continue;
+
+    let cut = nearestMarkCut(t, SENT_END);
+    if (cut < 0) cut = nearestMarkCut(t, CLAUSE_MARK);
+    if (cut < 0) cut = Math.round(t.length / 2);
+    const pieces = [t.slice(0, cut), t.slice(cut)].filter(Boolean);
+    if (pieces.length < 2) continue;
+
+    const frag = document.createDocumentFragment();
+    for (const piece of pieces) {
+      const s = document.createElement('span');
+      s.className = 'clause';
+      s.textContent = piece;
+      frag.appendChild(s);
+    }
+    el.replaceWith(frag);
+    split++;
+  }
+  return split;
 }
 
 export function fitHeight(card, maxHeight) {
@@ -664,6 +751,13 @@ export function renderPoem(card, item, settings, opts = {}) {
         }
       }
       fitHeight(card, max);
+      // 一列比纸面还高：按句末标点 / 居中逗号兜底拆列，拆完再把纸面高度收回来
+      for (let i = 0; i < 4; i++) {
+        const inner = paper.clientHeight - paddingOf(paper);
+        if (!splitTallColumns(paper, inner)) break;
+        fitHeight(card, max);
+      }
+      splitLongTitle(paper);
       fitColumns(card, opts.maxWidth);
       ensureTitleVisible(paper);
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));

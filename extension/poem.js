@@ -160,16 +160,149 @@ function ensureCountEl() {
   countEl = document.createElement('div');
   countEl.className = 'wordcount';
   countEl.hidden = true;
+  countEl.title = '按住 Ctrl 显示；点击查看未经自动排版的原诗词';
+  countEl.addEventListener('click', () => showOriginal());
   card.appendChild(countEl);
   return countEl;
+}
+
+/* ---------- 原诗词浮层：显示自动排版（断列、按词谱断句）之前的原始分行 ---------- */
+let origEl = null;
+
+function closeOriginal() {
+  if (!origEl) return;
+  document.removeEventListener('keydown', onOrigKey, true);
+  origEl.remove();
+  origEl = null;
+}
+
+function onOrigKey(e) {
+  if (e.key === 'Escape') { e.stopPropagation(); closeOriginal(); }
+}
+
+/** 浮层可以拖动：只拖标题行，正文与底部留给滚动/选字 */
+function makeDraggable(head, panel) {
+  let drag = null;
+  head.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const r = panel.getBoundingClientRect();
+    panel.style.position = 'fixed';
+    panel.style.margin = '0';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.width = `${Math.round(r.width)}px`;
+    panel.style.height = `${Math.round(r.height)}px`;
+    panel.style.maxWidth = 'none';
+    panel.style.maxHeight = 'none';
+    panel.style.left = `${r.left}px`;
+    panel.style.top = `${r.top}px`;
+    drag = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top };
+    head.setPointerCapture(e.pointerId);
+    panel.classList.add('dragging');
+    e.preventDefault();
+  });
+  head.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const w = panel.offsetWidth;
+    const x = Math.min(Math.max(drag.ox + e.clientX - drag.sx, 8 - w), innerWidth - 8);
+    const y = Math.min(Math.max(drag.oy + e.clientY - drag.sy, 0), innerHeight - 32);
+    panel.style.left = `${x}px`;
+    panel.style.top = `${y}px`;
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    panel.classList.remove('dragging');
+  };
+  head.addEventListener('pointerup', end);
+  head.addEventListener('pointercancel', end);
+}
+
+function showOriginal() {
+  if (!current) return;
+  closeOriginal();
+  // 原文层只按原始分行输出，不做任何加工（分片字段不参与）
+  const text = (current.lines || []).join('\n');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'orig-sheet';
+  const panel = document.createElement('div');
+  panel.className = 'orig-panel';
+  const head = document.createElement('div');
+  head.className = 'orig-head';
+  const titleEl = document.createElement('div');
+  titleEl.className = 'orig-title';
+  titleEl.textContent = [
+    current.title,
+    [current.author, current.dynasty].filter(Boolean).join(' · '),
+  ].filter(Boolean).join('　');
+  titleEl.title = titleEl.textContent;
+  head.appendChild(titleEl);
+  const pre = document.createElement('pre');
+  pre.className = 'orig-body';
+  pre.textContent = text;
+
+  // 分片明细：stanzas 按片列出，片间加分隔线
+  const meta = document.createElement('div');
+  meta.className = 'orig-meta';
+  const line = txt => {
+    const row = document.createElement('div');
+    row.className = 'orig-meta-row';
+    row.textContent = txt;
+    meta.appendChild(row);
+  };
+  const hr = () => {
+    const sep = document.createElement('div');
+    sep.className = 'orig-hr';
+    meta.appendChild(sep);
+  };
+
+  const groups = Array.isArray(current.stanzas) ? current.stanzas.filter(g => Array.isArray(g) && g.length) : [];
+  if (groups.length) {
+    groups.forEach((g, i) => {
+      if (i) hr();
+      line(`第 ${i + 1} 片（${g.length} 句）：${g.join(' ｜ ')}`);
+    });
+  }
+
+  // 右上角角标：分片概况
+  let badgeText = '单片';
+  if (groups.length) badgeText = `${groups.length} 片`;
+  else if (Number.isInteger(current.linesPerStanza) && current.linesPerStanza > 0) badgeText = `每片 ${current.linesPerStanza} 句`;
+  else if (Number.isInteger(current.charsPerLine) && current.charsPerLine > 0) badgeText = `每行 ${current.charsPerLine} 字`;
+  const badge = document.createElement('span');
+  badge.className = 'orig-badge';
+  badge.textContent = badgeText;
+  badge.title = groups.length ? `${groups.length} 片` : badgeText;
+  head.appendChild(badge);
+
+  const tip = document.createElement('div');
+  tip.className = 'orig-tip';
+  tip.textContent = '上方为原始分行，未经自动排版；点击空白处或按 Esc 关闭';
+
+  // 标题固定，正文+分片在内部滚动
+  const scroll = document.createElement('div');
+  scroll.className = 'orig-scroll';
+  scroll.append(pre);
+  if (meta.childNodes.length) scroll.append(meta);
+
+  panel.append(head, scroll, tip);
+  makeDraggable(head, panel);
+  wrap.appendChild(panel);
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeOriginal(); });
+  document.addEventListener('keydown', onOrigKey, true);
+  document.body.appendChild(wrap);
+  origEl = wrap;
 }
 
 function showWordCount(on) {
   const el = ensureCountEl();
   if (!current) { el.hidden = true; return; }
   if (on) {
-    // 正文 N 字 · 来源诗库（与标题下那张来源标签同一个口径）
-    const from = String(current.poolLabel || current.collection || '').trim();
+    // 正文 N 字 · 池名 - 集子名（缺一项就只显示另一项）
+    const pool = String(current.poolLabel || '').trim();
+    const coll = String(current.collection || '').trim();
+    const from = pool && coll && pool !== coll ? `${pool} - ${coll}` : (pool || coll);
     el.textContent = `正文 ${bodyChars(current)} 字${from ? ` · ${from}` : ''}`;
   }
   el.hidden = !on;

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import * as shardLib from './lib/shards.mjs';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const require = createRequire(import.meta.url);
 const OpenCC = require('opencc-js');
@@ -28,7 +29,8 @@ function makeItem({ title, author, dynasty, genre, paragraphs, collection }) {
   return {
     id: crypto.createHash('sha1').update(`${collection}|${title}|${author}|${lines[0]}`).digest('hex').slice(0, 10),
     title, author, dynasty, genre, collection,
-    lines, stanzas,
+    lines,
+    ...stanzaFields({ lines, stanzas, genre: '诗' }),
   };
 }
 
@@ -137,3 +139,4 @@ const shards = applyPool(index, DATA, 'core', core).shards;
 console.log(`精选集合计 ${core.length} 首 / ${shards.length} 片`);
 console.log(JSON.stringify(index.pools.find(p => p.key === 'core').collections));
 console.log('index.total =', finalizeIndex(index, DATA));
+

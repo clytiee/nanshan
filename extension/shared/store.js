@@ -111,6 +111,8 @@ function slim(item) {
     note: item.note,
     lines: item.lines,
     stanzas: item.stanzas,
+    linesPerStanza: item.linesPerStanza,
+    charsPerLine: item.charsPerLine,
   };
 }
 

@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import readline from 'node:readline';
 import OpenCC from 'opencc-js';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const FULL = 'sources/quansongshi/poems.ndjson';
@@ -45,7 +46,7 @@ function add(o, book) {
     genre: '诗',
     collection: book.collection,
     lines,
-    stanzas,
+    ...stanzaFields({ lines, stanzas, genre: '诗' }),
   });
 }
 

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as shardLib from './lib/shards.mjs';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 
@@ -117,7 +118,8 @@ function makeItem({ title, author, collection, paragraphs }) {
   return {
     id: crypto.createHash('sha1').update(`${collection}|${title}|${author}|${lines[0]}`).digest('hex').slice(0, 10),
     title, author, dynasty: DYNASTY[author] || '', genre: '诗', collection,
-    lines, stanzas,
+    lines,
+    ...stanzaFields({ lines, stanzas, genre: '诗' }),
   };
 }
 

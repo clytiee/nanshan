@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/ciji-add';
@@ -85,7 +86,8 @@ const add = ({ title, author, dynasty, collection, stanzas, note }) => {
     title: t, author, dynasty, genre: '词', collection,
     rhythmic: t.split('·')[0],
     ...(note ? { titleNote: note, note } : {}),
-    lines, stanzas,
+    lines,
+    ...stanzaFields({ lines, stanzas, genre: '词' }),
   });
 };
 
@@ -248,13 +250,13 @@ if (DRY) {
   for (const b of NEW_BOOKS) {
     const list = dedup.filter(x => x.collection === b);
     const st = {};
-    for (const it of list) st[it.stanzas.length] = (st[it.stanzas.length] || 0) + 1;
+    for (const it of list) { const n = it.stanzas ? it.stanzas.length : 1; st[n] = (st[n] || 0) + 1; }
     console.log(`\n【${b}】${list.length} 首，片数分布 ${JSON.stringify(st)}`);
     const au = {};
     for (const it of list) au[it.author] = (au[it.author] || 0) + 1;
     console.log(`  作者 ${Object.entries(au).map(([k, v]) => `${k}${v}`).join(' ')}`);
     for (const it of list.slice(0, 3)) {
-      console.log(`  ${it.author}《${it.title}》[${it.stanzas.map(s => s.length).join('/')}] ${it.lines.join('').slice(0, 50)}`);
+      console.log(`  ${it.author}《${it.title}》[] ${it.lines.join('').slice(0, 50)}`);
     }
     const odd = list.filter(it => /首|卷|序|集$/.test(it.title) || it.title.length > 14).slice(0, 3);
     for (const it of odd) console.log(`   ? ${it.author}《${it.title}》`);
@@ -267,3 +269,5 @@ const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))
 const shards = applyPool(index, DATA, KEY, dedup).shards;
 console.log(`写入 ${shards.length} 片、${dedup.length} 首`);
 console.log('index.total =', finalizeIndex(index, DATA));
+
+

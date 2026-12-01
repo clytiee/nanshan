@@ -419,6 +419,11 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
   writing-mode: vertical-rl;
 }
 
+/* 长题序拆成两列：段与段在竖排里各占一列 */
+.card[data-orient="v"] .title-seg {
+  display: block;
+}
+
 .card[data-orient="v"] .byline {
   margin: 0 0 0 calc(var(--col-gap, 0px) + 8px);
   padding-top: 0;

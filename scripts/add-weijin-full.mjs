@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import * as shardLib from './lib/shards.mjs';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const PER_AUTHOR = 60;
@@ -34,7 +35,8 @@ function makeItem({ title, author, paragraphs }) {
   return {
     id: crypto.createHash('sha1').update(`${COLLECTION}|${title}|${author}|${lines[0]}`).digest('hex').slice(0, 10),
     title, author, dynasty: DYNASTY[author] || '', genre: '诗', collection: COLLECTION,
-    lines, stanzas,
+    lines,
+    ...stanzaFields({ lines, stanzas, genre: '诗' }),
   };
 }
 
@@ -110,3 +112,4 @@ const shards = applyPool(index, DATA, 'core', core).shards;
 console.log(`精选集合计 ${core.length} 首 / ${shards.length} 片`);
 console.log(JSON.stringify(index.pools.find(p => p.key === 'core').collections));
 console.log('index.total =', finalizeIndex(index, DATA));
+

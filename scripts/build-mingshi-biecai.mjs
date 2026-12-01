@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const RAW = 'sources/mingshi-biecai';
@@ -72,7 +73,8 @@ for (const ch of chapters) {
         items.push({
           id: crypto.createHash('sha1').update(`${COLLECTION}|${title}|${author}|${lines[0]}`).digest('hex').slice(0, 10),
           title, author, dynasty: '明', genre: '诗', collection: COLLECTION,
-          lines, stanzas,
+          lines,
+    ...stanzaFields({ lines, stanzas, genre: '诗' }),
         });
       } else dropped++;
     }
@@ -135,3 +137,4 @@ const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))
 const shards = applyPool(index, DATA, KEY, all).shards;
 console.log(`写入 ${shards.length} 片、${all.length} 首`);
 console.log('index.total =', finalizeIndex(index, DATA));
+

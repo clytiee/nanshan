@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
-import { cleanText, stripNotes, hasPunct, shapeStanzas, loadTuneStanzas } from './lib/ci-parse.mjs';
+import { cleanText, stripNotes, hasPunct, shapeStanzas } from './lib/ci-parse.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/daizhige/全唐五代词.txt';
@@ -16,7 +16,6 @@ const DRY = process.argv.includes('--dry');
 const COLLECTION = '全唐五代词';
 const DYNASTY = '唐五代';
 
-const tuneStanzas = loadTuneStanzas(DATA);
 
 const TUNE_LINE = /^[\s　]*【([^】]{1,20})】\s*(.*)$/;
 const REPEAT = /^(又|又一首|其二|其三|其四|其五|其六|其七|其八|其九|其十|其十一|其十二|其二首)$/;
@@ -33,11 +32,9 @@ let lastTune = '';
 let section = '';
 
 const add = () => {
-  const lines = paragraphs.length ? paragraphs.flatMap(p => [p]) : [];
   const tuneName = tune;
   const title = titleNote ? `${tuneName}·${titleNote}` : tuneName;
-  const { stanzas } = shapeStanzas(paragraphs, tuneName, tuneStanzas);
-  const flat = stanzas.flat();
+  const { stanzas, lines: flat } = shapeStanzas(paragraphs);
   const plain = flat.join('').replace(/[，。；：？！、]/g, '');
   if (!author || !tuneName || !flat.length) { skipped.empty++; return; }
   if (plain.length < 6) { skipped.short++; return; }
@@ -45,8 +42,9 @@ const add = () => {
     id: crypto.createHash('sha1').update(`${COLLECTION}|${title}|${author}|${flat[0]}`).digest('hex').slice(0, 10),
     title, author, dynasty: DYNASTY, genre: '词', collection: COLLECTION,
     rhythmic: tuneName,
-    lines: flat, stanzas,
+    lines: flat,
   };
+  if (stanzas) item.stanzas = stanzas;
   if (titleNote) { item.titleNote = titleNote; item.note = titleNote; }
   items.push(item);
 };
@@ -143,7 +141,7 @@ const byAuthor = {};
 for (const it of items) byAuthor[it.author] = (byAuthor[it.author] || 0) + 1;
 console.log(`解析 ${items.length} 首 / ${Object.keys(byAuthor).length} 家（跳过：小传行 ${skipped.bio}、空 ${skipped.empty}、过短 ${skipped.short}）`);
 
-const one = items.filter(it => it.stanzas.length === 1).length;
+const one = items.filter(it => !it.stanzas).length;
 console.log(`单片 ${one} 首（${(one / items.length * 100).toFixed(0)}%），多片 ${items.length - one} 首`);
 
 const sus = items.filter(it => /^[，。；：？！、]|[（(]|据|校|卷第/.test(it.lines.join('')));
@@ -155,12 +153,12 @@ console.log('标题可疑', odd.length);
 for (const s of odd.slice(0, 5)) console.log('  ?', s.author, JSON.stringify(s.title));
 
 const st = {};
-for (const it of items) st[it.stanzas.length] = (st[it.stanzas.length] || 0) + 1;
+for (const it of items) { const n = it.stanzas ? it.stanzas.length : 1; st[n] = (st[n] || 0) + 1; }
 console.log('片数分布', JSON.stringify(st));
 
 if (DRY) {
   for (const it of items.slice(0, 8)) {
-    console.log(`  ${it.author}《${it.title}》[${it.stanzas.map(s => s.length).join('/')}] ${it.lines.join('').slice(0, 40)}`);
+    console.log(`  ${it.author}《${it.title}》[] ${it.lines.join('').slice(0, 40)}`);
   }
   process.exit(0);
 }
@@ -183,3 +181,5 @@ const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))
 const shards = applyPool(index, DATA, KEY, merged).shards;
 console.log(`写入 ${shards.length} 片、${merged.length} 首`);
 console.log('index.total =', finalizeIndex(index, DATA));
+
+

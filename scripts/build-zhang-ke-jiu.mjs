@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { readPool, applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const KEY = 'zhang_ke_jiu';
@@ -77,7 +78,7 @@ function pushItem(title, paragraphs) {
     collection: '张可久曲集',
     rhythmic: title2.split('·')[0].replace(/^【[^】]+】/, '').replace(GONGDIAO, '').trim(),
     lines,
-    stanzas,
+    ...stanzaFields({ lines, stanzas, genre: '曲' }),
   });
 }
 
@@ -126,3 +127,4 @@ if (!index.pools.some(p => p.key === KEY)) {
 const shards = applyPool(index, DATA, KEY, kept).shards;
 console.log(`写入 ${KEY}：${kept.length} 首 / ${shards.length} 片`);
 console.log('index.total =', finalizeIndex(index, DATA));
+

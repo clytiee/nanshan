@@ -1,6 +1,4 @@
 // 殆知阁词集 txt 的共用解析部件（《全金元词》《全唐五代词》同源同版式）
-import fs from 'node:fs';
-import path from 'node:path';
 
 const PUNCT = '，。；：？！、';
 
@@ -31,41 +29,20 @@ export function splitSentences(paragraph) {
 
 export const hasPunct = s => new RegExp('[' + PUNCT + ']').test(s);
 
-/** 词牌 → 每片句数，如 { 水调歌头: [4,5], 鹧鸪天: [4,4] } */
-export function loadTuneStanzas(dataDir = 'extension/data') {
-  const map = new Map();
-  const file = path.join(dataDir, 'tune-patterns.json');
-  if (!fs.existsSync(file)) return map;
-  const tunes = JSON.parse(fs.readFileSync(file, 'utf8')).tunes || {};
-  for (const [name, meta] of Object.entries(tunes)) {
-    const st = meta.stanzas || meta.layout?.stanzas;
-    if (Array.isArray(st) && st.length > 1 && st.every(n => n > 0)) map.set(name, st);
-  }
-  return map;
-}
+/** 分片上限：词最多四阕，超过这个数的「片」都是版式分行，不是阕 */
+export const MAX_STANZAS = 4;
 
 /**
- * 排版段落 → { stanzas, pre }。原文多数整首一段，靠词牌谱的每片句数切；
- * 句数与谱严格相等才切，宁可不切也不能拿谱去截正文（谱按韵断句，与标点并不总对得上）。
- * 切不上就退回原段落，再退回单片。
+ * 排版段落 → { stanzas, lines }。分片只看诗词自身的分段：
+ * 段落数 2–4 才当分片（词最多四阕），段多了就是版面上的分行。
+ * 切不出分片（含整首一段）时 stanzas 为 null，只留 lines——单片写 [lines] 只是白占空间。
+ * 词牌谱只在显示时用来断行/空阕，解析阶段不碰。
  */
-export function shapeStanzas(paragraphs, tune, tuneStanzas) {
+export function shapeStanzas(paragraphs) {
   const body = paragraphs.map(p => splitSentences(p)).filter(g => g.length);
-  if (!body.length) return { stanzas: [], pre: [] };
-
-  const pat = tuneStanzas.get(tune);
-  const flat = body.flat();
-  const total = pat ? pat.reduce((a, b) => a + b, 0) : 0;
-
-  if (pat && total === flat.length && flat.length > 1) {
-    const stanzas = [];
-    let i = 0;
-    for (const n of pat) { stanzas.push(flat.slice(i, i + n)); i += n; }
-    return { stanzas, pre: [] };
-  }
-
-  if (body.length > 1) return { stanzas: body, pre: [] };
-  return { stanzas: [flat], pre: [] };
+  const lines = body.flat();
+  if (!lines.length) return { stanzas: null, lines: [] };
+  return { stanzas: body.length > 1 && body.length <= MAX_STANZAS ? body : null, lines };
 }
 
 

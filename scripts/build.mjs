@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { packPool, SHARD_SIZE } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const require = createRequire(import.meta.url);
 const OpenCC = require('opencc-js');
@@ -94,7 +95,7 @@ function makeItem(base) {
     preface: base.preface ? toSimplified(base.preface) : undefined,
     titleNote: base.titleNote ? toSimplified(base.titleNote) : undefined,
     lines,
-    stanzas,
+    ...stanzaFields({ lines, stanzas, genre: base.genre || '诗' }),
   };
 }
 

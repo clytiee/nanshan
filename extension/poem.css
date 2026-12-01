@@ -367,9 +367,111 @@ body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
   background: none;
   border: 0;
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
 }
 .wordcount[hidden] { display: none; }
+
+/* 点字数弹出的「原诗词」浮层：排版前的原始分行 */
+.orig-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(24, 20, 16, 0.18);
+}
+.orig-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  min-width: min(300px, 92vw);
+  max-width: min(400px, 92vw);
+  overflow: hidden;
+  padding: 18px 20px 14px;
+  border-radius: 10px 0 0 10px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: -18px 0 50px rgba(0, 0, 0, 0.28);
+  animation: orig-drawer-in 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+@keyframes orig-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+.orig-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 15px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid currentColor;
+  cursor: move;
+  user-select: none;
+}
+.orig-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.orig-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.55;
+}
+.orig-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.orig-panel.dragging { cursor: grabbing; }
+.orig-body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.orig-meta {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid currentColor;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.orig-hr {
+  height: 1px;
+  margin: 6px 0;
+  background: currentColor;
+  opacity: 0.16;
+}
+.orig-meta-row {
+  word-break: break-all;
+}
+.orig-tip {
+  flex: 0 0 auto;
+  margin-top: 10px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
 
 /* 雪花画布：浮在纸张之上，但不接收任何鼠标事件 */
 .snow {

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/mingcizong';
@@ -51,7 +52,8 @@ const add = ({ title, author, stanzas, note }) => {
     title, author, dynasty: '明', genre: '词', collection: COLLECTION,
     rhythmic: title.split('·')[0],
     ...(note ? { titleNote: note, note } : {}),
-    lines, stanzas,
+    lines,
+    ...stanzaFields({ lines, stanzas, genre: '词' }),
   });
 };
 
@@ -60,10 +62,11 @@ let author = '', tune = '', subtitle = '', body = [], bioMode = false;
 const flush = () => {
   if (author && tune && body.length) {
     const title = subtitle ? `${tune}·${subtitle}` : tune;
-    const stanzas = body
+    const groups = body
       .map(p => splitLines(stripNotes(p)).filter(Boolean))
       .filter(g => g.length);
-    add({ title, author, stanzas });
+    // 段落数 > 4 的是版式分行，不是阕；stanzaFields 会丢掉这种和单片
+    add({ title, author, stanzas: groups });
   }
   body = []; subtitle = ''; tune = '';
 };
@@ -111,12 +114,12 @@ console.log('标题可疑', odd.length);
 for (const s of odd.slice(0, 5)) console.log('  ?', s.author, JSON.stringify(s.title));
 
 const st = {};
-for (const it of items) st[it.stanzas.length] = (st[it.stanzas.length] || 0) + 1;
+for (const it of items) { const n = it.stanzas ? it.stanzas.length : 1; st[n] = (st[n] || 0) + 1; }
 console.log('片数分布', JSON.stringify(st));
 
 if (DRY) {
   for (const it of items.slice(0, 6)) {
-    console.log(`  ${it.author}《${it.title}》[${it.stanzas.map(s => s.length).join('/')}] ${it.lines.join('').slice(0, 46)}`);
+    console.log(`  ${it.author}《${it.title}》[] ${it.lines.join('').slice(0, 46)}`);
   }
   process.exit(0);
 }
@@ -141,3 +144,6 @@ const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))
 const shards = applyPool(index, DATA, KEY, merged).shards;
 console.log(`写入 ${shards.length} 片、${merged.length} 首`);
 console.log('index.total =', finalizeIndex(index, DATA));
+
+
+

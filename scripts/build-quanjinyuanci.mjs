@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { applyPool, finalizeIndex } from './lib/shards.mjs';
-import { cleanText, stripNotes, hasPunct, shapeStanzas, loadTuneStanzas } from './lib/ci-parse.mjs';
+import { cleanText, stripNotes, hasPunct, shapeStanzas } from './lib/ci-parse.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/daizhige/全金元词.txt';
@@ -14,7 +14,6 @@ const KEY = 'ciji';
 const DRY = process.argv.includes('--dry');
 const COLLECTION = '全金元词';
 
-const tuneStanzas = loadTuneStanzas(DATA);
 
 /* 版式里混着的整理者按语：以上…卷…首、某丛书某本…校补、滹南遗老集卷四十…引某词 */
 const isEditorNote = s =>
@@ -30,20 +29,18 @@ const skipped = { note: 0, empty: 0, short: 0 };
 
 const add = ({ title, author, titleNote, paragraphs, dynasty }) => {
   const tune = title.split('·')[0];
-  const { stanzas, pre } = shapeStanzas(paragraphs, tune, tuneStanzas);
-  const lines = stanzas.flat();
+  const { stanzas, lines } = shapeStanzas(paragraphs);
   const plain = lines.join('').replace(/[，。；：？！、]/g, '');
   if (!author || !title || !lines.length) { skipped.empty++; return; }
   if (plain.length < 8) { skipped.short++; return; }
-  // 谱切出来的题序（长序、编者按语）并入 note，不占正文
-  const extra = pre.length ? cleanText(pre.join('')) : '';
-  const note = [titleNote, extra].filter(Boolean).join('　');
+  const note = titleNote;
   const item = {
     id: crypto.createHash('sha1').update(`${COLLECTION}|${title}|${author}|${lines[0]}`).digest('hex').slice(0, 10),
     title, author, dynasty, genre: '词', collection: COLLECTION,
     rhythmic: tune,
-    lines, stanzas,
+    lines,
   };
+  if (stanzas) item.stanzas = stanzas;
   if (note) { item.titleNote = note; item.note = note; }
   items.push(item);
 };
@@ -103,7 +100,7 @@ const byAuthor = {};
 for (const it of items) byAuthor[it.author] = (byAuthor[it.author] || 0) + 1;
 console.log(`解析 ${items.length} 首 / ${Object.keys(byAuthor).length} 家（跳过：校记 ${skipped.note}、空 ${skipped.empty}、过短 ${skipped.short}）`);
 
-const oneStanza = items.filter(it => it.stanzas.length === 1).length;
+const oneStanza = items.filter(it => !it.stanzas).length;
 console.log(`单片 ${oneStanza} 首（${(oneStanza / items.length * 100).toFixed(0)}%），多片 ${items.length - oneStanza} 首`);
 
 const sus = items.filter(it => /^[，。；：？！、]|[（(]|以上|卷[一二三四五六七八九十]|丛书/.test(it.lines.join('')));
@@ -115,7 +112,7 @@ console.log('标题可疑', odd.length);
 for (const s of odd.slice(0, 5)) console.log('  ?', s.author, JSON.stringify(s.title));
 
 const st = {};
-for (const it of items) st[it.stanzas.length] = (st[it.stanzas.length] || 0) + 1;
+for (const it of items) { const n = it.stanzas ? it.stanzas.length : 1; st[n] = (st[n] || 0) + 1; }
 console.log('片数分布', JSON.stringify(st));
 
 const dup = {};
@@ -124,7 +121,7 @@ console.log('池内重复', Object.values(dup).filter(n => n > 1).length, '组')
 
 if (DRY) {
   for (const it of items.slice(0, 8)) {
-    console.log(`  ${it.author}《${it.title}》[${it.stanzas.map(s => s.length).join('/')}] ${it.lines.join('').slice(0, 40)}`);
+    console.log(`  ${it.author}《${it.title}》[] ${it.lines.join('').slice(0, 40)}`);
   }
   process.exit(0);
 }
@@ -147,3 +144,5 @@ const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))
 const shards = applyPool(index, DATA, KEY, merged).shards;
 console.log(`写入 ${shards.length} 片、${merged.length} 首`);
 console.log('index.total =', finalizeIndex(index, DATA));
+
+

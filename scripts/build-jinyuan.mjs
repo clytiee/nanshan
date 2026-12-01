@@ -94,24 +94,12 @@ for (const book of BOOKS) {
   const flush = () => {
     if (!title || !body.length) { body = []; tune = ''; subtitle = ''; return; }
     const text = body.join('');
-    let stanzas = null, note = '';
-    if (book.genre === '词') {
-      const name = tune || title;
-      stanzas = splitByPattern(text, name);
-      if (!stanzas) {
-        // 词牌后常跟题序：逐行剥掉，直到字数与格律吻合
-        for (let k = 1; k <= Math.min(4, body.length - 1); k++) {
-          const rest = body.slice(k).join('');
-          const got = splitByPattern(rest, name);
-          if (got) { stanzas = got; note = body.slice(0, k).join(''); break; }
-        }
-      }
-      if (!stanzas) stanzas = [clauses(text)];
-    } else {
-      stanzas = [clauses(text)];
-    }
+    let stanzas = null;
+    // 词：分片只认原文段落，不按词牌谱切（谱留给显示时断行/空阕）；源文整首一段就不写 stanzas
+    if (book.genre === '词') stanzas = null;
+    else stanzas = [clauses(text)];
     const fullTitle = book.genre === '词' ? (subtitle ? `${tune}·${subtitle}` : tune || title) : title;
-    const lines = stanzas.flat();
+    const lines = stanzas ? stanzas.flat() : clauses(text);
     const prose = book.genre === '诗' && lines.length > 4
       && lines.filter(l => l.length > 20).length / lines.length > 0.6;   // 散文/序跋
     const cifu = book.genre === '诗'
@@ -124,8 +112,8 @@ for (const book of BOOKS) {
         title: fullTitle, author, dynasty: book.dynasty, genre: book.genre, collection: book.collection,
         pool: book.pool,
         ...(book.genre === '词' ? { rhythmic: (tune || fullTitle).split('·')[0] } : {}),
-        ...(note ? { titleNote: note, note } : {}),
-        lines, stanzas,
+        lines,
+        ...(stanzas ? { stanzas } : {}),
       });
     }
     body = []; tune = ''; subtitle = '';
@@ -164,7 +152,7 @@ for (const book of BOOKS) {
 console.log(report.join('\n'));
 console.log('合计', items.length, '首');
 
-const noPattern = items.filter(it => it.genre === '词' && it.stanzas.length === 1).length;
+const noPattern = items.filter(it => it.genre === '词' && !it.stanzas).length;
 console.log('词中未能按格律分片', noPattern, '首');
 const odd = items.filter(it => it.title.length > 26 || /^[a-z0-9]/i.test(it.title));
 console.log('标题可疑', odd.length, odd.slice(0, 3).map(x => x.title).join(' / '));
@@ -172,7 +160,7 @@ console.log('标题可疑', odd.length, odd.slice(0, 3).map(x => x.title).join('
 if (DRY) {
   for (const b of ['元好问诗集', '元好问词集', '王冕诗文集', '刘因诗词集']) {
     const l = items.filter(x => x.collection === b).slice(0, 3);
-    for (const it of l) console.log(`  ${b} 《${it.title}》[${it.stanzas.map(s => s.length).join('/')}] ${it.lines.join('').slice(0, 40)}`);
+    for (const it of l) console.log(`  ${b} 《${it.title}》[] ${it.lines.join('').slice(0, 40)}`);
   }
   process.exit(0);
 }
@@ -197,3 +185,4 @@ for (const poolKey of ['shiji', 'ciji']) {
   console.log(`${poolKey}：${existing.length} → ${merged.length} 首 / ${shards.length} 片`);
 }
 console.log('index.total =', finalizeIndex(index, DATA));
+
