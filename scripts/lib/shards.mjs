@@ -58,7 +58,10 @@ export function packPool(items, size = SHARD_SIZE) {
 export function readPool(dataDir, poolKey) {
   const dir = path.join(dataDir, poolKey);
   if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
+  // 尾片（_tail-*）必须排在最后读：它是各集子的余数，重写时会被放回各自集子的末尾。
+  // 按字节序 '_' 会排在字母前面，余数就会被倒到集子开头，整池顺序全变（diff 变 O(整池)）。
+  const order = f => (f.startsWith('_tail-') ? '1' + f : '0' + f);
+  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort((a, b) => (order(a) < order(b) ? -1 : 1))
     .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(JSON.parse));
 }
 
