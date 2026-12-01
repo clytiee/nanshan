@@ -49,7 +49,7 @@
 profiles.json          池子定义：哪些数据集、怎么过滤、多少首一片
 scripts/build.mjs      构建流水线：异构 JSON → 统一 NDJSON 分片
 extension/             插件本体（直接加载这个目录）
-  data/                构建产物，index.json + <pool>/shard-NNN.ndjson
+  data/                构建产物：index.json、search-index.json、tune-patterns.json 与各池 <pool>/*.ndjson
   shared/              主题、存储、随机取诗、渲染
     sync-store.js      跨设备同步：ID 编解码、outbox、按需补全
   popup.*              弹窗小卡
@@ -182,7 +182,9 @@ npm run build:core     # 只重建精选集
 
 ## 安装
 
-Chrome / Edge 打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，指向仓库里的 `extension` 目录。
+暂无商店版本，等版本稳定后会以 GitHub Release 的 zip 包分发（Chrome 稳定版会拦截非商店来源的 `.crx`，所以给的是解压包，不是 crx）。
+
+现在的方式：clone 仓库后，Chrome / Edge 打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，指向仓库里的 `extension` 目录。数据分片已随仓库提供，不需要先构建。
 
 ## 行为
 
@@ -212,4 +214,4 @@ Chrome / Edge 打开 `chrome://extensions`，开启开发者模式，选“加�
 
 - 竖排长诗在弹窗里会横向滚动，整页视图里也一样——这是 `vertical-rl` 的固有行为，不是 bug。
 - 本机字体读取走 `queryLocalFonts()`，首次需要授权；不支持该 API 的环境可手动输入字体名。
-- 背景目前是 CSS 渐变纸色，未打包位图，所以扩展体积只有几 MB。
+- 体积主要在数据：仓库里的分片与索引约 112MB，加载后扩展目录约 250MB（其中 138MB 是本机独有的全宋诗离线库）。默认启用的池合计约 40MB，全唐诗、全宋词这两个全量池是默认关闭的。
