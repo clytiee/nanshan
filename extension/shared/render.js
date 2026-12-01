@@ -76,7 +76,8 @@ const CUT_PRIORITY = [/[。？！]/, /[，；]/, /[、：]/];
 
 function findCut(text, cap) {
   for (const re of CUT_PRIORITY) {
-    for (let i = Math.min(cap + 1, text.length - 1); i >= 1; i--) {
+    // 上界放到 cap+2：宁可这一列多一两个字，也别把句末标点单甩到下一列
+    for (let i = Math.min(cap + 2, text.length); i >= 1; i--) {
       if (re.test(text[i - 1])) return i;
     }
   }
@@ -93,6 +94,8 @@ function wrapStanza(text, cap, hard = false) {
   let s = text;
   while (s.length > cap) {
     const cut = hard ? cap : findCut(s, cap);
+    // 切点之后只剩标点（如单独一个「。」）：别让它独占一列，整句并到这一列
+    if (cut >= s.length || !/[\p{L}\p{N}]/u.test(s.slice(cut))) { out.push(s); s = ''; break; }
     out.push(s.slice(0, cut));
     s = s.slice(cut);
   }
