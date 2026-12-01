@@ -1,4 +1,4 @@
-import { getSettings, getHistory, pushHistory, isFavorite, toggleFavorite, saveSettings } from './shared/store.js';
+import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync } from './shared/store.js';
 import { loadIndex, pickPoem, findById, registerCustomPools } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
@@ -603,6 +603,32 @@ async function boot() {
   const history = await getHistory();
   history.slice(0, 30).forEach(h => seen.add(h.id));
   await next();
+
+  // 跨设备同步：拉取 sync 上的 ID 列表，本地缺正文的条目后台补全。
+  // 不 await——首屏已经画出来了，补全慢慢跑，不挡读诗。
+  reconcileFromSync().catch(e => { /* 同步失败不影响使用 */ });
+}
+
+/** 从 sync 拉取精简 ID，用本地诗库反查补全缺失的历史/收藏。 */
+async function reconcileFromSync() {
+  const jobs = [
+    ['history', async id => findById(index, id)],
+    ['favorites', async id => findById(index, id)],
+  ];
+  for (const [key, findOne] of jobs) {
+    try {
+      const { ids, missing, outboxes, enabled } = await pullIds(key);
+      if (!enabled || !outboxes.length) continue;
+      // 只补最近 200 条：更早的按需查，避免启动时全池扫描几千次
+      const batch = missing.slice(0, 200);
+      await fillMissing(key, batch, findOne);
+      // 消费掉已处理的 ID；补全失败的留在 outbox 里，下次再试
+      const done = new Set(batch);
+      const current = key === 'history' ? await getHistory() : await getFavorites();
+      const succeeded = current.filter(h => done.has(h.id)).map(h => h.id);
+      await consumeIds(outboxes, succeeded);
+    } catch (e) { /* 单项失败继续下一项 */ }
+  }
 }
 
 /* ---------- 版式浮层 ---------- */
@@ -747,10 +773,18 @@ card.addEventListener('click', async (e) => {
 
 // 设置页改雪花开关后立刻生效，不必刷新
 chrome.storage.onChanged.addListener((changes, area) => {
-  const next = area === 'local' && changes && changes.settings && changes.settings.newValue;
-  if (!next || !settings) return;
-  settings = { ...settings, ...next };
-  syncSnow(settings.snowEffect === true);
+  const next = (area === 'local' || area === 'sync') && changes && changes.settings && changes.settings.newValue;
+  if (next && settings) {
+    settings = { ...settings, ...next };
+    syncSnow(settings.snowEffect === true);
+  }
+  // 另一台设备更新了历史/收藏 → 后台补齐本地缺失的条目
+  if (area === 'sync' && index) reconcileFromSync().catch(() => {});
+});
+
+// 页面隐藏时把待写的 sync 数据刷出去（关标签页/切后台时保底）
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushSync().catch(() => {});
 });
 
 // 窗口变化时重新把赏析贴回按钮下方

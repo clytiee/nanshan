@@ -72,32 +72,31 @@ export const DEFAULT_SETTINGS = {
   showMeta: true,
 };
 
-export const HISTORY_LIMIT = 5000;
+// 历史不再设上限：local 有 unlimitedStorage，sync 只传增量 ID，不受本地条数影响。
+export const HISTORY_LIMIT = Infinity;
+
+import {
+  saveFull, readFull, saveSettingsBoth, readSettingsBoth, clearSyncIds, flushSync,
+} from './sync-store.js';
 
 const KEYS = { settings: 'settings', history: 'history', favorites: 'favorites' };
 
-async function get(keys) {
-  return new Promise(resolve => chrome.storage.local.get(keys, resolve));
-}
-async function set(obj) {
-  return new Promise(resolve => chrome.storage.local.set(obj, resolve));
-}
+export { pullIds, fillMissing, consumeIds, isSyncAvailable, clearSyncIds, isSyncKeyChange, packIds, unpackIds, mergeByIds, flushSync } from './sync-store.js';
 
 export async function getSettings() {
-  const data = await get([KEYS.settings]);
-  return { ...DEFAULT_SETTINGS, ...(data.settings || {}), pools: { ...DEFAULT_SETTINGS.pools, ...((data.settings || {}).pools || {}) } };
+  const data = await readSettingsBoth();
+  return { ...DEFAULT_SETTINGS, ...(data || {}), pools: { ...DEFAULT_SETTINGS.pools, ...((data || {}).pools || {}) } };
 }
 
 export async function saveSettings(patch) {
   const current = await getSettings();
   const next = { ...current, ...patch, pools: { ...current.pools, ...(patch.pools || {}) } };
-  await set({ [KEYS.settings]: next });
+  await saveSettingsBoth(next);
   return next;
 }
 
 export async function getHistory() {
-  const data = await get([KEYS.history]);
-  return data.history || [];
+  return readFull(KEYS.history);
 }
 
 function slim(item) {
@@ -117,14 +116,14 @@ function slim(item) {
   };
 }
 
-/** 追加历史：同 id 去重并置顶，超过上限截断 */
+/** 追加历史：同 id 去重并置顶。本地不限条数，sync 只推新增的那一条。 */
 export async function pushHistory(item) {
   const list = await getHistory();
   const rest = list.filter(x => x.id !== item.id);
-  rest.unshift({ ...slim(item), ts: Date.now() });
-  const trimmed = rest.slice(0, HISTORY_LIMIT);
-  await set({ [KEYS.history]: trimmed });
-  return trimmed;
+  const entry = { ...slim(item), ts: Date.now() };
+  const next = [entry, ...rest];
+  await saveFull(KEYS.history, next, [entry]);
+  return next;
 }
 
 /** 最近 days 天内出现过的诗 id 集合；days <= 0 时返回空集 */
@@ -141,15 +140,14 @@ export function recentIds(history, days) {
 }
 
 export async function getFavorites() {
-  const data = await get([KEYS.favorites]);
-  return data.favorites || [];
+  return readFull(KEYS.favorites);
 }
 
 export async function toggleFavorite(item) {
   const list = await getFavorites();
   const exists = list.some(x => x.id === item.id);
   const next = exists ? list.filter(x => x.id !== item.id) : [{ ...slim(item), ts: Date.now() }, ...list];
-  await set({ [KEYS.favorites]: next });
+  await saveFull(KEYS.favorites, next);
   return { list: next, added: !exists };
 }
 
@@ -159,5 +157,6 @@ export async function isFavorite(id) {
 }
 
 export async function clearHistory() {
-  await set({ [KEYS.history]: [] });
+  await saveFull(KEYS.history, []);
+  await clearSyncIds(KEYS.history);
 }

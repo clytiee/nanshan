@@ -1,6 +1,7 @@
-import { getHistory, getFavorites, getSettings } from './shared/store.js';
+import { getHistory, getFavorites, getSettings, pullIds, fillMissing, consumeIds, isSyncKeyChange } from './shared/store.js';
 import { applyBodySettings, layoutFor } from './shared/render.js';
 import { printPoems } from './shared/print.js';
+import { loadIndex, findById } from './shared/pick.js';
 
 const list = document.getElementById('list');
 const empty = document.getElementById('empty');
@@ -185,6 +186,30 @@ async function boot() {
     // 在当前标签页里回到读诗页，不再另开一张
     location.href = chrome.runtime.getURL('poem.html');
   });
+
+  // 跨设备同步：后台补齐本地缺失的历史/收藏条目，完成后刷新列表
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (isSyncKeyChange(area, changes)) reconcileFromSync();
+  });
+  reconcileFromSync();
+}
+
+/** 拉取 sync 的 ID，用本地诗库反查补全，完成后刷新当前列表 */
+async function reconcileFromSync() {
+  const key = onlyFav ? 'favorites' : 'history';
+  try {
+    const { missing, outboxes, enabled } = await pullIds(key);
+    if (!enabled || !outboxes.length) return;
+    const index = await loadIndex();
+    // 历史页一次渲染 60 条，先补前 200 条够用；更早的等用户翻页时再说
+    const batch = missing.slice(0, 200);
+    await fillMissing(key, batch, id => findById(index, id));
+    const current = onlyFav ? await getFavorites() : await getHistory();
+    const done = new Set(batch);
+    await consumeIds(outboxes, current.filter(h => done.has(h.id)).map(h => h.id));
+    all = current;
+    applyFilter();
+  } catch (e) { /* 同步失败不影响本地浏览 */ }
 }
 
 boot();
