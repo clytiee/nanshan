@@ -86,7 +86,17 @@ function rowFor(item) {
   time.className = 'time';
   time.textContent = item.ts ? formatTime(item.ts) : '';
 
-  t.append(tt, b, time);
+  // 全文字数（去标点空白，与展开页「正文 N 字」同口径）与行数，排在时间左边
+  const stat = document.createElement('span');
+  stat.className = 'stat';
+  const full = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.flat().join('')
+    : (item.lines || []).join('');
+  const chars = full.replace(/\s/g, '').replace(/\p{P}/gu, '').length;
+  const lines = (item.lines || []).length;
+  stat.textContent = `${chars} 字 · ${lines} 行`;
+
+  t.append(tt, b, time, stat);
 
   const l = document.createElement('div');
   l.className = 'l';

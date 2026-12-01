@@ -137,6 +137,13 @@ body {
   font-size: 11px;
   color: var(--ink-faint);
 }
+.item .stat {
+  float: right;
+  margin-right: 10px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--ink-faint);
+}
 
 .empty {
   color: var(--ink-faint);
