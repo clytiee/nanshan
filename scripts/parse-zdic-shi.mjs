@@ -69,9 +69,28 @@ function splitSeg(seg) {
 
 const tailText = (s) => s.replace(/[，。；！？：、]+$/, '');
 
+/** 从 seg 里提取 ☆ 后标出的作者名（逯钦立《先秦汉魏晋南北朝诗》体例：☆名〈小传〉【题】）
+ *  返回 '' 表示不是作者行。取到 〈 / 【 / 。/ 全角空格 / 段尾为止，兼容异体字与生僻字。 */
+const AUTHOR_FIX = {
+  '谢眺': '谢朓',
+  '许瑶之拟自君之出矣': '许瑶之',
+  '左延年黄初中': '左延年',
+  '朱异字季文': '朱异',
+};
+function extractAuthor(seg) {
+  const i = seg.indexOf('☆');
+  if (i < 0) return '';
+  const rest = seg.slice(i + 1);
+  const m = rest.match(/^([^〈【。\u3000]{1,12})/);
+  if (!m) return '';
+  const name = m[1].replace(/〖[\s\S]*$/, '').replace(/[。\s]+$/, '').trim();
+  return AUTHOR_FIX[name] || name;
+}
+
 function parseBook(book) {
   const poems = [];
   let cur = null;
+  let currentAuthor = '';   // 当前作者：☆ 行之后的所有诗继承，直到下一个 ☆
   const flush = () => { if (cur) { if (cur.lines.length) poems.push(cur); cur = null; } };
   let inUnpunct = false;   // 《题名》体例：正文逐句单行且常不带标点（目前只有「诗（历代诸家）」是这种版式）
   const BM_BOOK = book.id === '1215';
@@ -88,13 +107,16 @@ function parseBook(book) {
   };
   const start = (title, vol, note = '') => {
     flush();
-    cur = { title: cleanTitle(title), titleNote: note, lines: [], preface: '', vol, book: book.title };
+    cur = { title: cleanTitle(title), titleNote: note, lines: [], preface: '', vol, book: book.title, author: currentAuthor };
   };
 
   for (const vol of book.vols) {
     const f = path.join(RAW, `${book.id}-${vol}.html`);
     if (!fs.existsSync(f)) continue;
     inUnpunct = false;
+    // 每卷重置作者：古籍体例中作者作品跨页会重复标 ☆，而无 ☆ 的卷
+    // 首行必为【杂歌谣辞】【乐府古辞】等体裁分类标题，其诗属无名氏，不应继承上一作者。
+    currentAuthor = '';
     let text = bodyText(fs.readFileSync(f, 'utf8'));
     // 括号校注、方头括号注常被换行/全角空格切成两半，必须在切段前整块清掉
     text = text
@@ -107,6 +129,9 @@ function parseBook(book) {
       const segs = line.split(/\u3000\u3000/).map(s => s.trim()).filter(Boolean);
       for (let si = 0; si < segs.length; si++) {
         const rawSeg0 = segs[si];
+        // ☆ 作者行：记下当前作者，后续诗作沿用，直到下一个 ☆
+        const au = extractAuthor(rawSeg0);
+        if (au) currentAuthor = au;
         // 分类词 + 作者名（仙道☆桓法【初入山作诗】/鬼神【鸟妖诗】）只是题名前缀
         let rawSeg = rawSeg0.replace(/^(?:◎|○|●|■|□|△|▲|\s)*(?:仙道|鬼神|乐府|郊庙|燕射|鼓吹|横吹|相和|清商|舞曲|琴曲|杂曲|近代曲|杂歌谣|新乐府|雅乐|俗乐)[^【]{0,14}【/, '【');
         const bpos = rawSeg.indexOf('【');

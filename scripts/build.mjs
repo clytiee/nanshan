@@ -76,7 +76,10 @@ function makeItem(base) {
   const author = toSimplified(String(base.author || '').trim());
   // 散文 lines[0] 是整段，ID 仍取首句，保证重建前后 id 不变（历史/收藏不失效）
   const idSource = base.noSplit ? (splitClauses(lines[0])[0] || lines[0]) : lines[0];
-  const key = `${base.collection}|${title}|${author}|${idSource}`;
+  // idAuthor：作者被批量修正后，若仍沿用旧作者名参与 id 计算，可让重建前后 id 保持一致。
+  // 未提供时按当前作者算（默认行为不变）。
+  const idAuthor = base.idAuthor !== undefined ? toSimplified(String(base.idAuthor || '').trim()) : author;
+  const key = `${base.collection}|${title}|${idAuthor}|${idSource}`;
   return {
     id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 10),
     title,
@@ -216,6 +219,7 @@ const adapters = {
     return items.map(o => ({
       title: o.title,
       author: o.author,
+      idAuthor: o.idAuthor,
       lines: pair((o.lines || []).filter(Boolean)),
       collection: o.collection || cfg.collection,
       dynasty: o.dynasty || cfg.dynasty,

@@ -37,6 +37,9 @@ for (const id of IDS) {
   const vols = [];
   const re = new RegExp(`href="/jibu/${id}/(\\d+)\\.html"`, 'g');
   for (const m of idx.matchAll(re)) if (!vols.includes(m[1])) vols.push(m[1]);
+  // 目录页把奇数卷、偶数卷分成两组列出，必须按页面编号升序还原真实阅读顺序，
+  // 否则作者（☆ 行）的归属会跨页错乱。
+  vols.sort((a, b) => +a - +b);
   // 目录页里可能还有“卷一/卷二”分页导航
   catalog.push({ id, title, author: author.replace(/^.*?│/, ''), vols });
   console.log(`${id} ${title} 卷 ${vols.length}`);

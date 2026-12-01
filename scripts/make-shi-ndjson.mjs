@@ -12,7 +12,10 @@ const META = {
   1225: { author: '沈德潜', dynasty: '历代', genre: '诗' },
   1223: { author: '丁福保', dynasty: '汉', genre: '诗' },
   1219: { author: '阮籍', dynasty: '魏晋', genre: '诗' },
-  1218: { author: '逯钦立', dynasty: '历代', genre: '诗' },
+  // 1218 为多作者总集，作者由 parse-zdic-shi.mjs 逐首从 ☆ 行解析（p.author）；
+  // 早年误把全书作者写成辑校者「逯钦立」，为让历史/收藏的 id 在重建后不变，
+  // idAuthor 固定为旧值参与 id 计算，author 仍用真实作者显示。
+  1218: { author: '', dynasty: '历代', genre: '诗', idAuthor: '逯钦立' },
   1215: { author: '', dynasty: '历代', genre: '诗' },
   1212: { author: '', dynasty: '历代', genre: '词' },
   1206: { author: '杜文澜', dynasty: '历代', genre: '诗' },
@@ -71,6 +74,7 @@ for (const book of CAT) {
       bookId: book.id,
       book: book.title,
       author: p.author || meta.author,
+      idAuthor: meta.idAuthor,
       dynasty: meta.dynasty,
       genre: meta.genre,
       collection: book.title,
