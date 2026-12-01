@@ -86,11 +86,23 @@ function extractAuthor(seg) {
   const name = m[1].replace(/〖[\s\S]*$/, '').replace(/[。\s]+$/, '').trim();
   return AUTHOR_FIX[name] || name;
 }
+/** 从卷页 <h1>「梁诗卷一」提取朝代前缀，用于把总集按卷细化断代；非总集卷返回 ''。
+ *  南朝宋齐梁陈在库内「宋」已被赵宋占用，统一加「南朝」前缀以免混淆；北朝三代本身无歧义。 */
+const VOL_DYNASTY_FIX = { 宋: '南朝宋', 齐: '南朝齐', 梁: '南朝梁', 陈: '南朝陈' };
+function extractVolDynasty(html) {
+  const m = html.match(/<h1[^>]*>([\s\S]{0,80}?)<\/h1>/);
+  if (!m) return '';
+  const txt = m[1].replace(/<[^>]+>/g, '').trim();
+  const d = txt.match(/^(先秦|汉|魏|晋|宋|齐|梁|陈|北魏|北齐|北周|隋)诗卷/);
+  if (!d) return '';
+  return VOL_DYNASTY_FIX[d[1]] || d[1];
+}
 
 function parseBook(book) {
   const poems = [];
   let cur = null;
   let currentAuthor = '';   // 当前作者：☆ 行之后的所有诗继承，直到下一个 ☆
+  let currentDynasty = '';  // 当前卷朝代：总集按卷断代（先秦／汉／魏／晋／宋／齐／梁／陈／北魏／北齐／北周／隋）
   const flush = () => { if (cur) { if (cur.lines.length) poems.push(cur); cur = null; } };
   let inUnpunct = false;   // 《题名》体例：正文逐句单行且常不带标点（目前只有「诗（历代诸家）」是这种版式）
   const BM_BOOK = book.id === '1215';
@@ -107,7 +119,7 @@ function parseBook(book) {
   };
   const start = (title, vol, note = '') => {
     flush();
-    cur = { title: cleanTitle(title), titleNote: note, lines: [], preface: '', vol, book: book.title, author: currentAuthor };
+    cur = { title: cleanTitle(title), titleNote: note, lines: [], preface: '', vol, book: book.title, author: currentAuthor, dynasty: currentDynasty };
   };
 
   for (const vol of book.vols) {
@@ -117,7 +129,10 @@ function parseBook(book) {
     // 每卷重置作者：古籍体例中作者作品跨页会重复标 ☆，而无 ☆ 的卷
     // 首行必为【杂歌谣辞】【乐府古辞】等体裁分类标题，其诗属无名氏，不应继承上一作者。
     currentAuthor = '';
-    let text = bodyText(fs.readFileSync(f, 'utf8'));
+    const html = fs.readFileSync(f, 'utf8');
+    // 总集按卷断代：卷页 <h1>「梁诗卷一」的朝代前缀即该卷作品的朝代
+    currentDynasty = extractVolDynasty(html);
+    let text = bodyText(html);
     // 括号校注、方头括号注常被换行/全角空格切成两半，必须在切段前整块清掉
     text = text
       .replace(/[（(][^（）()]{0,400}?[）)]/g, '')

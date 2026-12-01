@@ -75,7 +75,8 @@ for (const book of CAT) {
       book: book.title,
       author: p.author || meta.author,
       idAuthor: meta.idAuthor,
-      dynasty: meta.dynasty,
+      // 总集按卷断代（p.dynasty）；单作者别集等无逐首朝代时回退到书目级 meta.dynasty
+      dynasty: p.dynasty || meta.dynasty,
       genre: meta.genre,
       collection: book.title,
       lines,
