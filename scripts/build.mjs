@@ -275,13 +275,15 @@ function matchGlob(pattern) {
 }
 
 function dedupe(items) {
-  const seen = new Set();
-  return items.filter(it => {
-    const k = `${it.title}|${it.author}|${it.lines[0]}`;
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
+  // 按 id 去重。id 已由 collection|title|idAuthor|首句 决定，等价于「同池同题同首句」。
+  // 旧键含 author：同一首诗在不同卷重复收录（乐府古题的古辞与拟作、史书互见等）时
+  // 作者标注不同，会被放行成重复 id。同 id 保留最后一次出现的版本（后卷往往标注更完整）。
+  const map = new Map();
+  for (const it of items) {
+    const k = it.id || `${it.title}|${it.author}|${it.lines[0]}`;
+    map.set(k, it);   // 已存在键只更新值，不改变插入顺序
+  }
+  return [...map.values()];
 }
 
 function collectPool(pool) {
