@@ -296,7 +296,7 @@ body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; }
 
 /* 自适应：宽度贴合内容，短诗可比默认窄（脚本下限 360px），最多到视口 95% */
 body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
-body[data-wmode="fit"] .card { width: fit-content; min-width: min(820px, 92vw); max-width: 95vw; }
+body[data-wmode="fit"] .card { width: fit-content; min-width: min(320px, 92vw); max-width: 95vw; }
 /* 竖排先回落到默认宽（纸面高×1.38），再由脚本按内容伸缩；fit 允许更窄 */
 body[data-wmode="fit"] .card[data-orient="v"] {
   width: min(92vw, calc(var(--paper-h-v) * 1.38));
@@ -328,10 +328,10 @@ body[data-mode="dark"] .card { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.55);
 
 .card[data-orient="v"][data-size] { --paper-h: var(--paper-h-v); }
 
-.card[data-orient="v"] .title { font-size: var(--fs-title-user, 28px); margin-left: 18px; }
+.card[data-orient="v"] .title { font-size: var(--fs-title-user, 23px); margin-left: 18px; }
 .card[data-orient="v"] .body { font-size: var(--fs-body-user, 22px); margin-left: 28px; line-height: var(--lh-body-user, 2.2); }
 
-.card[data-orient="h"] .title { font-size: var(--fs-title-user, 28px); }
+.card[data-orient="h"] .title { font-size: var(--fs-title-user, 23px); }
 .card[data-orient="h"] .body { font-size: var(--fs-body-user, 19px); line-height: var(--lh-body-user, 2.05); }
 
 /* 展开页标题悬停会浮出来源标签，单击可复制；打印台不可见，排除掉避免误显手型 */

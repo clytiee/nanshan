@@ -133,6 +133,14 @@ function fitLineHeightWide(card) {
 
 /** 换诗、缩放统一走这里：先按默认宽度压行高，压不满加宽，加宽后还溢出再压一次 */
 function refit(card) {
+  // 选了宽度模式就先把宽度定下来，再按需压行高；
+  // 之前压行高成功就直接 return，短诗在 fit/wide 下于是一直按默认宽，点了没反应
+  if (wmode) {
+    card.style.removeProperty('--lh-body-user');
+    applyWidthMode(card);
+    fitLineHeightWide(card);
+    return;
+  }
   if (fitLineHeight(card)) return;
   applyWidthMode(card);
   fitLineHeightWide(card);
