@@ -68,6 +68,7 @@ export const DEFAULT_SETTINGS = {
   shijianExtId: 'abcmjmfokohgnminmnpjndfkmngmkkol', // 「时见」扩展 ID：不同机器加载未打包扩展时 ID 可能不同
   yajiExtId: '', // 「雅集」扩展 ID：留空则摘录功能提示先填写
   showNote: true,
+  showGloss: true,      // 生僻字注音（《说文》反切），正文后单独一块
   showMeta: true,
 };
 

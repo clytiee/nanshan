@@ -1,4 +1,5 @@
 import { patternRowsFor } from './tune-lines.js';
+import { glossItems } from './gloss.js';
 
 const BASE_BODY_FONT = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
 const BASE_TITLE_FONT = '"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif';
@@ -208,6 +209,27 @@ function build(card, item, settings, cap, opts = {}) {
 
   // 横排：注释/题解放在标题与正文之间，展开时把正文往下推；竖排仍放列末
   piece.appendChild(body);
+
+  // 生僻字注音：正文之后单独一块，虚线分隔，正文一个像素都不动
+  const gloss = settings.showGloss === false ? [] : glossItems((item.lines || []).join(''));
+  if (gloss.length) {
+    const box = document.createElement('div');
+    box.className = 'gloss';
+    box.title = '生僻字注音（《说文解字》大徐本反切）';
+    for (const [ch, fq] of gloss) {
+      const it = document.createElement('span');
+      it.className = 'gloss-item';
+      const zi = document.createElement('span');
+      zi.className = 'gloss-char';
+      zi.textContent = ch;
+      const fan = document.createElement('span');
+      fan.className = 'gloss-fanqie';
+      fan.textContent = fq;
+      it.append(zi, fan);
+      box.appendChild(it);
+    }
+    piece.appendChild(box);
+  }
 
   if (item.note) {
     const note = document.createElement('div');

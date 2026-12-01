@@ -3,6 +3,7 @@ import { loadIndex, pickPoem, findById, registerCustomPools } from './shared/pic
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
+import { loadShuowen } from './shared/gloss.js';
 import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
@@ -586,6 +587,7 @@ async function boot() {
   index = await loadIndex();
   registerCustomPools(await listCustomPools());
   await loadTunePatterns();
+  await loadShuowen();
 
   if (wantId) {
     const history = await getHistory();
@@ -627,11 +629,13 @@ function fillPanel() {
   // 水平对齐总有一档在生效：整页没单独设过时显示当前全局值
   const alignEl = lp('lp-align');
   alignEl.value = settings.fullAlign || settings.align || 'right';
+  lp('lp-gloss').value = settings.showGloss === false ? 'off' : 'on';
 }
 
 async function applyLayout(key, raw, type) {
   let value;
-  if (type === 'text') value = String(raw).trim();
+  if (type === 'bool') value = Boolean(raw);
+  else if (type === 'text') value = String(raw).trim();
   else if (key === 'fullLineHeight') {
     const n = Number(raw);
     value = Number.isFinite(n) && n > 0 ? Math.max(1.2, Math.min(3, Math.round(n * 10) / 10)) : 0;
@@ -713,6 +717,9 @@ lp('lp-lh').addEventListener('change', e => {
   applyLayout('fullLineHeight', raw);
 });
 lp('lp-lh').addEventListener('blur', () => { lhEmptyInPanel = true; });
+
+/* 注音开关：只切正文后那块，正文与排版不动 */
+lp('lp-gloss').addEventListener('change', e => applyLayout('showGloss', e.target.value === 'on', 'bool'));
 
 document.addEventListener('click', e => {
   if (panel.hidden) return;

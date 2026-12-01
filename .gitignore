@@ -15,3 +15,4 @@ extension/data/search-index.offline.json
 scripts/fetch-quansongshi.mjs
 scripts/parse-quansongshi.mjs
 /.probe
+.cache/

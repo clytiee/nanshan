@@ -443,6 +443,60 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
   margin: 0 0 0 var(--col-gap, 0px);
 }
 
+/* 生僻字注音：正文之后，虚线分隔，正文排版不变。
+   逻辑属性 border-block-start 在横排是顶边、竖排是右边（靠正文那一侧） */
+/* 小字注音要清晰：正文是宋/楷，注音换成字面更大的无衬线（有霞鹜文楷就先用它，
+   缺字自然回落到黑体），颜色用 ink-soft 而非最淡的一档 */
+.gloss {
+  margin-block-start: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px dashed var(--ui-border);
+  font-family: "LXGW WenKai", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  text-align: var(--align, center);
+  letter-spacing: 0;
+}
+.gloss-item {
+  display: inline-block;
+  margin-inline-start: 0.5em;
+  padding-inline: 0.1em;
+  white-space: nowrap;
+}
+/* 字与反切之间只留一线，不要整格空开；字头用朱红，与开头的方块呼应 */
+.gloss-char {
+  color: var(--accent, #8c2b22);
+}
+.gloss-fanqie {
+  margin-inline-start: 0.35em;
+  letter-spacing: 0.15em;
+}
+/* 注音开头一个朱红色小方块（印章意味），横排在本行行首、竖排在该列顶端 */
+.gloss::before {
+  content: "";
+  display: inline-block;
+  width: 0.52em;
+  height: 0.52em;
+  margin-inline-start: 0.35em;
+  margin-inline-end: 0.35em;
+  background: var(--accent, #8c2b22);
+  vertical-align: 0.05em;
+}
+/* 竖排：注音自成相邻一列，跟着正文竖排，虚线落在该列的右侧 */
+.card[data-orient="v"] .gloss {
+  flex: 0 0 auto;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  margin: 0 0 0 16px;
+  padding: 0 12px 0 0;
+  font-size: 12.5px;
+  line-height: 2.15;
+  letter-spacing: 0.04em;
+  max-height: 100%;
+  overflow: hidden;
+}
+
 /* 竖排一列放不下时：标题/正文各自保持自然宽度，横向溢出交给纸面滚动，
    否则 flex 会把标题列压成零宽（列数一多就看不到标题和作者） */
 .card[data-orient="v"] .paper > .head,

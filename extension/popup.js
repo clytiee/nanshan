@@ -3,6 +3,7 @@ import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, poemGroups } from './shared/render.js';
 import { loadTunePatterns, patternRowsFor } from './shared/tune-lines.js';
+import { loadShuowen } from './shared/gloss.js';
 import { splitOverflowColumns, textExtent } from './shared/cut.js';
 import { shootPaper } from './shared/shot.js';
 
@@ -232,6 +233,7 @@ card.addEventListener('click', async (e) => {
     return;
   }
   await loadTunePatterns();
+  await loadShuowen();
   const history = await getHistory();
   recentIds(history, settings.excludeDays).forEach(id => seen.add(id));
   await next();
