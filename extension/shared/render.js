@@ -1,5 +1,5 @@
 import { patternRowsFor } from './tune-lines.js';
-import { glossItems, fanqieOf } from './gloss.js';
+import { glossItems, resolveGloss } from './gloss.js';
 
 const BASE_BODY_FONT = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
 const BASE_TITLE_FONT = '"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif';
@@ -216,8 +216,11 @@ function build(card, item, settings, cap, opts = {}) {
     const box = document.createElement('div');
     box.className = 'gloss';
     box.title = '生僻字注音（《说文解字》大徐本反切）';
-    for (const [ch, fq] of gloss) box.appendChild(glossItemEl(ch, fq));
-    piece.appendChild(box);   // 没有条目时由 .gloss:empty 收起，点字可再往里加
+    for (const [ch, fq, via] of gloss) box.appendChild(glossItemEl(ch, fq, via));
+    // 挂在 paper 而非 piece：垂直居中时 piece 是高度未定的 flex 块，
+    // 注音的 max-height:100% 参照它会失效、能长得比纸面更高，把整块连同正文顶上去。
+    // 独立成 paper 的子项后，高度上限参照纸面，且不再参与正文所在块的高度计算。
+    paper.appendChild(box);   // 没有条目时由 .gloss:empty 收起，点字可再往里加
     markGlossChars(body, box);
     wireGlossClick(paper, body, box);
   }
@@ -242,18 +245,26 @@ function noHoverSurface() {
   return s === 'popup' || s === 'print';
 }
 
-/** 一条注音：朱红字头 + 反切 */
-function glossItemEl(ch, fq) {
+/** 一条注音：朱红字头 +（异体借字）+ 反切 */
+function glossItemEl(ch, fq, via) {
   const it = document.createElement('span');
   it.className = 'gloss-item';
   it.dataset.char = ch;
   const zi = document.createElement('span');
   zi.className = 'gloss-char';
   zi.textContent = ch;
+  it.append(zi);
+  if (via) {
+    const v = document.createElement('span');
+    v.className = 'gloss-via';
+    v.textContent = via;
+    v.title = `《说文》字头：${via}`;
+    it.append(v);
+  }
   const fan = document.createElement('span');
   fan.className = 'gloss-fanqie';
   fan.textContent = fq;
-  it.append(zi, fan);
+  it.append(fan);
   return it;
 }
 
@@ -295,6 +306,175 @@ function remarkGloss(paper) {
   const box = paper.querySelector('.gloss');
   const body = paper.querySelector('.body');
   if (box && body) markGlossChars(body, box);
+  if (box) syncGlossGaps(box);
+}
+
+/** 竖排注音换列后，给第二列起的每列列首补一个透明占位（.gloss-gap），
+ *  尺寸与首列印章 ::before 相同——于是各列字首都从同一高度起排，印章也留在流内跟着字走。
+ *  关键：占位前必须插一个 <br> 强制换列。gap 是 inline-block，竖排下若只插在条目前，
+ *  浏览器会把它塞进上一列的末尾空隙（那里还放得下 7px），而不是落到新列列首——
+ *  结果新列首字没被顶下、第一列却被印章顶下，各列差出一个印章高度。
+ *  <br> 在 vertical-rl 下即换列，gap 因此稳稳落在新列开头。
+ *  判列靠 item 的 left：vertical-rl 下新列在左、left 递减。循环到增删稳定，因为插占位本身
+ *  会吃掉一列的一点高度、可能把末项挤到新列。横排不处理（一行一列，没有对齐问题）。 */
+function syncGlossGaps(box) {
+  if (!/vertical/.test(getComputedStyle(box).writingMode || '')) return;
+  const x = el => Math.round(el.getBoundingClientRect().left);
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = false;
+    // 1) 清掉不再处于列首的占位（连它前面的强制换行一起删）
+    for (const g of [...box.querySelectorAll('.gloss-gap')]) {
+      const next = g.nextElementSibling;
+      if (!next || !next.classList.contains('gloss-item') || x(g) !== x(next)) {
+        const br = g.previousElementSibling;
+        if (br && br.classList.contains('gloss-break')) br.remove();
+        g.remove();
+        changed = true;
+      }
+    }
+    // 2) 第二列起的列首若没有占位，补 <br> + 透明占位
+    let prevLeft = null;
+    for (const it of box.querySelectorAll('.gloss-item')) {
+      const left = x(it);
+      if (prevLeft !== null && left !== prevLeft) {
+        const p = it.previousElementSibling;
+        if (!p || !p.classList.contains('gloss-gap')) {
+          const br = document.createElement('br');
+          br.className = 'gloss-break';
+          const gap = document.createElement('i');
+          gap.className = 'gloss-gap';
+          box.insertBefore(br, it);
+          box.insertBefore(gap, it);
+          changed = true;
+        }
+      }
+      prevLeft = left;
+    }
+    if (!changed) break;
+  }
+}
+
+/** 动画收尾：把行内样式还给样式表 */
+function resetGlossStyles(box) {
+  box.style.overflow = '';
+  box.style.width = '';
+  box.style.marginLeft = '';
+  box.style.paddingLeft = '';
+  box.style.paddingRight = '';
+}
+
+/** 注音区从无到有：用 1 秒从 0 宽展开，正文被顺势推开 */
+function revealGloss(box) {
+  if (!box) return;
+  if (box._glossHide) {
+    box._glossHide.cancel(); box._glossHide = null;
+    resetGlossStyles(box);
+    box.classList.remove('gloss-out');
+    delete box.dataset.revealed;      // 收的过程被打断，重新按展开动画进来
+  }
+  if (box.dataset.revealed) return;
+  box.dataset.revealed = '1';
+  const card = box.closest('.card');
+  if (!card || card.dataset.orient !== 'v') return;   // 只有竖排是「往左冒出、正文往右让」
+  const w = box.getBoundingClientRect().width;
+  if (!w) { delete box.dataset.revealed; return; }
+  // 用物理方向：竖排里 inline 轴是纵向，逻辑属性会把首尾搞反
+  const cs = getComputedStyle(box);
+  const mLeft = parseFloat(cs.marginLeft) || 0;
+  const pLeft = parseFloat(cs.paddingLeft) || 0;
+  const pRight = parseFloat(cs.paddingRight) || 0;
+  box.style.overflow = 'hidden';
+  const anim = box.animate(
+    [
+      { width: '0px', marginLeft: '0px', paddingLeft: '0px', paddingRight: '0px' },
+      { width: `${w}px`, marginLeft: `${mLeft}px`, paddingLeft: `${pLeft}px`, paddingRight: `${pRight}px` },
+    ],
+    { duration: 1000, easing: 'cubic-bezier(.22,.61,.36,1)' }
+  );
+  box._glossShow = anim;
+  const clear = () => {
+    resetGlossStyles(box);
+    if (box._glossShow === anim) box._glossShow = null;
+  };
+  anim.addEventListener('finish', clear, { once: true });
+  anim.addEventListener('cancel', clear, { once: true });
+}
+
+/** 注音区已在时新增单条：这条从顶端往下显出，其余条目不动。
+    用 clip-path 只做视觉裁切，条目始终以最终尺寸占位。竖排里 height 是 inline 轴，
+    若拿它做动画会逐帧改变布局，一列快满时每帧都可能触发换列、整片上下抖动。 */
+function revealGlossItem(it) {
+  if (!it) return;
+  const h = it.getBoundingClientRect().height;
+  if (!h) return;
+  // backwards：动画起步前就套上首帧，避免插入瞬间闪出完整条目
+  const anim = it.animate(
+    [
+      { clipPath: 'inset(0 0 100% 0)', opacity: 0 },
+      { clipPath: 'inset(0 0 0 0)', opacity: 1 },
+    ],
+    { duration: 480, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'backwards' }
+  );
+  it._glossItemAnim = anim;
+  const clear = () => {
+    if (it._glossItemAnim === anim) it._glossItemAnim = null;
+  };
+  anim.addEventListener('finish', clear, { once: true });
+  anim.addEventListener('cancel', clear, { once: true });
+}
+
+/** 注音区多出一列：整块从旧宽度推到新宽度，沿用首次展开的抽屉动作。
+ *  竖排下新列在左侧长出，width w0→w1 配合 overflow:hidden 就是抽屉推开的观感；
+ *  只动 box 不动条目，避免和 revealGlossItem 的纵向动画叠在一起。 */
+function revealGlossColumn(box, w0, w1) {
+  if (!box || w1 <= w0) return;
+  box.style.overflow = 'hidden';
+  const anim = box.animate(
+    [{ width: `${w0}px` }, { width: `${w1}px` }],
+    { duration: 1000, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'backwards' }
+  );
+  box._glossShow = anim;
+  const clear = () => {
+    resetGlossStyles(box);
+    if (box._glossShow === anim) box._glossShow = null;
+  };
+  anim.addEventListener('finish', clear, { once: true });
+  anim.addEventListener('cancel', clear, { once: true });
+}
+
+/** 注音区空了：1 秒收回去，正文往左回位（展开的逆过程）。w0 是删条目前的宽度 */
+function hideGloss(box, w0) {
+  if (!box) return;
+  const card = box.closest('.card');
+  if (!card || card.dataset.orient !== 'v') { delete box.dataset.revealed; return; }
+  if (box._glossShow) { box._glossShow.cancel(); box._glossShow = null; resetGlossStyles(box); }
+  const w = w0 || box.getBoundingClientRect().width;
+  if (!w) { delete box.dataset.revealed; return; }
+  const cs = getComputedStyle(box);
+  const mLeft = parseFloat(cs.marginLeft) || 0;
+  const pLeft = parseFloat(cs.paddingLeft) || 0;
+  const pRight = parseFloat(cs.paddingRight) || 0;
+  // 最后一条已经删掉，:empty 会让它 display:none；先挂一个类撑住尺寸再收
+  box.classList.add('gloss-out');
+  box.style.overflow = 'hidden';
+  box.style.width = `${w}px`;
+  box.getBoundingClientRect();      // 强制回流，避免起始帧塌陷
+  const anim = box.animate(
+    [
+      { width: `${w}px`, marginLeft: `${mLeft}px`, paddingLeft: `${pLeft}px`, paddingRight: `${pRight}px` },
+      { width: '0px', marginLeft: '0px', paddingLeft: '0px', paddingRight: '0px' },
+    ],
+    { duration: 1000, easing: 'cubic-bezier(.78,0,.64,.39)' }
+  );
+  box._glossHide = anim;
+  const clear = () => {
+    box.classList.remove('gloss-out');
+    resetGlossStyles(box);
+    if (box._glossHide === anim) box._glossHide = null;
+    if (!box.querySelector('.gloss-item')) delete box.dataset.revealed;
+  };
+  anim.addEventListener('finish', clear, { once: true });
+  anim.addEventListener('cancel', clear, { once: true });
 }
 
 /** 点正文里的单字：把它的反切追加到注音区末尾，再点一次收起；已有的不重复加 */
@@ -310,17 +490,27 @@ function wireGlossClick(paper, body, box) {
     const existing = [...box.querySelectorAll('.gloss-item')].find(el => el.dataset.char === ch);
     if (existing) {
       if (existing.dataset.manual === '1') {
+        const w0 = box.getBoundingClientRect().width;
         existing.remove();
+        syncGlossGaps(box);   // 列合并后清掉多余的列首占位
         markGlossChars(body, box);
+        if (!box.querySelector('.gloss-item')) hideGloss(box, w0);
         paper.dispatchEvent(new CustomEvent('poem:gloss', { bubbles: true }));
       }
       return;                       // 自动带的注音不动
     }
-    const fq = fanqieOf(ch);
-    if (!fq) { ghostNo(e.clientX, e.clientY); return; }   // 《说文》无此字：冒一个「无」再散掉
-    const it = glossItemEl(ch, fq);
+    const g = resolveGloss(ch);
+    if (!g) { ghostNo(e.clientX, e.clientY); return; }   // 《说文》无此字：冒一个「无」再散掉
+    const it = glossItemEl(ch, g.fq, g.via);
     it.dataset.manual = '1';
+    const wasEmpty = !box.querySelector('.gloss-item');
+    const w0 = box.getBoundingClientRect().width;
     box.appendChild(it);
+    syncGlossGaps(box);                             // 换列处补列首占位，再量宽才准
+    const w1 = box.getBoundingClientRect().width;
+    if (wasEmpty) revealGloss(box);                 // 从无到有：整块横推展开
+    else if (w1 > w0 + 0.5) revealGlossColumn(box, w0, w1);  // 多了一列：整块抽屉推开
+    else revealGlossItem(it);                        // 同列追加：条目从上往下显出
     markGlossChars(body, box);
     paper.dispatchEvent(new CustomEvent('poem:gloss', { bubbles: true }));
   });
@@ -741,6 +931,31 @@ export function fitHeight(card, maxHeight) {
   paper.style.height = `${Math.min(Math.max(Math.ceil(natural), 210), maxHeight)}px`;
 }
 
+/** 注音列高按 piece（标题/作者/正文）最长列高略放大，不再撑满纸面。
+ *  短诗时纸面高度被 fitHeight 的下限 210px 钉住，stretch 会让注音列比正文长一大截。
+ *  竖排下 align-self 走纵向，设了 height 后 stretch 自动失效；仍用 max-height:100% 兜底，
+ *  不越过纸面内容高。横排无处可设，跳过。 */
+function fitGlossHeight(paper) {
+  const box = paper.querySelector('.gloss');
+  if (!box || !/vertical/.test(getComputedStyle(paper).writingMode || '')) return;
+  const piece = paper.querySelector('.piece');
+  if (!piece) return;
+  // piece 在 display:contents 下没有自己的盒，量它内部文字的最长列（与 maxColumnHeight 同口径，
+  // 但不计纸面 padding）
+  let col = 0;
+  for (const el of piece.querySelectorAll('.clause, .title, .byline')) {
+    if (!el.textContent.trim()) continue;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    col = Math.max(col, r.getBoundingClientRect().height);
+  }
+  if (!col) return;
+  const cs = getComputedStyle(paper);
+  const inner = paper.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const h = Math.min(Math.ceil(col * 1.15), inner);
+  box.style.height = `${Math.max(h, 0)}px`;
+}
+
 /** 列数多、横向放不下时收紧列距（0 → 最低 0，再不够交给调用方裁列） */
 function fitColumns(card, maxWidth = 560) {
   const paper = card.querySelector('.paper');
@@ -939,7 +1154,8 @@ export function renderPoem(card, item, settings, opts = {}) {
       splitLongTitle(paper);
       fitColumns(card, opts.maxWidth);
       ensureTitleVisible(paper);
-      remarkGloss(paper);
+      fitGlossHeight(paper);   // 注音列高跟随正文最长列，短诗不再显得落差过大
+      remarkGloss(paper);      // 内含 syncGlossGaps：高度定了再按新列布局补列首占位
       wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));
     });

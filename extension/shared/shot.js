@@ -60,6 +60,29 @@ function loadImage(src) {
   });
 }
 
+/**
+ * 正文里被注音的字有一道朱红短竖（.tone 的 CSS 背景）。
+ * 截图是逐字 fillText 重绘，CSS 背景不会带过来，按同一组参数补画到 canvas。
+ * 参数直接读 computed style，CSS 改了这里自动跟着变。
+ */
+function paintToneMark(ctx, el, style, base) {
+  const m = style.backgroundSize.match(/([\d.]+)px\s+([\d.]+)px/);
+  const w = m ? parseFloat(m[1]) : 2;
+  const h = m ? parseFloat(m[2]) : (parseFloat(style.fontSize) || 16) * 0.8;
+  const parts = style.backgroundPosition.trim().split(/\s+/);
+  const py = parts.length > 1 && parts[1].endsWith('%') ? parseFloat(parts[1]) / 100 : 0.65;
+  const px = parts[0].endsWith('%') ? parseFloat(parts[0]) / 100 : 0;
+  const b = el.getBoundingClientRect();
+  ctx.save();
+  ctx.fillStyle = style.getPropertyValue('--accent').trim() || '#8c2b22';
+  ctx.fillRect(
+    b.left - base.left + (b.width - w) * px,
+    b.top - base.top + (b.height - h) * py,
+    w, h
+  );
+  ctx.restore();
+}
+
 /** 解析 linear-gradient(158deg, #a 0%, #b 55%, #c 100%) —— 支持 deg / to xxx 与百分比色标 */
 function parseLinearGradient(ctx, rect, text) {
   const inner = text.slice(text.indexOf('(') + 1, text.lastIndexOf(')'));
@@ -174,6 +197,8 @@ export async function shootPaper(card, title, settings, meta = {}) {
             range.setEnd(node, pos + len);
             const r = range.getBoundingClientRect();
             if (r.width > 0 && r.height > 0) {
+              // 先补红短竖（背景层），再写字（前景层），与页面上的叠放顺序一致
+              if (parent.classList?.contains('tone')) paintToneMark(ctx, parent, style, rect);
               ctx.fillText(ch, r.left - rect.left + r.width / 2, r.top - rect.top + r.height / 2);
             }
           }

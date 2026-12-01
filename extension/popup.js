@@ -3,7 +3,6 @@ import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, poemGroups } from './shared/render.js';
 import { loadTunePatterns, patternRowsFor } from './shared/tune-lines.js';
-import { loadShuowen } from './shared/gloss.js';
 import { splitOverflowColumns, textExtent } from './shared/cut.js';
 import { shootPaper } from './shared/shot.js';
 
@@ -58,7 +57,8 @@ async function paintCurrent(item, { push }) {
   seen.add(item.id);
   const maxHeight = Math.min(Math.round((window.screen?.availHeight || 900) * 0.8), CARD_MAX_H);
   if (settings.orient !== 'v') document.body.style.width = `${cardWidthH()}px`;
-  renderPoem(card, item, { ...settings, showNote: false }, { maxHeight, maxWidth: CARD_MAX_W });
+  // 浮层不放注音区，也不接单字点注音：showGloss:false 会让 renderPoem 整块跳过
+  renderPoem(card, item, { ...settings, showNote: false, showGloss: false }, { maxHeight, maxWidth: CARD_MAX_W });
   if (push) await pushHistory(item);
 
   card.querySelector('[data-act="fav"]').dataset.on = String(await isFavorite(item.id));
@@ -233,7 +233,7 @@ card.addEventListener('click', async (e) => {
     return;
   }
   await loadTunePatterns();
-  await loadShuowen();
+  // 注音已关闭，不再加载《说文》数据（展开页自行按需加载）
   const history = await getHistory();
   recentIds(history, settings.excludeDays).forEach(id => seen.add(id));
   await next();

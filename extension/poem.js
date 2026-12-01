@@ -629,7 +629,7 @@ function fillPanel() {
   // 水平对齐总有一档在生效：整页没单独设过时显示当前全局值
   const alignEl = lp('lp-align');
   alignEl.value = settings.fullAlign || settings.align || 'right';
-  lp('lp-gloss').value = settings.showGloss === false ? 'off' : 'on';
+  lp('lp-gloss').checked = settings.showGloss !== false;
 }
 
 async function applyLayout(key, raw, type) {
@@ -719,7 +719,7 @@ lp('lp-lh').addEventListener('change', e => {
 lp('lp-lh').addEventListener('blur', () => { lhEmptyInPanel = true; });
 
 /* 注音开关：只切正文后那块，正文与排版不动 */
-lp('lp-gloss').addEventListener('change', e => applyLayout('showGloss', e.target.value === 'on', 'bool'));
+lp('lp-gloss').addEventListener('change', e => applyLayout('showGloss', e.target.checked, 'bool'));
 
 document.addEventListener('click', e => {
   if (panel.hidden) return;

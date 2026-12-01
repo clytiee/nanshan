@@ -467,8 +467,8 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 /* 有注音的字：左侧一道 2px 朱红短竖（用背景画，不占布局宽度，长度只到字高的七成） */
 .tone {
   background-image: linear-gradient(var(--accent, #8c2b22), var(--accent, #8c2b22));
-  background-size: 2px 0.72em;
-  background-position: 0 50%;
+  background-size: 2px 0.8em;
+  background-position: 0 65%;
   background-repeat: no-repeat;
 }
 /* 正文上的自定义毛笔光标：笔尖（16,30）就是热点，加载不了就退回文本光标 */
@@ -518,8 +518,9 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
   15% { opacity: .95; transform: scale(1.15) translateY(-6px); }
   100% { opacity: 0; transform: scale(3) translateY(-26px); }
 }
-/* 没有条目时整块收起（::before 不算 :empty，故方块不会孤零零留着） */
-.gloss:empty {
+/* 没有条目时整块收起（::before 不算 :empty，故方块不会孤零零留着）。
+   .gloss-out 是回收动画进行中的临时状态，这时它已经空了但还要撑住尺寸 */
+.gloss:empty:not(.gloss-out) {
   display: none;
 }
 /* 字与反切之间只留一线，不要整格空开；字头用朱红，与开头的方块呼应 */
@@ -530,6 +531,15 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
   margin-inline-start: 0.35em;
   letter-spacing: 0.15em;
 }
+/* 借异体字头取反切时，小字标出那个字头（如 辉 借 暉） */
+.gloss-via {
+  margin-inline-start: 0.3em;
+  font-size: 0.92em;
+  color: var(--ink-faint);
+  letter-spacing: 0;
+}
+.gloss-via::before { content: "「"; }
+.gloss-via::after { content: "」"; }
 /* 注音开头一个朱红色小方块（印章意味），横排在本行行首、竖排在该列顶端 */
 .gloss::before {
   content: "";
@@ -544,15 +554,44 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 /* 竖排：注音自成相邻一列，跟着正文竖排，虚线落在该列的右侧 */
 .card[data-orient="v"] .gloss {
   flex: 0 0 auto;
+  /* 交叉轴（纵向）对齐跟随诗词区：默认靠上，vAlign=center 时随整块居中。
+     render.js 的 fitGlossHeight 按正文最长列高设显式 height（封顶纸面内高），
+     所以这里不再用 stretch——否则会覆盖 paper 的 align-items:center，把注音钉在顶部。
+     vertical-rl 下 extra 内容换成下一列（横向），不会把正文顶上去 */
+  align-self: flex-start;
   writing-mode: vertical-rl;
   text-orientation: upright;
+  /* 竖排里 text-align 走 inline 轴（纵向）。居中会让新增条目把整列顶上移下，
+     一列快满时叠加换列就是上下抖动；改为从列顶起排，追加末尾条目不动前面 */
+  text-align: start;
+  position: relative;
   margin: 0 0 0 16px;
+  /* 印章回到流内，占第一列列首的 inline 空间；新列由 JS 插同尺寸透明 .gloss-gap，
+     各列字首因此对齐。竖排下 padding-top 走 inline 轴，这里不再需要额外留白 */
   padding: 0 12px 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 2.15;
   letter-spacing: 0.04em;
   max-height: 100%;
   overflow: hidden;
+}
+/* 诗词区垂直居中时注音也居中：paper 的 align-items:center 作用于所有直接子项，
+   但 .gloss 上的 align-self 会覆盖它，故在此显式对齐 */
+body[data-v-align="center"] .card[data-orient="v"] .gloss {
+  align-self: center;
+}
+/* 竖排印章回到流内：第一列的 ::before 照常占位、顶低本列字首。
+   新列用 .gloss-gap 做同尺寸的透明占位（见 render.js 的 syncGlossGaps），
+   于是每列字首都从同一高度起排，印章也跟着第一列走、不会脱节 */
+.card[data-orient="v"] .gloss .gloss-gap {
+  content: "";
+  display: inline-block;
+  width: 0.52em;
+  height: 0.52em;
+  margin-inline-start: 0.35em;
+  margin-inline-end: 0.35em;
+  vertical-align: 0.05em;
+  background: transparent;
 }
 
 /* 竖排一列放不下时：标题/正文各自保持自然宽度，横向溢出交给纸面滚动，
