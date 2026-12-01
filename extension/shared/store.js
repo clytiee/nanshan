@@ -81,7 +81,7 @@ import {
 
 const KEYS = { settings: 'settings', history: 'history', favorites: 'favorites' };
 
-export { pullIds, fillMissing, consumeIds, isSyncAvailable, clearSyncIds, isSyncKeyChange, packIds, unpackIds, mergeByIds, flushSync } from './sync-store.js';
+export { pullIds, fillMissing, consumeIds, isSyncAvailable, clearSyncIds, isSyncKeyChange, packIds, unpackIds, mergeByIds, flushSync, seedOutbox } from './sync-store.js';
 
 export async function getSettings() {
   const data = await readSettingsBoth();

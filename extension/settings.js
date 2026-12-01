@@ -1,4 +1,4 @@
-import { getSettings, saveSettings, getHistory, clearHistory, HISTORY_LIMIT } from './shared/store.js';
+import { getSettings, saveSettings, getHistory, clearHistory, seedOutbox, isSyncAvailable } from './shared/store.js';
 import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
 import { applyBodySettings } from './shared/render.js';
 import { listCustomPools, scanAuthor, saveCustomPool, deleteCustomPool } from './shared/custom-pools.js';
@@ -466,7 +466,7 @@ async function boot() {
   paint();
 
   const hist = await getHistory();
-  $('history-count').textContent = `已记录 ${hist.length} / ${HISTORY_LIMIT} 首`;
+  $('history-count').textContent = `已记录 ${hist.length} 首`;
 
   $('pool-list').addEventListener('change', e => {
     // 「池卡片」与「诗集/词集书目」任一开着都算有诗库可选
@@ -644,10 +644,22 @@ async function boot() {
   });
   $('clear-history').addEventListener('click', async () => {
     await clearHistory();
-    $('history-count').textContent = `已记录 0 / ${HISTORY_LIMIT} 首`;
+    $('history-count').textContent = '已记录 0 首';
     toast('历史已清空');
   });
   $('open-history').addEventListener('click', () => chrome.tabs.create({ url: chrome.runtime.getURL('history.html') }));
+  $('seed-history').addEventListener('click', async () => {
+    if (!isSyncAvailable()) {
+      toast('浏览器云同步未开启，无法推送');
+      return;
+    }
+    const list = await getHistory();
+    if (!list.length) { toast('本机历史为空'); return; }
+    const r = await seedOutbox('history', list);
+    toast(r.enabled
+      ? `已推送 ${r.count} 首（${r.chunks} 块），另一台设备打开插件即可拉取`
+      : `推送失败：${r.error || '云同步不可用'}`);
+  });
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (settings.darkMode === 'auto') applyBodySettings(settings);

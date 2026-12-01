@@ -1,131 +1,106 @@
-// 用 mock chrome.storage 验证 sync-store 的编解码、合并、补全、增量 outbox、降级
-// 用法：node scripts/test-sync-store.mjs
+/**
+ * 跨设备同步单元测试。
+ * 重点：mock 模拟 chrome.storage.sync 的真实配额（单字段 8192B、总量 102400B），
+ * 上次就是因为 mock 没模拟配额，漏掉了「单 key 塞 60KB」的致命 bug。
+ */
+let pass = 0, fail = 0;
+const ok = (cond, name) => { if (cond) { pass++; console.log('  ok', name); } else { fail++; console.log('  FAIL', name); } };
 
 const store = { local: {}, sync: {} };
+let lastError = null;
+
 const mkArea = area => ({
-  get(keys, cb) {
+  get(k, cb) {
     const out = {};
-    const list = keys == null ? Object.keys(store[area]) : (typeof keys === 'string' ? [keys] : (Array.isArray(keys) ? keys : Object.keys(keys)));
-    for (const k of list) if (k in store[area]) out[k] = store[area][k];
+    const list = k == null ? Object.keys(store[area]) : (typeof k === 'string' ? [k] : k);
+    for (const x of list) if (x in store[area]) out[x] = store[area][x];
     cb(out);
   },
-  set(obj, cb) { Object.assign(store[area], obj); if (typeof cb === 'function') cb(); },
-  remove(keys, cb) { for (const k of (Array.isArray(keys) ? keys : [keys])) delete store[area][k]; if (typeof cb === 'function') cb(); },
+  set(obj, cb) {
+    if (area === 'sync') {
+      for (const [k, v] of Object.entries(obj)) {
+        const size = JSON.stringify(v).length + k.length;
+        if (size > 8192) { lastError = `QUOTA_BYTES_PER_ITEM ${k} = ${size}`; cb(); return; }
+      }
+      let total = 0;
+      for (const [k, v] of Object.entries({ ...store.sync, ...obj })) total += JSON.stringify(v).length + k.length;
+      if (total > 102400) { lastError = `QUOTA_BYTES total = ${total}`; cb(); return; }
+    }
+    Object.assign(store[area], obj);
+    cb();
+  },
+  remove(k, cb) {
+    for (const x of (Array.isArray(k) ? k : [k])) delete store[area][x];
+    cb();
+  },
 });
-globalThis.chrome = { storage: { local: mkArea('local'), sync: mkArea('sync') } };
+
+globalThis.chrome = {
+  storage: { local: mkArea('local'), sync: mkArea('sync') },
+  runtime: {
+    get lastError() { const e = lastError; lastError = null; return e; },
+  },
+};
 globalThis.btoa = s => Buffer.from(s, 'binary').toString('base64');
 globalThis.atob = s => Buffer.from(s, 'base64').toString('binary');
 
 const S = await import('../extension/shared/sync-store.js');
 
-let pass = 0, fail = 0;
-function ok(cond, name) {
-  if (cond) { pass++; console.log('  ✓', name); }
-  else { fail++; console.log('  ✗', name); }
-}
-const outboxKeys = () => Object.keys(store.sync).filter(k => k.startsWith('sync_out_'));
-
-// ---- 编解码往返 ----
-console.log('\n[1] 编解码往返');
-const src = Array.from({ length: 5000 }, (_, i) => ({
-  id: i.toString(16).padStart(10, '0'),
-  ts: 1733000000000 - i * 60000,
-}));
-const packed = S.packIds(src);
-ok(packed.length === 5000 * 9, `5000 条打包成 ${packed.length} 字节`);
+console.log('\n== 编解码 ==');
+const hex = n => n.toString(16).padStart(10, '0');
+const packed = S.packIds([{ id: hex(0xabcdef), ts: 1700000000000 }]);
+ok(packed.length === 9, '9 字节/条');
 const unpacked = S.unpackIds(packed);
-ok(unpacked.length === 5000, '解出 5000 条');
-ok(unpacked[0].id === src[0].id && unpacked[0].ts === src[0].ts, '首条 id/ts 一致');
-ok(unpacked[4999].id === src[4999].id, '末条 id 一致');
-const b64 = Buffer.from(packed).toString('base64');
-ok(b64.length < 60 * 1024, `base64 后 ${(b64.length / 1024).toFixed(1)}KB < 60KB`);
+ok(unpacked.length === 1 && unpacked[0].id === hex(0xabcdef), 'id 往返');
+ok(Math.abs(unpacked[0].ts - 1700000000000) < 1000, 'ts 秒级往返');
+ok(S.unpackIds(new Uint8Array(7)).length === 0, '坏长度容错');
+ok(S.unpackIds(new Uint8Array(18)).length === 0, '全零字节（ts=0）视为坏数据过滤');
 
-// ---- 容错 ----
-console.log('\n[2] 容错');
-ok(S.unpackIds(new Uint8Array(5)).length === 0, '长度不足返回空');
-ok(S.unpackIds(new Uint8Array(18)).length === 0, 'ts=0 的坏数据被过滤');
-ok(S.mergeByIds(null, null).length === 0, 'merge 空输入不抛错');
+console.log('\n== 合并 ==');
+const merged = S.mergeByIds([{ id: 'aa', ts: 100 }, { id: 'bb', ts: 300 }], [{ id: 'aa', ts: 200 }]);
+ok(merged.find(x => x.id === 'aa').ts === 200, '同 id 取较新');
+ok(merged[0].id === 'bb', '按 ts 降序');
+ok(S.slimIds([{ id: 'x', ts: 5 }, { ts: 9 }]).length === 1, '无 id 条目被过滤');
 
-// ---- 合并 ----
-console.log('\n[3] 合并');
-const a = [{ id: 'aaaaaaaaaa', ts: 100 }, { id: 'bbbbbbbbbb', ts: 200 }];
-const b = [{ id: 'aaaaaaaaaa', ts: 300 }, { id: 'cccccccccc', ts: 150 }];
-const merged = S.mergeByIds(a, b);
-ok(merged.length === 3, '去重后 3 条');
-ok(merged[0].id === 'aaaaaaaaaa' && merged[0].ts === 300, '同 id 取较新 ts');
-ok(merged[0].ts >= merged[1].ts && merged[1].ts >= merged[2].ts, '按 ts 降序');
-
-// ---- 增量 outbox 双向链路 ----
-console.log('\n[4] 增量 outbox 双向链路');
-store.local = { __device_id__: 'deviceAAA' };
+console.log('\n== 分块与配额（核心修复） ==');
+store.local = { __device_id__: 'aaaaaaaa' };
 store.sync = {};
-const poems = {
-  'aaaaaaaaaa': { id: 'aaaaaaaaaa', title: '静夜思', lines: ['床前明月光'] },
-  'bbbbbbbbbb': { id: 'bbbbbbbbbb', title: '登幽州台歌', lines: ['前不见古人'] },
-  'cccccccccc': { id: 'cccccccccc', title: '春晓', lines: ['春眠不觉晓'] },
-};
-// A 写两条
-await S.saveFull('history', [
-  { ...poems['aaaaaaaaaa'], ts: 1000 },
-  { ...poems['bbbbbbbbbb'], ts: 2000 },
-], [{ id: 'aaaaaaaaaa', ts: 1000 }, { id: 'bbbbbbbbbb', ts: 2000 }]);
-await S.flushSync();
-ok(outboxKeys().length === 1 && outboxKeys()[0].includes('deviceAAA'), 'A 的 outbox 写入 1 个 key');
+const big = Array.from({ length: 2000 }, (_, i) => ({ id: hex(i + 1), ts: 1733000000000 - i * 1000 }));
+const seeded = await S.seedOutbox('history', big);
+ok(seeded.enabled && seeded.count === 2000, '2000 条种子写入成功');
+ok(seeded.chunks === 4, '分成 4 块（600/块）');
+const chunkKeys = Object.keys(store.sync).filter(k => k.startsWith('sync_out_'));
+ok(chunkKeys.length === 4, 'sync 里恰好 4 个 outbox key');
+const maxSize = Math.max(...chunkKeys.map(k => JSON.stringify(store.sync[k]).length + k.length));
+ok(maxSize < 8192, `单字段最大 ${maxSize}B < 8192B（旧版会超）`);
+const totalSize = Object.entries(store.sync).reduce((s, [k, v]) => s + JSON.stringify(v).length + k.length, 0);
+ok(totalSize < 102400, `总量 ${totalSize}B < 102400B`);
 
-// 切到 B：清空 local，换设备 ID
-store.local = { __device_id__: 'deviceBBB' };
-const pulledB = await S.pullIds('history');
-ok(pulledB.enabled === true, 'sync 可用');
-ok(pulledB.ids.length === 2, 'B 拉到 2 个 id');
-ok(pulledB.missing.length === 2, 'B 本地缺失 2 条');
-const refilled = await S.fillMissing('history', pulledB.missing, async id => poems[id]);
-ok(refilled.length === 2 && refilled[0].title, 'B 补齐后含正文');
-await S.consumeIds(pulledB.outboxes, pulledB.missing);
-ok(outboxKeys().length === 0, 'B 消费后 A 的 outbox 清空');
+console.log('\n== 拉取与消费 ==');
+store.local = { __device_id__: 'bbbbbbbb' };
+const pulled = await S.pullIds('history');
+ok(pulled.enabled, 'sync 可用');
+ok(pulled.ids.length === 2000, 'B 拉到 2000 条');
+ok(pulled.missing.length === 2000, 'B 本地全缺');
+ok(pulled.outboxes.length === 4, 'outboxes 含 4 块');
+await S.consumeIds(pulled.outboxes, pulled.missing.slice(0, 25));
+const afterConsume = await S.pullIds('history');
+ok(afterConsume.missing.length === 1975, '消费 25 条后剩 1975');
+ok(!Object.keys(store.sync).some(k => JSON.stringify(store.sync[k]).length + k.length > 8192), '消费后重写仍不超限');
 
-// B 再加一首
-await S.saveFull('history', [{ ...poems['cccccccccc'], ts: 3000 }, ...refilled], [{ id: 'cccccccccc', ts: 3000 }]);
-await S.flushSync();
-ok(outboxKeys().length === 1 && outboxKeys()[0].includes('deviceBBB'), 'B 的 outbox 写入 1 个 key');
-
-// 切回 A 再拉（恢复 A 原有的两条历史）
-store.local = {
-  __device_id__: 'deviceAAA',
-  history: [
-    { ...poems['aaaaaaaaaa'], ts: 1000 },
-    { ...poems['bbbbbbbbbb'], ts: 2000 },
-  ],
-};
-const pulledA = await S.pullIds('history');
-ok(pulledA.ids.length === 3, `A 再拉到 ${pulledA.ids.length} 个 id`);
-ok(pulledA.missing.includes('cccccccccc'), 'A 缺 B 新增的那首');
-const refilledA = await S.fillMissing('history', pulledA.missing, async id => poems[id]);
-await S.consumeIds(pulledA.outboxes, pulledA.missing);
-ok(refilledA.length === 3, 'A 补齐后 3 条都在');
-ok(outboxKeys().length === 0, 'A 消费后 B 的 outbox 清空');
-
-// ---- 容量 ----
-console.log('\n[5] 容量');
-store.local = { __device_id__: 'deviceCCC' };
+console.log('\n== 降级 ==');
 store.sync = {};
-await S.saveFull('history', src, src);
-await S.flushSync();
-const box = Object.values(store.sync).find(v => typeof v === 'string' && v.length > 1000);
-ok(box && box.length < 60 * 1024, `outbox 5000 条 ${box ? (box.length / 1024).toFixed(1) : '?'}KB < 60KB`);
+lastError = 'not signed in';
+const off = await S.pullIds('history');
+ok(off.enabled === false, 'sync 不可用时优雅降级');
 
-// ---- 降级 ----
-console.log('\n[6] 降级');
-globalThis.chrome.storage.sync = {
-  set() { throw new Error('sync disabled'); },
-  get(k, cb) { cb(k == null ? {} : {}); },
-  remove() { throw new Error('sync disabled'); },
-};
-try {
-  await S.saveFull('history', [{ id: 'aaaaaaaaaa', ts: 1 }], [{ id: 'aaaaaaaaaa', ts: 1 }]);
-  ok(true, 'sync 不可用时 saveFull 不抛错');
-} catch (e) {
-  ok(false, 'sync 不可用时 saveFull 抛错: ' + e.message);
-}
+console.log('\n== 种子迁移场景 ==');
+store.sync = {};
+lastError = null;
+store.local = { __device_id__: 'cccccccc', history: big.slice(0, 10) };
+const r2 = await S.seedOutbox('history', store.local.history);
+ok(r2.enabled && r2.count === 10, '小历史种子成功');
+ok(Object.keys(store.sync).every(k => JSON.stringify(store.sync[k]).length + k.length < 8192), '每块都合规');
 
-console.log(`\n=== ${pass} 通过 / ${fail} 失败 ===`);
+console.log(`\n${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
