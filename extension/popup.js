@@ -1,8 +1,9 @@
 import { getSettings, getHistory, pushHistory, isFavorite, toggleFavorite, recentIds } from './shared/store.js';
 import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
-import { applyBodySettings, renderPoem, plainText } from './shared/render.js';
-import { loadTunePatterns } from './shared/tune-lines.js';
+import { applyBodySettings, renderPoem, plainText, poemGroups } from './shared/render.js';
+import { loadTunePatterns, patternRowsFor } from './shared/tune-lines.js';
+import { splitOverflowColumns, textExtent } from './shared/cut.js';
 import { shootPaper } from './shared/shot.js';
 
 const card = document.getElementById('card');
@@ -27,6 +28,30 @@ function toast(text) {
   toast._t = setTimeout(() => { toastEl.hidden = true; }, 1500);
 }
 
+/** 竖排里一列的长度就是浮层的高度：某列字数太多会顶出纸面下沿，字被裁掉。
+ *  标题缩小字号；正文靠换列——切点按标点优先级挑，逻辑在 shared/cut.js */
+
+function fitPopupColumns() {
+  if (settings.orient !== 'v') return;
+  const paper = card.querySelector('.paper');
+  if (!paper) return;
+
+  const title = paper.querySelector('.title');
+  if (title) {
+    const cs = getComputedStyle(paper);
+    const inner = paper.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    // 标题框是被拉伸到纸面高度的，看 offsetHeight 永远等于高度；要量文字本身占了多少
+    let fs = parseFloat(getComputedStyle(title).fontSize) || 22;
+    for (let i = 0; i < 8 && textExtent(title) > inner; i++) {
+      fs = Math.max(13, fs - 1.5);
+      title.style.fontSize = `${fs}px`;
+    }
+  }
+
+  // 正文：顶出下沿的列，按标点优先级拆成多列；浮层里每列不超过 10 字
+  splitOverflowColumns(paper);
+}
+
 async function paintCurrent(item, { push }) {
   current = item;
   seen.add(item.id);
@@ -36,11 +61,49 @@ async function paintCurrent(item, { push }) {
   if (push) await pushHistory(item);
 
   card.querySelector('[data-act="fav"]').dataset.on = String(await isFavorite(item.id));
-  requestAnimationFrame(applyPopupWidth);
+  requestAnimationFrame(() => requestAnimationFrame(() => { fitPopupColumns(); applyPopupWidth(); }));
+}
+
+/** 浮层放不下长调：只收字数（去标点空白）不超过 POPUP_MAX_CHARS 的；
+ *  连续抽 MAX_TRIES 次都超长，就用最后那首，不至于空着 */
+const POPUP_MAX_CHARS = 80;
+/** 竖排里一句就是一行（一列），句子太长会顶出纸面下沿，超过这个字数（含标点）就不抽 */
+const POPUP_MAX_COL_CHARS = 10;
+const MAX_TRIES = 24;
+
+function bodyText(item) {
+  return Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.flat().join('')
+    : (item.lines || []).join('');
+}
+
+function bodyChars(item) {
+  return bodyText(item).replace(/\s/g, '').replace(/\p{P}/gu, '').length;
+}
+
+/** 最长的一列有多长：竖排里一行就是一列，但诗的「一行」常是两句拼成的联，
+ *  浮层里超过 10 字会按标点再拆列，所以这里也按标点拆开算（标点算字） */
+function maxColumnChars(item) {
+  const plan = patternRowsFor(item);
+  const groups = plan ? plan.lines.map(l => [l]) : poemGroups(item);
+  let max = 0;
+  for (const g of groups) {
+    for (const seg of g.join('').split(/(?<=[。！？；：，、])/u)) {
+      max = Math.max(max, seg.trim().length);
+    }
+  }
+  return max;
 }
 
 async function next() {
-  const poem = await pickPoem(index, settings, seen);
+  let poem = null;
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const p = await pickPoem(index, settings, seen);
+    if (!p) { poem = null; break; }
+    poem = p;
+    if (!p.lines) break;
+    if (bodyChars(p) <= POPUP_MAX_CHARS && maxColumnChars(p) <= POPUP_MAX_COL_CHARS) break;
+  }
   if (!poem) {
     card.querySelector('.paper').innerHTML = '<div class="empty">诗库为空，请到设置里启用至少一个池</div>';
     return;

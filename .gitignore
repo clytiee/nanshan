@@ -14,3 +14,4 @@ extension/data/search-index.offline.json
 # 离线库的抓取/解析脚本
 scripts/fetch-quansongshi.mjs
 scripts/parse-quansongshi.mjs
+/.probe

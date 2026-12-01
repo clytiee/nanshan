@@ -412,7 +412,7 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 }
 
 .card[data-orient="v"] .title {
-  font-size: var(--fs-title-user, 22px);
+  font-size: var(--fs-title-user, 20px);
   line-height: 1.5;
   margin: 0 0 0 8px;
   text-align: start;
@@ -428,7 +428,7 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
 
 .card[data-orient="v"] .body {
   margin: 0 0 0 22px;
-  font-size: var(--fs-body-user, 19px);
+  font-size: var(--fs-body-user, 18px);
   line-height: var(--lh-v, var(--lh-body-user, 2.15));
   text-align: start;
 }

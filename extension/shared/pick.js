@@ -57,7 +57,7 @@ async function loadShard(relPath) {
 }
 
 /** 精选集（core）的命中概率：其余概率才落到其他已启用池 */
-const CORE_PICK_PROB = 0.75;
+const CORE_PICK_PROB = 0.25;
 
 /**
  * 非精选池的随机权重：按篇数开平方，而不是线性篇数。
