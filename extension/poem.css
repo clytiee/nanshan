@@ -370,3 +370,12 @@ body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
   pointer-events: none;
 }
 .wordcount[hidden] { display: none; }
+
+/* 雪花画布：浮在纸张之上，但不接收任何鼠标事件 */
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+@media print { .snow { display: none; } }

@@ -50,6 +50,7 @@ export const DEFAULT_SETTINGS = {
   hideLong: true,       // 不随机超长诗文（正文过长时竖排会横跨很多列）
   align: 'right',      // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
+  snowEffect: false,    // 展开页：雪花飘落 + 堆积特效（默认关闭）
   vAlign: 'start',      // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中
   // 整页（展开模式）独立的版式：留空 = 跟随上面这组全局默认
   fullFontBody: '',

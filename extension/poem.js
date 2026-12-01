@@ -6,6 +6,7 @@ import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
+import { startSnow } from './shared/snow.js';
 
 const card = document.getElementById('card');
 const toastEl = document.getElementById('toast');
@@ -426,8 +427,19 @@ async function prev() {
   paint(history[idx], { push: false });
 }
 
+/** 雪花特效开关：设置里关掉就整体停掉，画布也不显示 */
+let stopSnow = null;
+function syncSnow(on) {
+  const cv = document.getElementById('snow');
+  if (!cv) return;
+  cv.hidden = !on;
+  if (on && !stopSnow) stopSnow = startSnow(cv);
+  else if (!on && stopSnow) { stopSnow(); stopSnow = null; }
+}
+
 async function boot() {
   settings = await getSettings();
+  syncSnow(settings.snowEffect === true);
   applyBodySettings(settings, 'full');
   syncWidth();
   index = await loadIndex();
@@ -583,6 +595,14 @@ card.addEventListener('click', async (e) => {
   } catch {
     toast('复制来源失败');
   }
+});
+
+// 设置页改雪花开关后立刻生效，不必刷新
+chrome.storage.onChanged.addListener((changes, area) => {
+  const next = area === 'local' && changes && changes.settings && changes.settings.newValue;
+  if (!next || !settings) return;
+  settings = { ...settings, ...next };
+  syncSnow(settings.snowEffect === true);
 });
 
 // 窗口变化时重新把赏析贴回按钮下方
