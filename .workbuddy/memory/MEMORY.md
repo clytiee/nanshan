@@ -31,6 +31,10 @@
 
 **顺序陷阱**：`build.mjs` 从 profiles.json 里 shiji/ciji 的 zdic 源整体重建，会冲掉这些集子。重跑 `build.mjs` 之后必须再跑一次 `build-gushiwen-ming.mjs`，最后 `build-search-index.mjs`。判词是「标题命中词牌 + 句长吻合体式」双条件，防《竹枝词》七绝误判。
 
+## README 写作口径（2026-12-02 用户明确）
+
+README 面向使用者，只写数据来源、口径、入库结果、局限与必要的构建入口。**抓取流程不写**——命令、翻页数、DOM 选择器、脚本链这些都进 `.workbuddy/memory/YYYY-MM-DD.md`，需要时再查日志。
+
 ## 分发方式（2026-12-02 定）
 
 不发 Chrome 商店（判断发也没人看），等版本稳定后直接发 GitHub Release。届时给 **zip 解压包**而不是 .crx（Chrome 稳定版会拦截非商店来源的 crx，用户只能开发者模式加载解压目录）。计划出一大一小两个包：默认启用池的精简版、含 tang/songci 的全量版；打包脚本 `scripts/pack.mjs` 待版本稳定后再写，现在不做。

@@ -76,72 +76,47 @@ extension/             插件本体（直接加载这个目录）
 
 作者池用 `profiles.json` 里的 `authors` 字段从全宋词过滤生成，与全宋词池共用同一批 id；23 位名家池是在已构建分片上抽取的（`scripts/build-author-pools.mjs`），同样与全唐诗/全宋词共用 id。所有作者池都剔除与精选集完全重复的篇目，保证同一首诗只在一个池里出现。
 
-《绝妙好词》没有独立源文件，其收录作品按「作者 + 首句」与全宋词比对后并入 core（collection 记为绝妙好词）：
-`node scripts/fetch-juemiao.mjs` 抓取并解析七卷 → `node scripts/match-juemiao.mjs` 对照全宋词 → `node scripts/add-juemiao.mjs` 并入精选集。
-目前 371 首解析条目中 314 首在全宋词里对上，去重后并入 278 首（其余与精选集已有篇目重复或全宋词未收）。
+《绝妙好词》没有独立源文件：作品按「作者 + 首句」与全宋词比对后并入 core（collection 记为绝妙好词），371 条里对上 314 首，去重后并入 278 首。
 
-23 位名家原先作为「名家名篇」抽样混在 core 里（每人最多 60 首），现已全部拆成独立池、全量收录：
-18 位库内作者由 `scripts/build-author-pools.mjs` 从全唐诗/全宋词全量抽取；陶渊明、曹丕、曹植、谢道韫 用 `scripts/fetch-xgushici.mjs` 抓 xgushiciw.com 作者全集（过滤散文与超长文、繁转简）；曹操 26 首来自 chinese-poetry 曹操诗集。
+23 位名家每人一个独立池、全量收录：18 位从全唐诗/全宋词全量抽取，陶渊明、曹丕、曹植、谢道韫 取自 xgushiciw.com 的作者全集（已过滤散文与超长文、繁转简），曹操 26 首来自 chinese-poetry 的曹操诗集。
 
 繁体来源统一转简体，同池内按 id（由「标题+首句」决定）去重——同一首诗在不同卷重复收录、作者标注不同时（乐府古题的古辞与拟作、史书互见等），旧逻辑按「标题+作者+首句」会放行成重复 id，现改为按 id 保留最后出现的版本。超过 40 行的长诗不进池。构建时按 200 首一片切分，运行时只随机取一片，不加载全量。
 
 ### 《先秦汉魏晋南北朝诗》作者
 
-`shiji` 池中汉典 1218 号书《先秦汉魏晋南北朝诗》，作者由 `scripts/parse-zdic-shi.mjs` 从每首诗前的 `☆作者〈小传〉` 标记逐首解析（`☆` 之后、`〈`/`【`/句号之前即为作者，直到下一个 `☆` 或下一卷的体裁分类标题）。此前该书整本被误记为辑校者「逯钦立」，2026-12 已修正为逐首真实作者：786 位具名作者，另有 1614 首乐府民歌、先秦歌谣等无名氏。同时修正了目录页把奇数卷、偶数卷分成两组列出导致的作者跨页错乱（`fetch-zdic-shi.mjs` 现按页面编号升序还原阅读顺序）。
+`shiji` 池中汉典 1218 号书《先秦汉魏晋南北朝诗》，作者从每首诗前的 `☆作者〈小传〉` 标记逐首解析。此前整本书被误记为辑校者「逯钦立」，2026-12 已修正：786 位具名作者，另有 1614 首乐府民歌、先秦歌谣等无名氏。同时修正了目录页把奇偶卷分组列出导致的作者跨页错乱。
 
-为不使历史/收藏失效，构建时 id 仍以旧作者名参与哈希：`make-shi-ndjson.mjs` 的 1218 条目带 `idAuthor: '逯钦立'`，`build.mjs` 的 `makeItem` 用 `idAuthor`（缺省回退到 `author`）计算 id，因此分片重建前后 id 保持一致。
+为不使历史/收藏失效，构建时 id 仍以旧作者名「逯钦立」参与哈希，分片重建前后 id 保持一致。
 
 ### 《先秦汉魏晋南北朝诗》断代
 
-该书是通代总集，早期入库时整本 `dynasty` 一律记为「历代」。现由 `parse-zdic-shi.mjs` 的 `extractVolDynasty()` 从每卷页 `<h1>`（如「梁诗卷一」）提取朝代前缀，逐卷断代：先秦、汉、魏、晋、南朝宋、南朝齐、南朝梁、北魏、北齐、北周、南朝陈、隋，共 12 段。南朝宋齐梁陈加「南朝」前缀，是因为库内「宋」已被赵宋（6.7 万首）占用，不加会混淆。`dynasty` 不参与 id 哈希，故断代修正对历史/收藏无影响。
+该书是通代总集，早期入库时整本记「历代」。现按每卷页标题的朝代前缀逐卷断代：先秦、汉、魏、晋、南朝宋、南朝齐、南朝梁、北魏、北齐、北周、南朝陈、隋，共 12 段。南朝宋齐梁陈加「南朝」前缀，是因为库内「宋」已被赵宋（约 6.7 万首）占用，不加会混淆。断代不参与 id 哈希，对历史/收藏无影响。
 
 随机策略（`shared/pick.js`）：精选集 core 固定占 75%，剩余 25% 在其它启用池间按篇数开平方（`sqrt(count)`）加权——避免全宋诗这类超大池线性加权时独占（占比约 16% → 7.6%），大池仍更常出现、小池也有机会。
 
 ### 古文岛（先秦）
 
-来源：[古文岛（原古诗文网）先秦分类](https://www.gushiwen.cn/shiwens/default.aspx?cstr=%E5%85%88%E7%A7%A6)，共 30 页 300 篇。列表页已含全文，不必逐篇请求详情页：
+来源：[古文岛（原古诗文网）先秦分类](https://www.gushiwen.cn/shiwens/default.aspx?cstr=%E5%85%88%E7%A7%A6)。列表页已含全文，实际入库 250 首：诗 159、楚辞 23、古文散文 68。切句后超过 80 行的长文不进池，《离骚》《劝学》《韩非子·五蠹》等 50 篇因此剔除。
 
-```bash
-node scripts/fetch-guwendao.mjs      # 抓 30 页原始 HTML → sources/guwendao-xianqin/raw/
-node scripts/parse-guwendao.mjs      # 解析 → sources/guwendao-xianqin/poems.ndjson
-node scripts/build.mjs --pool=guwendao
-node scripts/build-search-index.mjs
-```
-
-`sources/` 被 `.gitignore` 忽略，换机器按上面顺序重跑即可。构建沿用通用规则（切句后超过 80 行的长文不进池），《离骚》《劝学》《韩非子·五蠹》等 50 篇被剔除，实际入库 250 首：诗 159、楚辞 23、古文散文 68。古文散文按原文段落保留（`noSplit`），不按标点切句，避免展开页逐句换行；竖排分列时这类整段文字按字数硬切，不在标点处另起一列（诗词仍按句/标点分列）；超长文仍按潜在句数过滤，`id` 也仍取首句，重建不会让历史/收藏失效。只想要诗词的话，在 `profiles.json` 的 `guwendao` 池里加 `"genres": ["诗", "楚辞"]` 再重建即可。
+古文散文按原文段落保留（`noSplit`），不按标点切句，避免展开页逐句换行；竖排分列时这类整段文字按字数硬切（诗词仍按标点分列）。`id` 取首句，重建不会让历史/收藏失效。只想要诗词的话，在 `profiles.json` 的 `guwendao` 池里加 `"genres": ["诗", "楚辞"]` 再重建。
 
 ### 元曲三百首
 
-来源：[古文岛「元曲三百首」分类](https://www.gushiwen.cn/shiwens/default.aspx?tstr=%E5%85%83%E6%9B%B2%E4%B8%89%E7%99%BE%E9%A6%96)，实测 28 页 274 篇（未触及站点 30 页上限，可抓全）。列表页已含全文：
-
-```bash
-node scripts/fetch-yuanqu300.mjs      # 抓 28 页 → sources/yuanqu300/raw/
-node scripts/parse-yuanqu300.mjs      # 解析 → sources/yuanqu300/poems.ndjson
-node scripts/build.mjs --pool=yuanqu300
-node scripts/build-search-index.mjs
-```
-
-曲牌保留在标题里（如「天净沙·秋思」），正文按原分段保留（`noSplit`，不逐句切）。选本含元好问（金）、王磐（明）各 2 首，按站方标注保留原朝代。
+来源：[古文岛「元曲三百首」分类](https://www.gushiwen.cn/shiwens/default.aspx?tstr=%E5%85%83%E6%9B%B2%E4%B8%89%E7%99%BE%E9%A6%96)，实测 28 页 274 篇，可抓全。曲牌保留在标题里（如「天净沙·秋思」），正文按原分段保留（`noSplit`，不逐句切）。选本含元好问（金）、王磐（明）各 2 首，按站方标注保留原朝代。
 
 ### 明中后期十五家（古诗文网）
 
-来源：[古诗文网](https://www.gushiwen.cn) 的作者作品页。列表页翻页收 id 和标题，详情页只取 `div.contson` 正文（不取赏析、注释）：
-
-```bash
-node scripts/fetch-gushiwen-author.mjs 李东阳 李梦阳 何景明 徐渭 王世贞 李攀龙 谢榛 袁宏道 袁宗道 袁中道 钟惺 谭元春 唐寅 陈子龙 夏完淳
-node scripts/build-gushiwen-ming.mjs      # 并入 shiji / ciji
-node scripts/build-search-index.mjs
-```
+来源：[古诗文网](https://www.gushiwen.cn) 的作者作品页，收入 shiji / ciji 两个池，只取正文（不取赏析、注释）。
 
 口径：
 
 - 朝代固定「明」，集子按体裁分 `<作者>诗集` / `<作者>词集`。
 - 判词要两个条件同时满足：标题（去掉「·」后半）命中词牌表，**且**句长序列吻合该词牌的某一体式。只看标题会把《竹枝词》这类七绝误判成词。
 - 一首按自然段分片；去重键「集子 + 标题 + 首句」，重跑幂等（同集子的旧版先剔除再写）。
-- 详情页无正文的篇目跳过并记在 `.cache/fetch-ming.log`，目前 5 首：钟惺「前懊曲」、谭元春「刘季龙简讨庭上看舞刀歌」「谭叟诗引」、陈子龙「秋日杂感十首」、夏完淳「军宴二首·其一」。
-- **构建顺序不能反**：`build.mjs` 按 `profiles.json` 里的 zdic 源整体重建 shiji / ciji，会把十五家冲掉；重跑 `build.mjs` 之后必须再跑一次 `build-gushiwen-ming.mjs`。`sources/gushiwen/` 在忽略目录下，换机器只能重抓。
+- 原站无正文的篇目跳过，目前 5 首：钟惺「前懊曲」、谭元春「刘季龙简讨庭上看舞刀歌」「谭叟诗引」、陈子龙「秋日杂感十首」、夏完淳「军宴二首·其一」。
+- **构建顺序不能反**：`build.mjs` 按 `profiles.json` 里的 zdic 源整体重建 shiji / ciji，会把十五家冲掉；重跑 `build.mjs` 之后必须再跑一次 `build-gushiwen-ming.mjs`。
 
-现有 2522 首诗、43 首词：shiji 58279 → 60801，ciji 19587 → 19630。
+现有 2522 首诗、43 首词。
 
 ### 离线库（全宋诗）
 
@@ -157,20 +132,8 @@ node scripts/build-search-index.mjs
 | `extension/data/index.offline.json` | 离线池索引（分片路径指向 `offline/<池名>/`） |
 | `extension/data/search-index.offline.json` | 离线搜索索引 |
 | `extension/data/offline/<池名>/` | 离线池分片 |
-| `scripts/fetch-quansongshi.mjs`、`scripts/parse-quansongshi.mjs` | 全宋诗抓取/解析脚本 |
 
-构建脚本读两份 profiles、分别写两份索引；`pick.js` 与 `search.js` 加载时把两份索引合并，离线那份不存在就跳过。以后新增超大池，只需在 `profiles.offline.json` 里加池定义，分片和索引会自动落到离线目录。
-
-全宋诗重建命令：
-
-```bash
-node scripts/fetch-quansongshi.mjs   # 并发下载 255 个 JSON → sources/quansongshi/raw/
-node scripts/parse-quansongshi.mjs   # 合并 → sources/quansongshi/poems.ndjson
-node scripts/build.mjs --pool=quansongshi
-node scripts/build-search-index.mjs
-```
-
-源数据目录不在本机时，可用 `node scripts/migrate-pools.mjs` 直接从未剔除前的分片重组池子。
+构建脚本读两份 profiles、分别写两份索引；`pick.js` 与 `search.js` 加载时把两份索引合并，离线那份不存在就跳过。以后新增超大池，只需在 `profiles.offline.json` 里加池定义，分片和索引会自动落到离线目录。抓取与解析脚本同样只在本地，不进仓库。
 
 修改 `profiles.json` 里 `sources.chinesePoetry` 指向本地仓库根目录，然后：
 
@@ -209,6 +172,17 @@ npm run build:core     # 只重建精选集
 首次启用同步时，插件会自动把本机已有历史灌进 outbox（只跑一次）；也可以在设置页点「推送到其它设备」强制重推。另一台设备打开插件即自动拉取并补全。
 
 实现在 `shared/sync-store.js`，`scripts/test-sync-store.mjs` 有 26 项测试（mock 模拟了真实配额，防止再写出单字段超限的代码）。
+
+## 反切注音
+
+生僻字给的是《说文解字》大徐本反切，不是拼音——反切照录原书，不用替古人正音，也绕开了多音字的判断。
+
+- **数据**：`shuowen.json`，8551 个《说文》字头及其反切。来源 [shuowenjiezi/shuowen](https://github.com/shuowenjiezi/shuowen)（shuowen.org 的检索数据，Apache-2.0），由 `scripts/build-shuowen.mjs` 生成；顶层 `common` 是 GB2312 一级字表，前端据此区分常用字和生僻字。
+- **三级查找**（`shared/gloss.js` 的 `resolveGloss`）：本字 → 简转繁（`simp2trad.json`，OpenCC 简繁表反查 4022 条，《说文》只有繁体字头）→ 异体字兜底（`variants.json`，汉典「异体字」栏反向映射 3617 条，可连走一步，如 辉 → 輝 → 暉）。
+- **只给生僻字注音**：常用字即使有反切也不显示。字头是借来的，用小字加「」标出，显示成「辉「暉」許歸切」。
+- **交互**：注音独立成列排在正文右侧，首次出现从零宽展开、新条目逐条显出、多出一列时整块推开；列高跟随正文，不把诗推离纸面中心。点正文任意字可手动补一条；设置里能整体关掉，图标弹窗不带注音。
+
+局限：《说文》未收的后起字、俗字没有反切，三级都查不到就不显示，不会瞎猜。
 
 ## 已知限制
 
