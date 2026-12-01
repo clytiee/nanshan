@@ -10,6 +10,10 @@
 ### 收藏书签
 <img width="2698" height="1878" alt="image" src="https://github.com/user-attachments/assets/f2bb13d7-d8e0-4e95-ad36-051dd13de3f6" />
 
+### 反切注音
+生僻字自动注音，还可手动点选字注音。
+<img width="1920" height="878" alt="image" src="https://github.com/user-attachments/assets/449f1bf9-9964-4c94-ad96-3e798f517605" />
+
 ### 本地搜索
 <img width="2664" height="1878" alt="image" src="https://github.com/user-attachments/assets/c877df62-e1e1-4719-871f-9d1ccbff2fa3" />
 
