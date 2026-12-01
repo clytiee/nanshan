@@ -16,6 +16,7 @@
 
 const KEY_SETTINGS = 'settings';
 const KEY_DEVICE = '__device_id__';
+const KEY_SEED_FLAG = '__history_seeded__';
 const OUTBOX_PREFIX = 'sync_out_';
 const OUTBOX_LIMIT = 2000;
 const CHUNK_SIZE = 600;   // 600 × 9B = 5400B → base64 7200 字符 < 8192
@@ -326,6 +327,26 @@ export async function seedOutbox(kind, items) {
     return { enabled: true, count: ids.length, chunks: Math.ceil(ids.length / CHUNK_SIZE), device };
   } catch (e) {
     return { enabled: false, count: 0, error: String(e && e.message || e) };
+  }
+}
+
+/**
+ * 开机自动种子（只跑一次）：新同步机制上线前已攒了历史时，
+ * 首次打开插件就把本机历史推进 outbox，无需用户手动点按钮。
+ * 用 local 标记防重复——否则对方消费完 outbox 后本机每次打开都会重推。
+ */
+export async function seedHistoryOnce() {
+  try {
+    if (!(await probeSync())) return { skipped: true, reason: 'sync unavailable' };
+    const flag = await getLocal([KEY_SEED_FLAG]);
+    if (flag[KEY_SEED_FLAG]) return { skipped: true, reason: 'already seeded' };
+    const full = await readFull('history');
+    if (!full.length) return { skipped: true, reason: 'empty history' };
+    const r = await seedOutbox('history', full);
+    if (r.enabled) await setLocal({ [KEY_SEED_FLAG]: Date.now() });
+    return r;
+  } catch (e) {
+    return { skipped: true, reason: String(e && e.message || e) };
   }
 }
 

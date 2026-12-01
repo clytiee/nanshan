@@ -1,4 +1,4 @@
-import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync } from './shared/store.js';
+import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync, seedHistoryOnce } from './shared/store.js';
 import { loadIndex, pickPoem, findById, registerCustomPools } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
@@ -604,9 +604,13 @@ async function boot() {
   history.slice(0, 30).forEach(h => seen.add(h.id));
   await next();
 
-  // 跨设备同步：拉取 sync 上的 ID 列表，本地缺正文的条目后台补全。
-  // 不 await——首屏已经画出来了，补全慢慢跑，不挡读诗。
-  reconcileFromSync().catch(e => { /* 同步失败不影响使用 */ });
+  // 跨设备同步：先一次性把本机已有历史种子推进 outbox（仅首次），
+  // 再拉取对方 sync 上的 ID 列表，本地缺正文的条目后台补全。
+  // 不 await——首屏已经画出来了，同步慢慢跑，不挡读诗。
+  (async () => {
+    await seedHistoryOnce().catch(() => {});
+    await reconcileFromSync().catch(() => {});
+  })();
 }
 
 /** 从 sync 拉取精简 ID，用本地诗库反查补全缺失的历史/收藏。 */

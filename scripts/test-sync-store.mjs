@@ -102,5 +102,16 @@ const r2 = await S.seedOutbox('history', store.local.history);
 ok(r2.enabled && r2.count === 10, '小历史种子成功');
 ok(Object.keys(store.sync).every(k => JSON.stringify(store.sync[k]).length + k.length < 8192), '每块都合规');
 
+console.log('\n== 一次性自动种子 ==');
+store.sync = {};
+store.local = { history: big.slice(0, 5) };
+const auto1 = await S.seedHistoryOnce();
+ok(auto1.enabled && auto1.count === 5, '首次自动种子推送历史');
+ok(Object.keys(store.sync).some(k => k.startsWith('sync_out_')), 'outbox 已写入');
+store.sync = {};
+const auto2 = await S.seedHistoryOnce();
+ok(auto2.skipped === true, '第二次自动种子跳过（不会重推刷屏）');
+ok(Object.keys(store.sync).length === 0, '跳过后 sync 保持干净');
+
 console.log(`\n${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
