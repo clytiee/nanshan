@@ -2,10 +2,10 @@
 // 用法：node scripts/build-zhang-ke-jiu.mjs [--dry]
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import { readPool, applyPool, finalizeIndex } from './lib/shards.mjs';
 
 const DATA = 'extension/data';
 const KEY = 'zhang_ke_jiu';
-const SIZE = 200;
 const DRY = process.argv.includes('--dry');
 
 const raw = JSON.parse(fs.readFileSync('scripts/zhang-ke-jiu-raw.json', 'utf8'));
@@ -101,13 +101,7 @@ for (const r of raw) {
 }
 
 /* ---------- 与精选集去重 ---------- */
-const readPool = key => {
-  const dir = `${DATA}/${key}`;
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
-    .flatMap(f => fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n').filter(Boolean).map(JSON.parse));
-};
-const coreKeys = new Set(readPool('core').map(it => `${it.title}|${it.author || ''}|${(it.lines || [])[0] || ''}`));
+const coreKeys = new Set(readPool(DATA, 'core').map(it => `${it.title}|${it.author || ''}|${(it.lines || [])[0] || ''}`));
 const contentKey = it => `${it.title}|${it.author}|${it.lines[0]}`;
 const coreDup = items.filter(it => coreKeys.has(contentKey(it)));
 const kept = items.filter(it => !coreKeys.has(contentKey(it)));
@@ -121,32 +115,14 @@ if (DRY) {
   console.log(JSON.stringify(kept.slice(0, 4), null, 1));
   process.exit(0);
 }
-
-/* ---------- 写分片 ---------- */
-const dir = `${DATA}/${KEY}`;
-fs.rmSync(dir, { recursive: true, force: true });
-fs.mkdirSync(dir, { recursive: true });
-const shards = [];
-for (let i = 0; i < kept.length; i += SIZE) {
-  const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-  fs.writeFileSync(`${dir}/${name}`, kept.slice(i, i + SIZE).map(it => JSON.stringify(it)).join('\n') + '\n', 'utf8');
-  shards.push(`${KEY}/${name}`);
-}
-const collections = {};
-for (const it of kept) collections[it.collection] = (collections[it.collection] || 0) + 1;
-
-/* ---------- 更新 index.json ---------- */
-const indexPath = `${DATA}/index.json`;
+/* ---------- 写分片（规则见 scripts/lib/shards.mjs） ---------- */
+const indexPath = path.join(DATA, 'index.json');
 const index = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-const meta = { key: KEY, label: '张可久曲集', enabled: true, count: kept.length, shards, collections };
-const at = index.pools.findIndex(p => p.key === KEY);
-if (at >= 0) index.pools[at] = meta;
-else {
+if (!index.pools.some(p => p.key === KEY)) {
+  const meta = { key: KEY, label: '张可久曲集', enabled: true, count: 0, shards: [], collections: {} };
   const lastAuthor = index.pools.map(p => p.key).lastIndexOf('xie_dao_yun');
   index.pools.splice(lastAuthor >= 0 ? lastAuthor + 1 : index.pools.length, 0, meta);
 }
-index.total = index.pools.reduce((s, p) => s + p.count, 0);
-index.builtAt = new Date().toISOString();
-fs.writeFileSync(indexPath, JSON.stringify(index, null, 2), 'utf8');
-console.log(`写入 ${KEY}：${kept.length} 首 / ${shards.length} 片，index.total=${index.total}`);
-
+const shards = applyPool(index, DATA, KEY, kept).shards;
+console.log(`写入 ${KEY}：${kept.length} 首 / ${shards.length} 片`);
+console.log('index.total =', finalizeIndex(index, DATA));

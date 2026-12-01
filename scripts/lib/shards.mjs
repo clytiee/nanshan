@@ -1,0 +1,100 @@
+// 分片打包：按集子切片 + 余数汇总成尾片
+//
+// 为什么按集子切：分片是随机抽样的单位（pick.js 先随机片、再随机一首命中），
+// 所以片长必须接近一致，否则小集子会被放大。整池顺序每 200 首切一片虽然片长均匀，
+// 但只要插入一本新集子，插入点之后的每一片内容都会顺移，diff 变成 O(整个池)。
+// 按集子切：每本书自己切整片，各自的余数凑成尾片，改一本书只重写它自己和尾片。
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { COLLECTION_SLUGS } from './collection-slugs.mjs';
+
+export const SHARD_SIZE = 200;
+
+/** 集子名 → 文件名前缀；未登记的集子回退成 c+哈希 */
+export function collectionSlug(name) {
+  const key = String(name || '');
+  if (COLLECTION_SLUGS[key]) return COLLECTION_SLUGS[key];
+  return 'c' + crypto.createHash('sha1').update(key).digest('hex').slice(0, 6);
+}
+
+/**
+ * 切成 [{ name, items }]：
+ * - 每个集子按 size 切整片，命名 <slug>-001 <slug>-002 …
+ * - 各集子不足一片的余数汇总，按 size 填满，命名 _tail-01 _tail-02 …
+ */
+export function packPool(items, size = SHARD_SIZE) {
+  const byCollection = new Map();
+  for (const it of items) {
+    const key = it.collection || '未分类';
+    if (!byCollection.has(key)) byCollection.set(key, []);
+    byCollection.get(key).push(it);
+  }
+  const groups = [];
+  const tails = [];
+  for (const [collection, list] of byCollection) {
+    const slug = collectionSlug(collection);
+    let i = 0;
+    let n = 0;
+    for (; i + size <= list.length; i += size) {
+      groups.push({ name: `${slug}-${String(++n).padStart(3, '0')}`, items: list.slice(i, i + size) });
+    }
+    if (i < list.length) tails.push(...list.slice(i));
+  }
+  let buf = [];
+  let t = 0;
+  for (const it of tails) {
+    buf.push(it);
+    if (buf.length === size) {
+      groups.push({ name: `_tail-${String(++t).padStart(2, '0')}`, items: buf });
+      buf = [];
+    }
+  }
+  if (buf.length) groups.push({ name: `_tail-${String(++t).padStart(2, '0')}`, items: buf });
+  return groups;
+}
+
+/** 读回某个池的全部条目（按文件名排序，与写盘顺序一致） */
+export function readPool(dataDir, poolKey) {
+  const dir = path.join(dataDir, poolKey);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
+    .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(JSON.parse));
+}
+
+/** 重写某个池的全部分片，返回 shards 列表（相对 dataDir 的路径） */
+export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
+  const dir = path.join(dataDir, poolKey);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
+  const groups = packPool(items, size);
+  for (const g of groups) {
+    fs.writeFileSync(
+      path.join(dir, g.name + '.ndjson'),
+      g.items.map(x => JSON.stringify(x)).join('\n') + '\n',
+      'utf8',
+    );
+  }
+  return groups.map(g => `${poolKey}/${g.name}.ndjson`);
+}
+
+/** 写盘 + 同步 index.json 里该池的 count / shards / collections */
+export function applyPool(index, dataDir, poolKey, items, options) {
+  const meta = index.pools.find(p => p.key === poolKey);
+  if (!meta) throw new Error('index.json 里没有池 ' + poolKey);
+  const shards = writePool(dataDir, poolKey, items, options);
+  const collections = {};
+  for (const it of items) if (it.collection) collections[it.collection] = (collections[it.collection] || 0) + 1;
+  meta.count = items.length;
+  meta.shards = shards;
+  meta.collections = collections;
+  return { count: items.length, shards, collections };
+}
+
+/** 重算 total 并写回 index.json */
+export function finalizeIndex(index, dataDir) {
+  index.total = index.pools.reduce((s, p) => s + (p.count || 0), 0);
+  index.builtAt = new Date().toISOString();
+  fs.writeFileSync(path.join(dataDir, 'index.json'), JSON.stringify(index, null, 2), 'utf8');
+  return index.total;
+}

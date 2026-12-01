@@ -4,9 +4,10 @@
 // 用法：node scripts/build-author-pools.mjs
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import * as shardLib from './lib/shards.mjs';
+import { applyPool, finalizeIndex } from './lib/shards.mjs';
 
 const DATA = 'extension/data';
-const SIZE = 200;
 
 const AUTHORS = [
   { key: 'li_qing_zhao', name: '李清照', kind: 'ci', dynasty: '宋' },
@@ -35,23 +36,10 @@ const AUTHORS = [
 ];
 const labelOf = a => `${a.name}${a.kind === 'ci' ? '词集' : '诗集'}`;
 
-const readPool = key => {
-  const dir = `${DATA}/${key}`;
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
-    .flatMap(f => fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n').filter(Boolean).map(JSON.parse));
-};
+const readPool = key => shardLib.readPool(DATA, key);
 
 const writePool = (key, items) => {
-  const dir = `${DATA}/${key}`;
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  const shards = [];
-  for (let i = 0; i < items.length; i += SIZE) {
-    const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-    fs.writeFileSync(`${dir}/${name}`, items.slice(i, i + SIZE).map(x => JSON.stringify(x)).join('\n') + '\n', 'utf8');
-    shards.push(`${key}/${name}`);
-  }
+  const shards = shardLib.writePool(DATA, key, items);
   const collections = {};
   for (const it of items) collections[it.collection] = (collections[it.collection] || 0) + 1;
   return { key, count: items.length, shards, collections };

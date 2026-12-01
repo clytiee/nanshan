@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { applyPool, finalizeIndex } from './lib/shards.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/ciji-add';
-const SIZE = 200;
 const DRY = process.argv.includes('--dry');
 const KEY = 'ciji';
 
@@ -262,25 +262,8 @@ if (DRY) {
   process.exit(0);
 }
 
-const dir = path.join(DATA, KEY);
-for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
-const shards = [];
-for (let i = 0; i < dedup.length; i += SIZE) {
-  const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-  fs.writeFileSync(path.join(dir, name), dedup.slice(i, i + SIZE).map(x => JSON.stringify(x)).join('\n') + '\n', 'utf8');
-  shards.push(`${KEY}/${name}`);
-}
-const collections = {};
-for (const it of dedup) collections[it.collection] = (collections[it.collection] || 0) + 1;
-
-const indexPath = path.join(DATA, 'index.json');
-const index = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-const meta = index.pools.find(p => p.key === KEY);
-meta.count = dedup.length;
-meta.shards = shards;
-meta.collections = collections;
-index.total = index.pools.reduce((s, p) => s + p.count, 0);
-index.builtAt = new Date().toISOString();
-fs.writeFileSync(indexPath, JSON.stringify(index, null, 2), 'utf8');
-console.log(`写入词集池 ${dedup.length} 首 / ${shards.length} 片，index.total=${index.total}`);
-
+/* ---------- 并入池（按集子切分片，规则见 scripts/lib/shards.mjs） ---------- */
+const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'));
+const shards = applyPool(index, DATA, KEY, dedup).shards;
+console.log(`写入 ${shards.length} 片、${dedup.length} 首`);
+console.log('index.total =', finalizeIndex(index, DATA));

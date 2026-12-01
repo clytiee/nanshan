@@ -3,9 +3,10 @@
 // 用法：node scripts/add-authors.mjs
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import * as shardLib from './lib/shards.mjs';
+import { applyPool, finalizeIndex } from './lib/shards.mjs';
 
 const DATA = 'extension/data';
-const SIZE = 200;
 const PER_AUTHOR = 60;
 
 const AUTHORS = [
@@ -61,26 +62,9 @@ for (const author of AUTHORS) {
 console.log(report.join('\n'));
 console.log(`\n合计并入 ${added} 首，与精选已有重复 ${dup} 首`);
 
-const dir = `${DATA}/core`;
-fs.rmSync(dir, { recursive: true, force: true });
-fs.mkdirSync(dir, { recursive: true });
-const shards = [];
-for (let i = 0; i < core.length; i += SIZE) {
-  const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-  fs.writeFileSync(`${dir}/${name}`, core.slice(i, i + SIZE).map(it => JSON.stringify(it)).join('\n') + '\n', 'utf8');
-  shards.push(`core/${name}`);
-}
-const collections = {};
-for (const it of core) collections[it.collection] = (collections[it.collection] || 0) + 1;
-
-const indexPath = `${DATA}/index.json`;
-const index = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
-const coreMeta = index.pools.find(p => p.key === 'core');
-coreMeta.count = core.length;
-coreMeta.shards = shards;
-coreMeta.collections = collections;
-index.builtAt = new Date().toISOString();
-index.total = index.pools.reduce((s, p) => s + p.count, 0);
-fs.writeFileSync(indexPath, JSON.stringify(index, null, 2), 'utf8');
+/* ---------- 并入精选集（按集子切分片，规则见 scripts/lib/shards.mjs） ---------- */
+const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'));
+const shards = applyPool(index, DATA, 'core', core).shards;
 console.log(`精选集合计 ${core.length} 首 / ${shards.length} 片`);
-console.log(JSON.stringify(collections, null, 0));
+console.log(JSON.stringify(index.pools.find(p => p.key === 'core').collections));
+console.log('index.total =', finalizeIndex(index, DATA));

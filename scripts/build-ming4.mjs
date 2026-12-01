@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { readPool, applyPool, finalizeIndex } from './lib/shards.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/ziyexing';
-const SIZE = 200;
 const DRY = process.argv.includes('--dry');
 
 const BOOKS = [
@@ -242,19 +242,12 @@ if (DRY) {
 }
 
 /* ---------- 并入池 ---------- */
-const readPool = key => {
-  const dir = path.join(DATA, key);
-  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
-    .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(JSON.parse));
-};
-
 const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'));
 
 for (const poolKey of ['shiji', 'ciji']) {
   const mine = items.filter(it => it.pool === poolKey);
   if (!mine.length) continue;
-  const dir = path.join(DATA, poolKey);
-  const existing = readPool(poolKey);
+  const existing = readPool(DATA, poolKey);
   const books = new Set(mine.map(it => it.collection));
   const kept = existing.filter(it => !books.has(it.collection));
   const seen = new Set();
@@ -265,22 +258,7 @@ for (const poolKey of ['shiji', 'ciji']) {
     if (seen.has(k)) continue;
     seen.add(k); merged.push(data);
   }
-  for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
-  const shards = [];
-  for (let i = 0; i < merged.length; i += SIZE) {
-    const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-    fs.writeFileSync(path.join(dir, name), merged.slice(i, i + SIZE).map(x => JSON.stringify(x)).join('\n') + '\n', 'utf8');
-    shards.push(`${poolKey}/${name}`);
-  }
-  const collections = {};
-  for (const it of merged) collections[it.collection] = (collections[it.collection] || 0) + 1;
-  const meta = index.pools.find(p => p.key === poolKey);
-  meta.count = merged.length;
-  meta.shards = shards;
-  meta.collections = collections;
+  const { shards } = applyPool(index, DATA, poolKey, merged);
   console.log(`${poolKey}：${existing.length} → ${merged.length} 首 / ${shards.length} 片`);
 }
-index.total = index.pools.reduce((s, p) => s + p.count, 0);
-index.builtAt = new Date().toISOString();
-fs.writeFileSync(path.join(DATA, 'index.json'), JSON.stringify(index, null, 2), 'utf8');
-console.log('index.total =', index.total);
+console.log('index.total =', finalizeIndex(index, DATA));

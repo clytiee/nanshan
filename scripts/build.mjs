@@ -6,6 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { packPool, SHARD_SIZE } from './lib/shards.mjs';
 
 const require = createRequire(import.meta.url);
 const OpenCC = require('opencc-js');
@@ -332,13 +333,12 @@ function writePool(pool, items) {
   const dir = path.join(OUT_ROOT, relDir);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const size = CONFIG.shardSize || 200;
+  const groups = packPool(items, CONFIG.shardSize || SHARD_SIZE);
   const shards = [];
-  for (let i = 0; i < items.length; i += size) {
-    const name = `shard-${String(Math.floor(i / size)).padStart(3, '0')}.ndjson`;
-    const body = items.slice(i, i + size).map(it => JSON.stringify(it)).join('\n');
-    fs.writeFileSync(path.join(dir, name), body + '\n', 'utf8');
-    shards.push(`${relDir.replace(/\\/g, '/')}/${name}`);
+  for (const g of groups) {
+    const body = g.items.map(it => JSON.stringify(it)).join('\n');
+    fs.writeFileSync(path.join(dir, g.name + '.ndjson'), body + '\n', 'utf8');
+    shards.push(`${relDir.replace(/\\/g, '/')}/${g.name}.ndjson`);
   }
   const byCollection = {};
   const bookAuthors = {};

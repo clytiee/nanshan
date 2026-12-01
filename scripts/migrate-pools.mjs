@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packPool } from './lib/shards.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, 'profiles.json'), 'utf8'));
@@ -29,11 +30,10 @@ function writePool(pool, items) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const shards = [];
-  for (let i = 0; i < items.length; i += SIZE) {
-    const name = `shard-${String(Math.floor(i / SIZE)).padStart(3, '0')}.ndjson`;
-    const body = items.slice(i, i + SIZE).map(it => JSON.stringify(it)).join('\n');
-    fs.writeFileSync(path.join(dir, name), body + '\n', 'utf8');
-    shards.push(`${pool.key}/${name}`);
+  for (const g of packPool(items, SIZE)) {
+    const body = g.items.map(it => JSON.stringify(it)).join('\n');
+    fs.writeFileSync(path.join(dir, g.name + '.ndjson'), body + '\n', 'utf8');
+    shards.push(`${pool.key}/${g.name}.ndjson`);
   }
   const collections = {};
   for (const it of items) collections[it.collection] = (collections[it.collection] || 0) + 1;
