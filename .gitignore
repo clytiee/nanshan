@@ -1,6 +1,8 @@
 node_modules/
 sources/
-.workbuddy/
+# 工作记忆：日志和长期笔记入库，两台电脑靠 git 同步；.workbuddy 下其它内容忽略
+.workbuddy/*
+!.workbuddy/memory/
 *.log
 .DS_Store
 
