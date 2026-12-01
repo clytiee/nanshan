@@ -65,6 +65,78 @@ function applyWidthMode(card) {
   if (paper.scrollWidth > paper.clientWidth + 1) paper.scrollLeft = paper.scrollWidth;
 }
 
+/** 内容比纸张当前宽度还宽时逐档压行高（竖排里行高即列距），压到刚好放得下就停 */
+const LH_STEP = 0.08;
+const LH_MIN = 1.45;
+const LH_MAX_STEPS = 10;
+
+/** 在纸张当前宽度下压行高；返回是否压到不溢出（已是原行高且放得下也算成功） */
+function shrinkLineHeight(card) {
+  const paper = card.querySelector('.paper');
+  const bodyEl = card.querySelector('.body');
+  if (!paper || !bodyEl) return true;
+
+  // 赏析列随时可收起，不该逼着正文压行高，判断时先把它摘出去
+  const note = paper.querySelector('.note');
+  const noteDisplay = note ? note.style.display : '';
+  if (note) note.style.display = 'none';
+
+  // 量的时候先把滚动条摘掉：滚动条会吃掉 clientWidth，量出来的余量忽大忽小，永远压不到头
+  const paperOverflowX = paper.style.overflowX;
+  paper.style.overflowX = 'hidden';
+  paper.getBoundingClientRect();                      // 强制重排，保证下面读到的是无滚动条的宽度
+  const restore = () => {
+    paper.style.overflowX = paperOverflowX;
+    if (note) note.style.display = noteDisplay;
+  };
+
+  // 实测溢出量：当前宽度下纸张横向还能不能装下（和 applyWidthMode 里的判断同口径）
+  const overflow = () => paper.scrollWidth - paper.clientWidth;
+
+  const fs = parseFloat(getComputedStyle(bodyEl).fontSize) || 22;
+  let lh = parseFloat(getComputedStyle(bodyEl).lineHeight) / fs;
+  if (!isFinite(lh) || lh <= 0) lh = 2.2;
+
+  let prev = overflow();
+  if (prev <= 0) { restore(); return true; }          // 当前宽度就放得下
+  for (let i = 0; i < LH_MAX_STEPS && lh - LH_STEP >= LH_MIN; i++) {
+    lh -= LH_STEP;
+    card.style.setProperty('--lh-body-user', lh.toFixed(2));
+    const cur = overflow();
+    if (cur <= 0) { restore(); return true; }         // 这一档放得下，收工
+    if (cur >= prev - 0.5) break;                     // 压了也不变窄（多半是单列超宽），别白压
+    prev = cur;
+  }
+  restore();
+  return false;                                       // 压到底仍放不下
+}
+
+/** 第一轮：纸张默认宽度下压行高，压不满就退回原行高，交给加宽逻辑 */
+function fitLineHeight(card) {
+  card.style.removeProperty('--lh-body-user');
+  card.style.width = '';
+  // 横排靠换行，不会横向溢出，不参与压缩
+  if (document.body.dataset.orient !== 'v') return true;
+  if (shrinkLineHeight(card)) return true;
+  card.style.removeProperty('--lh-body-user');        // 退回原行高再量自然宽度
+  return false;
+}
+
+/** 第二轮：已经加宽到视口 95% 仍溢出时，按同一套规则再压一次行高 */
+function fitLineHeightWide(card) {
+  if (document.body.dataset.orient !== 'v') return;
+  const paper = card.querySelector('.paper');
+  if (!paper || paper.scrollWidth - paper.clientWidth <= 0) return;
+  shrinkLineHeight(card);
+}
+
+/** 换诗、缩放统一走这里：先按默认宽度压行高，压不满加宽，加宽后还溢出再压一次 */
+function refit(card) {
+  if (fitLineHeight(card)) return;
+  applyWidthMode(card);
+  fitLineHeightWide(card);
+}
+
 /** 字数提示：按住 Ctrl 时在纸张顶部居中显示正文字数（与「超长诗文」同口径：去标点空白） */
 function bodyChars(item) {
   const text = Array.isArray(item.stanzas) && item.stanzas.length
@@ -318,7 +390,7 @@ function paint(item, { push }) {
   syncTypesetFlag();
   // 换诗时若还按着 Ctrl，提示里的字数跟着更新
   if (countEl && !countEl.hidden) showWordCount(true);
-  requestAnimationFrame(() => applyWidthMode(card));
+  requestAnimationFrame(() => refit(card));
   syncNoteBtn();
   // 地址栏记下当前诗的 id：刷新后停在原处，也能直接分享这一首
   try {
@@ -516,7 +588,7 @@ card.addEventListener('click', async (e) => {
 // 窗口变化时重新把赏析贴回按钮下方
 window.addEventListener('resize', () => {
   if (card.querySelector('.note')) syncNoteBtn();
-  requestAnimationFrame(() => applyWidthMode(card));
+  requestAnimationFrame(() => refit(card));
 });
 
 document.querySelector('.top-actions').addEventListener('click', async (e) => {
