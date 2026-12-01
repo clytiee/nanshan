@@ -1,5 +1,5 @@
 import { patternRowsFor } from './tune-lines.js';
-import { glossItems } from './gloss.js';
+import { glossItems, fanqieOf } from './gloss.js';
 
 const BASE_BODY_FONT = '"Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif';
 const BASE_TITLE_FONT = '"Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif';
@@ -212,23 +212,14 @@ function build(card, item, settings, cap, opts = {}) {
 
   // 生僻字注音：正文之后单独一块，虚线分隔，正文一个像素都不动
   const gloss = settings.showGloss === false ? [] : glossItems((item.lines || []).join(''));
-  if (gloss.length) {
+  if (settings.showGloss !== false) {
     const box = document.createElement('div');
     box.className = 'gloss';
     box.title = '生僻字注音（《说文解字》大徐本反切）';
-    for (const [ch, fq] of gloss) {
-      const it = document.createElement('span');
-      it.className = 'gloss-item';
-      const zi = document.createElement('span');
-      zi.className = 'gloss-char';
-      zi.textContent = ch;
-      const fan = document.createElement('span');
-      fan.className = 'gloss-fanqie';
-      fan.textContent = fq;
-      it.append(zi, fan);
-      box.appendChild(it);
-    }
-    piece.appendChild(box);
+    for (const [ch, fq] of gloss) box.appendChild(glossItemEl(ch, fq));
+    piece.appendChild(box);   // 没有条目时由 .gloss:empty 收起，点字可再往里加
+    markGlossChars(body, box);
+    wireGlossClick(paper, body, box);
   }
 
   if (item.note) {
@@ -249,6 +240,172 @@ function build(card, item, settings, cap, opts = {}) {
 function noHoverSurface() {
   const s = document.body && document.body.dataset.surface;
   return s === 'popup' || s === 'print';
+}
+
+/** 一条注音：朱红字头 + 反切 */
+function glossItemEl(ch, fq) {
+  const it = document.createElement('span');
+  it.className = 'gloss-item';
+  it.dataset.char = ch;
+  const zi = document.createElement('span');
+  zi.className = 'gloss-char';
+  zi.textContent = ch;
+  const fan = document.createElement('span');
+  fan.className = 'gloss-fanqie';
+  fan.textContent = fq;
+  it.append(zi, fan);
+  return it;
+}
+
+/** 已在注音里的字，只在正文第一次出现处标一道朱红短竖 */
+function markGlossChars(body, box) {
+  const chars = new Set([...box.querySelectorAll('.gloss-item')].map(el => el.dataset.char));
+  const done = new Set();
+  for (const el of body.querySelectorAll('.clause')) {
+    // 没有注音时只把上一次的包裹拆掉，绝不能清空正文
+    if (!chars.size) {
+      if (el.dataset.marked) {
+        el.textContent = el.textContent;
+        delete el.dataset.marked;
+      }
+      continue;
+    }
+    const text = el.textContent;
+    el.textContent = '';
+    delete el.dataset.marked;
+    const frag = document.createDocumentFragment();
+    let buf = '';
+    for (const ch of text) {
+      if (!chars.has(ch) || done.has(ch)) { buf += ch; continue; }
+      done.add(ch);
+      if (buf) { frag.appendChild(document.createTextNode(buf)); buf = ''; }
+      const s = document.createElement('span');
+      s.className = 'tone';
+      s.textContent = ch;
+      frag.appendChild(s);
+    }
+    if (buf) frag.appendChild(document.createTextNode(buf));
+    el.appendChild(frag);
+    el.dataset.marked = '1';
+  }
+}
+
+/** 拆列/拆句之后正文是新建的 span，朱红细线要重标一遍 */
+function remarkGloss(paper) {
+  const box = paper.querySelector('.gloss');
+  const body = paper.querySelector('.body');
+  if (box && body) markGlossChars(body, box);
+}
+
+/** 点正文里的单字：把它的反切追加到注音区末尾，再点一次收起；已有的不重复加 */
+function wireGlossClick(paper, body, box) {
+  if (document.body && document.body.dataset.surface === 'print') return;   // 打印台不接点击
+
+  body.addEventListener('click', e => {
+    if (e.target.closest('.line-search')) return;
+    const hit = hanHitAt(e.clientX, e.clientY, body);
+    if (!hit) return;
+    const { ch } = hit;
+    flashChar(hit.rect);
+    const existing = [...box.querySelectorAll('.gloss-item')].find(el => el.dataset.char === ch);
+    if (existing) {
+      if (existing.dataset.manual === '1') {
+        existing.remove();
+        markGlossChars(body, box);
+        paper.dispatchEvent(new CustomEvent('poem:gloss', { bubbles: true }));
+      }
+      return;                       // 自动带的注音不动
+    }
+    const fq = fanqieOf(ch);
+    if (!fq) { ghostNo(e.clientX, e.clientY); return; }   // 《说文》无此字：冒一个「无」再散掉
+    const it = glossItemEl(ch, fq);
+    it.dataset.manual = '1';
+    box.appendChild(it);
+    markGlossChars(body, box);
+    paper.dispatchEvent(new CustomEvent('poem:gloss', { bubbles: true }));
+  });
+}
+
+/** 无注音时的提示：在点击处冒出一个「无」，缓慢放大淡出后自毁 */
+function ghostNo(x, y) {
+  const el = document.createElement('span');
+  el.className = 'gloss-void';
+  el.textContent = '无';
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), { once: true });
+  setTimeout(() => el.remove(), 2000);
+}
+
+/** 鼠标位置下的那个汉字：返回 { 字, 屏幕矩形 }；标点、空白返回 null */
+function hanHitAt(x, y, body) {
+  let node = null;
+  let offset = 0;
+  if (document.caretRangeFromPoint) {
+    const r = document.caretRangeFromPoint(x, y);
+    if (r) { node = r.startContainer; offset = r.startOffset; }
+  } else if (document.caretPositionFromPoint) {
+    const p = document.caretPositionFromPoint(x, y);
+    if (p) { node = p.offsetNode; offset = p.offset; }
+  }
+  if (!node || node.nodeType !== 3) return null;
+  if (!body.contains(node.parentNode)) return null;
+  const text = node.nodeValue || '';
+  if (!text) return null;
+  const i = Math.min(Math.max(offset, 0), text.length - 1);
+  const ch = text[i];
+  if (!ch || !/\p{Script=Han}/u.test(ch)) return null;
+  const r = document.createRange();
+  r.setStart(node, i);
+  r.setEnd(node, i + 1);
+  return { ch, rect: r.getBoundingClientRect() };
+}
+
+/** 把一个覆盖层贴到字上（固定定位，屏幕坐标） */
+function placeOn(el, r) {
+  el.style.left = `${r.left}px`;
+  el.style.top = `${r.top}px`;
+  el.style.width = `${r.width}px`;
+  el.style.height = `${r.height}px`;
+}
+
+/** 悬停底纹：跟着鼠标走，离开正文就收起 */
+function wireCharHover(body) {
+  if (!body) return;
+  if (document.body && document.body.dataset.surface === 'print') return;
+  document.querySelectorAll('.char-hover').forEach(el => el.remove());   // 重排后只留一个
+  const el = document.createElement('div');
+  el.className = 'char-hover';
+  el.hidden = true;
+  document.body.appendChild(el);
+
+  let raf = 0;
+  let last = null;
+  body.addEventListener('mousemove', e => {
+    last = e;
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      if (!last) return;
+      const hit = hanHitAt(last.clientX, last.clientY, body);
+      if (!hit) { el.hidden = true; return; }
+      placeOn(el, hit.rect);
+      el.hidden = false;
+    });
+  });
+  body.addEventListener('mouseleave', () => { el.hidden = true; });
+}
+
+/** 点击时的那一下：朱红实底一闪，再慢慢变淡 */
+function flashChar(r) {
+  const el = document.createElement('div');
+  el.className = 'char-flash';
+  placeOn(el, r);
+  document.body.appendChild(el);
+  const kill = () => el.remove();
+  el.addEventListener('animationend', kill, { once: true });
+  setTimeout(kill, 1200);
 }
 
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
@@ -782,6 +939,8 @@ export function renderPoem(card, item, settings, opts = {}) {
       splitLongTitle(paper);
       fitColumns(card, opts.maxWidth);
       ensureTitleVisible(paper);
+      remarkGloss(paper);
+      wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));
     });
   } else {
@@ -789,6 +948,8 @@ export function renderPoem(card, item, settings, opts = {}) {
       const max = opts.maxHeight || 560;
       splitLongClauses(card);
       fitLinesH(card, max);
+      remarkGloss(paper);
+      wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow: false } }));
     });
   }

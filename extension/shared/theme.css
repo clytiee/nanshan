@@ -464,6 +464,64 @@ body[data-v-align="center"] .card[data-orient="v"] .paper > .piece {
   padding-inline: 0.1em;
   white-space: nowrap;
 }
+/* 有注音的字：左侧一道 2px 朱红短竖（用背景画，不占布局宽度，长度只到字高的七成） */
+.tone {
+  background-image: linear-gradient(var(--accent, #8c2b22), var(--accent, #8c2b22));
+  background-size: 2px 0.72em;
+  background-position: 0 50%;
+  background-repeat: no-repeat;
+}
+/* 正文上的自定义毛笔光标：笔尖（16,30）就是热点，加载不了就退回文本光标 */
+.card[data-orient="h"] .paper .body,
+.card[data-orient="v"] .paper .body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 1024 1024'%3E%3Cpath d='M987.03251705 614.40486662l-295.2193961 291.45863981c2.31767572 21.38383725-0.76527029 48.10270109-22.36775603 69.98943045-24.57610752 24.90408023-132.1512392 82.2774842-223.41518267-18.95683731 0 0 43.97024175 1.92410783 60.67499849-35.98956671 21.82113421-71.51997102 72.41643042-84.48583508 108.99634802-83.65497026L914.22251938 542.55692285c20.05008031-19.83143183 52.67245798-19.83143182 72.78813283 0 20.07194515 19.83143181 20.07194516 52.01651193 0.02186485 71.84794376z' fill='%23a87a3a'/%3E%3Cpath d='M534.21117971 932.10134359C522.36042354 956.63372079 506.70518071 968.87804486 506.70518071 968.87804486c44.97602538 34.28410673 121.34999635-1.11510787 138.49204944-16.9234046 30.26097227-28.05262078 12.35364829-59.6910791 12.11313496-59.90972817l-24.24813418-23.98575601c0 0.02186485-70.57978136-11.10735074-98.85105122 64.04218751z' fill='%23a3372a'/%3E%3Cpath d='M681.55849929 868.08102095l36.42686368-35.92397161-24.24813417-23.96389114-36.42686368 35.92397158c0-0.02186485 22.0397833 21.75553966 24.24813416 23.96389117z' fill='%238c6127'/%3E%3C/svg%3E") 22 42, text;
+}
+
+/* 悬停/点击的底纹：固定定位盖在字上，不参与排版 */
+.char-hover,
+.char-flash {
+  position: fixed;
+  z-index: 55;
+  pointer-events: none;
+  border-radius: 2px;
+}
+.char-hover {
+  background: color-mix(in srgb, var(--accent, #8c2b22) 16%, transparent);
+}
+.char-flash {
+  background: var(--accent, #8c2b22);
+  opacity: 1;
+  animation: char-flash 700ms ease-out forwards;
+}
+@keyframes char-flash {
+  0% { opacity: .62; }
+  100% { opacity: 0; }
+}
+
+/* 《说文》没有这个字时的提示：点处冒出一个「无」，慢慢放大、淡出、消散 */
+.gloss-void {
+  position: fixed;
+  z-index: 9999;
+  translate: -50% -50%;
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent, #8c2b22);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  animation: gloss-void 1.6s cubic-bezier(.16, .84, .3, 1) forwards;
+}
+@keyframes gloss-void {
+  0% { opacity: 0; transform: scale(1) translateY(0); }
+  15% { opacity: .95; transform: scale(1.15) translateY(-6px); }
+  100% { opacity: 0; transform: scale(3) translateY(-26px); }
+}
+/* 没有条目时整块收起（::before 不算 :empty，故方块不会孤零零留着） */
+.gloss:empty {
+  display: none;
+}
 /* 字与反切之间只留一线，不要整格空开；字头用朱红，与开头的方块呼应 */
 .gloss-char {
   color: var(--accent, #8c2b22);

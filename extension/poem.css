@@ -186,7 +186,10 @@ body {
   pointer-events: none !important;
   transition: opacity .1s linear, transform .1s linear;
 }
-.paper-fav[data-on="true"] { opacity: 1; pointer-events: auto; transform: none; background: var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+/* 已收藏：常态略透明，不抢正文；悬停时回到实色 */
+.paper-fav[data-on="true"] { opacity: .7; pointer-events: auto; transform: none; background: var(--accent); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.paper-fav[data-on="true"]:hover,
+.paper-fav[data-on="true"]:focus-visible { opacity: 1; }
 
 .btn:hover { background: var(--ui-hover); color: var(--ink); }
 /* hidden 属性会被上面的 display:inline-flex 覆盖，单独兜底 */
