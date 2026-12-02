@@ -858,6 +858,7 @@ const qPanel = document.getElementById('qpanel');
 const qBox = document.getElementById('search');
 let qRows = [];       // { id, title, author, dynasty, first, hit, item? }
 let qToken = 0;
+const HAN_RUN = /\p{Script=Han}+/gu;   // 抽汉字用；无汉字即不检索
 
 function closeQ() {
   qPanel.hidden = true;
@@ -988,9 +989,12 @@ async function fillFirstLines(rows, token, key) {
 }
 
 async function runSearch() {
-  const q = qEl.value.trim();
+  const raw = qEl.value.trim();
   const token = ++qToken;
-  if (!q) { closeQ(); return; }
+  if (!raw) { closeQ(); return; }
+  // 只按汉字检索：拼音、英文、数字、标点一律剔除，整串无汉字就不扫库
+  const q = (raw.match(HAN_RUN) || []).join('');
+  if (!q) return;
 
   await loadSearchIndex();
   if (token !== qToken) return;
@@ -1000,7 +1004,7 @@ async function runSearch() {
   qRows = quickRows;
   const seen = new Set(qRows.map(r => r.id));
 
-  const canFull = q.replace(/\s/g, '').length >= 2;
+  const canFull = [...q].length >= 2;
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
   fillFirstLines(quickRows, token, q);
   if (!canFull) return;
