@@ -54,12 +54,21 @@ README 面向使用者，只写数据来源、口径、入库结果、局限与�
 
 ## 工作记忆机制（2026-12-01）
 
-用户两台电脑交替工作，`.workbuddy/memory/` 已入库（`.gitignore` 用 `.workbuddy/*` + `!.workbuddy/memory/` 放行），靠 git pull/push 在两台机器间同步。仓库是 public，日志无敏感信息。
+用户两台电脑交替工作，`.workbuddy/memory/` 已入库（`.gitignore` 用 `.workbuddy/*` + `!.workbuddy/memory/` 放行），靠 git 在两台机器间同步。仓库是 public，日志无敏感信息。
+
+**推送交给用户（2026-12-02 明确）**：这台机器上命令行 `git push` 稳定失败（每次都报 `schannel: server closed abruptly` 或 `Empty reply from server`，实际有时已推成功但报错，判断不可信）。用户用 GitHub Desktop 手动推送。所以：**只 commit 到本地，不要执行 push，也不要失败后重试**。`git pull` 同样可能失败，失败就跳过、别卡住；需要最新代码由用户先行同步。
 
 每次会话：
-- 开始干活前先 `git pull`，避免 memory 分叉。
 - 完成实质工作后**当场**追加日志到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only），有跨会话价值的决策提炼到本文件。
-- 收工时把 memory 连同代码一起提交、push。
+- 收工时把 memory 连同代码一起 commit，推送留给用户。
+
+写记忆要记"为什么"，不只是结论——只记结论下次可能自己推翻自己。日志里禁止放密钥、账号等敏感信息（仓库公开）。
+
+## 图标（2026-12-02）
+
+`extension/icons/icon.svg` 是唯一源头，`node scripts/make-icons.mjs` 出 16/32/48/128/512 全套 PNG（用本机 Chrome 的 canvas 渲染 + zlib 重压，512 从 242KB 压到 93KB）。依赖方正金陵 `FZJinLing` 字体（**该家族只有 Bold 和 Light，没有 Regular**，必须显式写 `font-weight`）；缺字体时脚本会告警并回退宋体。
+
+SVG 根节点的 `data-small-font-size/x/y` 是 ≤32px 专用字号：汉字笔画细的字体在低分辨率下会断笔，小图放到 88%、大图 78% 才兼顾清晰与留白。这套参数别删，换字体时同样要用。
 
 写记忆要记"为什么"，不只是结论——只记结论下次可能自己推翻自己。日志里禁止放密钥、账号等敏感信息（仓库公开）。
 
