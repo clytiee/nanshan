@@ -363,6 +363,26 @@ body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; max-height: 8
 /* 横排内容超出时在纸面内部滚动，不撑出页面级滚动条 */
 body[data-wmode="wide"] .card[data-orient="h"] .paper { overflow-y: auto; max-height: 100%; }
 
+/* ---------- 纸面滚动条：细轨无箭头，半透明暖棕，藏在纸里不抢字 ----------
+   thumb 用 border 2px transparent + background-clip 收细，比直接调 width 更像纸上的淡痕 */
+body:not([data-surface]) .paper {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 98, 62, 0.3) transparent;
+}
+body:not([data-surface]) .paper::-webkit-scrollbar { width: 9px; height: 9px; }
+body:not([data-surface]) .paper::-webkit-scrollbar-track { background: transparent; }
+body:not([data-surface]) .paper::-webkit-scrollbar-thumb {
+  background: rgba(122, 98, 62, 0.26);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+body:not([data-surface]) .paper::-webkit-scrollbar-thumb:hover { background: rgba(122, 98, 62, 0.44); background-clip: content-box; }
+body:not([data-surface]) .paper::-webkit-scrollbar-corner { background: transparent; }
+body[data-mode="dark"]:not([data-surface]) .paper { scrollbar-color: rgba(231, 223, 205, 0.24) transparent; }
+body[data-mode="dark"]:not([data-surface]) .paper::-webkit-scrollbar-thumb { background: rgba(231, 223, 205, 0.22); background-clip: content-box; }
+body[data-mode="dark"]:not([data-surface]) .paper::-webkit-scrollbar-thumb:hover { background: rgba(231, 223, 205, 0.38); background-clip: content-box; }
+
 /* 全屏：纸面铺满工具栏以下的视口，去掉留白、圆角、边框与投影。
    高度交给 flex 撑满剩余空间，不再写 100vh，否则叠上顶栏会撑出竖向滚动条；
    body 锁死一屏高，避免内容溢出时再长出滚动条 */
