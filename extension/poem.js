@@ -985,12 +985,19 @@ const qPanel = document.getElementById('qpanel');
 const qBox = document.getElementById('search');
 let qRows = [];       // { id, title, author, dynasty, first, hit, item? }
 let qToken = 0;
+let qKey = '';        // 上次检索用的关键字（已抽成汉字），用来判断结果能不能直接复用
+let qNote = '';       // 面板底部那行说明，重新聚焦恢复时一并带回
+let qScroll = 0;      // 关闭时的滚动位置，恢复时放回去
 const HAN_RUN = /\p{Script=Han}+/gu;   // 抽汉字用；无汉字即不检索
 
 function closeQ() {
+  // 只在面板确实开着时记滚动位置：关第二次时 DOM 已清空，scrollTop 是 0，
+  // 记下来会把上一次的真位置覆盖掉
+  if (!qPanel.hidden) qScroll = qPanel.scrollTop;
   qPanel.hidden = true;
   qPanel.textContent = '';
-  qRows = [];
+  // 结果缓存故意留着：重新聚焦时直接重绘一遍，不用重跑检索
+  // （重跑会清空列表再逐条重建，滚动位置和选中项都丢，全文扫描还要白跑一趟）
   const clr = document.getElementById('qclear');
   if (clr) clr.hidden = !qEl.value;
 }
@@ -1096,12 +1103,15 @@ function paintQ(note) {
     list.appendChild(d);
   }
   qRows.slice(0, 60).forEach((r, i) => list.appendChild(qRowEl(r, i)));
-  foot.textContent = note || '';
+  qNote = note || '';
+  foot.textContent = qNote;
   qPanel.hidden = !qRows.length && !note;
 }
 
 /** 增量追加（全文扫描陆续命中时用，不打断滚动） */
 function appendQ(r) {
+  // 面板已经关掉了就别再往屏幕上塞：数据照样留在 qRows 里，下次聚焦时重绘能看见
+  if (qPanel.hidden) return null;
   const { list, foot } = qParts();
   const empty = list.querySelector('.qn:not(.qfoot)');
   if (empty) empty.remove();
@@ -1112,6 +1122,7 @@ function appendQ(r) {
 
 function setFoot(text) {
   const { foot } = qParts();
+  qNote = text;
   foot.textContent = text;
 }
 
@@ -1157,6 +1168,7 @@ async function runSearch() {
   const quick = quickSearch(q);
   const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }));
   qRows = quickRows;
+  qKey = q;
   const seen = new Set(qRows.map(r => r.id));
 
   const canFull = [...q].length >= 2;
@@ -1213,7 +1225,18 @@ qClear.addEventListener('click', () => {
   qEl.focus();
 });
 
-qEl.addEventListener('focus', () => { if (qEl.value.trim()) runSearch(); });
+qEl.addEventListener('focus', () => {
+  const q = (qEl.value.match(HAN_RUN) || []).join('');
+  if (!q || q !== qKey) return;
+  // 关键词还是上次那个，就把结果直接画回来，不重跑检索：
+  // 重跑等于清空列表再逐条重建，滚动位置丢了，全文扫描还要白走一遍。
+  // 框里有字但不是这次会话搜过的东西（例如浏览器恢复了上次的输入），
+  // 也一律不在聚焦时自动开搜——要搜就再敲一个字，或者按回车
+  if (qRows.length || qNote) {
+    paintQ(qNote);
+    qPanel.scrollTop = qScroll;
+  }
+});
 
 qEl.addEventListener('keydown', e => {
   if (e.isComposing) return;   // 组字中的回车/方向键是选字，不当成确认搜索
@@ -1222,6 +1245,8 @@ qEl.addEventListener('keydown', e => {
     e.preventDefault();
     const first = qPanel.querySelector('.qi');
     if (first) first.click();
+    // 面板没开而框里有字（聚焦不再自动检索了），回车才是「开始搜」的那一下
+    else if (qPanel.hidden) runSearch();
   }
 });
 
@@ -1233,14 +1258,16 @@ qPanel.addEventListener('click', async e => {
   let item = row.item;
   if (!item) item = await findById(index, row.id);
   if (!item) { toast('没找到这首'); return; }
-  qEl.value = '';
+  // 只收起面板，搜索词和结果都留着：读完想再点旁边那条，碰一下输入框就回到原处
   closeQ();
   seen.clear();          // 让刚搜到的这首不算"最近读过"，之后仍可能被随机到
   paint(item, { push: true });
 });
 
 document.addEventListener('click', e => {
-  if (!qBox.contains(e.target)) closeQ();
+  // 用派发时的路径判断，不用 contains：点搜索结果时面板 DOM 先被清空了，
+  // 那时 e.target 已经脱离文档，contains 会误判成「点在面板外」再关一次
+  if (!e.composedPath().includes(qBox)) closeQ();
 });
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
