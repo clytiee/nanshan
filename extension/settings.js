@@ -1,6 +1,6 @@
 import { getSettings, saveSettings, getHistory, clearHistory, seedOutbox, isSyncAvailable } from './shared/store.js';
 import { loadIndex, pickPoem, registerCustomPools, validateIndex } from './shared/pick.js';
-import { applyBodySettings } from './shared/render.js';
+import { applyBodySettings, TEXTURES } from './shared/render.js';
 import { listCustomPools, scanAuthor, saveCustomPool, deleteCustomPool } from './shared/custom-pools.js';
 
 let fontFaces = [];
@@ -75,7 +75,7 @@ function paint() {
   $('align').value = settings.align;
   $('vAlign').value = settings.vAlign || 'start';
   $('style').value = settings.style;
-  $('texture').value = settings.texture === 'fiber' ? 'fiber' : 'grain';
+  $('texture').value = TEXTURES.includes(settings.texture) ? settings.texture : 'grain';
   $('vignette').value = settings.vignette === false ? 'off' : 'on';
   syncPaperOnlyFields();
   $('darkMode').value = settings.darkMode;

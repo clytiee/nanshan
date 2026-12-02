@@ -38,7 +38,7 @@ export const DEFAULT_SETTINGS = {
   },
   orient: 'v',          // 'h' 横排 | 'v' 竖排
   style: 'paper',       // 'paper' 宣纸 | 'minimal' 极简
-  texture: 'grain',     // 纸面纹理：'grain' 颗粒 | 'fiber' 纤维
+  texture: 'grain',     // 纸面纹理：'grain' 颗粒 | 'fiber' 纤维 | 'gold' 洒金笺 | 'lianshi' 连史纸
   vignette: true,       // 纸面四周暗角（仅宣纸风格）
   darkMode: 'auto',     // 'auto' 跟随系统 | 'light' | 'dark'
   bg: 'none',           // 背景图 key，'none' 为无

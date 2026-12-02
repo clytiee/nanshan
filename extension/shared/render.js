@@ -21,11 +21,13 @@ export function layoutFor(settings, surface) {
   return out;
 }
 
+export const TEXTURES = ['grain', 'fiber', 'gold', 'lianshi'];
+
 export function applyBodySettings(settings, surface = 'global') {
   settings = layoutFor(settings, surface);
   const body = document.body;
   body.dataset.style = settings.style || 'paper';
-  body.dataset.texture = settings.texture === 'fiber' ? 'fiber' : 'grain';
+  body.dataset.texture = TEXTURES.includes(settings.texture) ? settings.texture : 'grain';
   body.dataset.vignette = settings.vignette === false ? '0' : '1';
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
