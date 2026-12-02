@@ -4,7 +4,7 @@ import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadShuowen } from './shared/gloss.js';
-import { loadSearchIndex, quickSearch, fullSearch } from './shared/search.js';
+import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
 import { startSnow } from './shared/snow.js';
@@ -1162,6 +1162,28 @@ async function runSearch() {
   const q = (raw.match(HAN_RUN) || []).join('');
   if (!q) return;
 
+  // 换了关键字就是另一屏结果：面板在关闭时把上一次的 scrollTop 记在元素上，
+  // 重建列表后高度够就原样停在半中间，新词的第一屏于是从旧词滚到的地方开始。
+  // 旧词滚到哪儿、点了哪条，都不该带到新词上
+  const fresh = q !== qKey;
+  if (fresh) {
+    qScroll = 0;
+    qPanel.scrollTop = 0;
+  }
+
+  // 首次检索要先载入十多兆的索引，这一两秒里什么都不显示等于「点了没反应」。
+  // 先开面板挂一句提示，等索引好了 paintQ 会把它换掉
+  if (!searchIndexReady()) {
+    qRows = [];
+    qNote = '';
+    qPanel.textContent = '';
+    const tip = document.createElement('div');
+    tip.className = 'qn';
+    tip.textContent = '索引载入中…';
+    qPanel.appendChild(tip);
+    qPanel.hidden = false;
+  }
+
   await loadSearchIndex();
   if (token !== qToken) return;
 
@@ -1173,6 +1195,8 @@ async function runSearch() {
 
   const canFull = [...q].length >= 2;
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
+  // 面板隐藏着设 scrollTop 不一定落得住，显示之后（paintQ 末尾）再压一次
+  if (fresh) qPanel.scrollTop = 0;
   fillFirstLines(quickRows, token, q);
   if (!canFull) return;
 
@@ -1372,10 +1396,14 @@ function openLocalSearch(text) {
   const q = String(text || '').trim();
   if (!q) return;
   qEl.value = q;
+  // 这一下是「新的一次检索」，别让聚焦逻辑把上一次的缓存列表先画出来
+  qKey = '';
   const clr = document.getElementById('qclear');
   if (clr) clr.hidden = false;
   qEl.focus();
-  runSearch().catch(() => {});
+  // 点击还在往上冒泡，document 上那个「点外面就收起」的监听随后会跑；
+  // 放到下一轮再检索，画出来的结果才不会被它顺手收走
+  setTimeout(() => { runSearch().catch(() => {}); }, 0);
 }
 // 卡片里的悬浮图标（render.js 创建）通过事件把关键词递进来，避免共享层反向依赖页面
 document.addEventListener('poem:local-search', e => {

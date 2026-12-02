@@ -13,6 +13,10 @@ const withHay = e => {
   return e;
 };
 
+/** 索引是否已就绪。首次检索要载入十多兆的索引，调用方可据此先给个提示，
+ *  否则点下去到出结果之间那一两秒看着像没反应 */
+export const searchIndexReady = () => Boolean(QIDX);
+
 /** 轻量索引：首次搜索时才载入，载入时一并预拼检索串（_h） */
 export function loadSearchIndex() {
   if (QIDX) return Promise.resolve(QIDX);
