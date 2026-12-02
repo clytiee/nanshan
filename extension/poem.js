@@ -69,6 +69,7 @@ function syncWidth() {
     fitBtn.dataset.vert = fitVert ? '1' : '0';
     fitBtn.title = fitVert ? FIT_TITLES.vert : FIT_TITLES.wide;
   }
+  requestAnimationFrame(placeFavMark);   // 换宽度档后书签位置要跟着正文块走
 }
 
 /** 自动排版规则的中文说明，用于指示图标的悬浮提示 */
@@ -409,6 +410,33 @@ document.addEventListener('keyup', e => {
 }, true);
 window.addEventListener('blur', () => showWordCount(false));
 
+/** 全屏时纸面铺满整屏，书签钉在纸角会离正文很远：贴着正文块外侧 10px 放。
+    其余模式仍按 CSS 钉在纸面右上角 */
+function placeFavMark() {
+  const mark = document.getElementById('paper-fav');
+  const zone = document.querySelector('.fav-hotzone');
+  const card = document.getElementById('card');
+  if (!mark || !card) return;
+  const piece = card.querySelector('.paper .piece');
+  if (document.body.dataset.wmode !== 'full' || !piece) {
+    mark.style.left = '';
+    mark.style.right = '';
+    if (zone) { zone.style.left = ''; zone.style.right = ''; }
+    return;
+  }
+  const c = card.getBoundingClientRect();
+  const p = piece.getBoundingClientRect();
+  const w = mark.offsetWidth || 24;
+  // 正文块右侧再让出 80px；放不下就收进纸内，绝不超出
+  const left = Math.max(6, Math.min(p.right - c.left + 80, c.width - w - 6));
+  mark.style.left = Math.round(left) + 'px';
+  mark.style.right = 'auto';
+  if (zone) {
+    zone.style.left = Math.round(left - 11) + 'px';   // 热区比书签宽，居中罩住它
+    zone.style.right = 'auto';
+  }
+}
+
 /** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
 function paintFavState(on) {
   const top = document.querySelector('[data-act="fav"]');
@@ -656,7 +684,7 @@ function paintNow(item, { enter }) {
   syncTypesetFlag();
   // 换诗时若还按着 Ctrl，提示里的字数跟着更新
   if (countEl && !countEl.hidden) showWordCount(true);
-  requestAnimationFrame(() => refit(card));
+  requestAnimationFrame(() => { refit(card); placeFavMark(); });
   syncNoteBtn();
   // 地址栏记下当前诗的 id：刷新后停在原处，也能直接分享这一首
   try {
@@ -914,7 +942,7 @@ document.addEventListener('visibilitychange', () => {
 // 窗口变化时重新把赏析贴回按钮下方
 window.addEventListener('resize', () => {
   if (card.querySelector('.note')) syncNoteBtn();
-  requestAnimationFrame(() => refit(card));
+  requestAnimationFrame(() => { refit(card); placeFavMark(); });
 });
 
 document.querySelector('.top-actions').addEventListener('click', async (e) => {
