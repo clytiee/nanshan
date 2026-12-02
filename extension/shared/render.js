@@ -29,6 +29,8 @@ export function applyBodySettings(settings, surface = 'global') {
   body.dataset.style = settings.style || 'paper';
   body.dataset.texture = TEXTURES.includes(settings.texture) ? settings.texture : 'grain';
   body.dataset.vignette = settings.vignette === false ? '0' : '1';
+  // 注音关掉后，毛笔光标和单字悬浮底纹都要退回普通状态，CSS 与渲染逻辑都看这个标记
+  body.dataset.gloss = settings.showGloss === false ? '0' : '1';
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
   body.dataset.vAlign = settings.vAlign === 'center' ? 'center' : 'start';
@@ -247,6 +249,11 @@ function build(card, item, settings, cap, opts = {}) {
 function noHoverSurface() {
   const s = document.body && document.body.dataset.surface;
   return s === 'popup' || s === 'print';
+}
+
+/** 单字悬浮底纹只在「能点字看注音」时才有意义：注音关掉就该干净，光标也由 CSS 一并退回 */
+function noCharHover() {
+  return noHoverSurface() || (document.body && document.body.dataset.gloss === '0');
 }
 
 /** 一条注音：朱红字头 +（异体借字）+ 反切 */
@@ -1250,7 +1257,7 @@ export function renderPoem(card, item, settings, opts = {}) {
       ensureTitleVisible(paper);
       fitGlossHeight(paper);   // 注音列高跟随正文最长列，短诗不再显得落差过大
       remarkGloss(paper);      // 内含 syncGlossGaps：高度定了再按新列布局补列首占位
-      if (!noHoverSurface()) wireCharHover(paper.querySelector('.body'));
+      if (!noCharHover()) wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));
     });
   } else {
@@ -1259,7 +1266,7 @@ export function renderPoem(card, item, settings, opts = {}) {
       splitLongClauses(card);
       fitLinesH(card, max);
       remarkGloss(paper);
-      if (!noHoverSurface()) wireCharHover(paper.querySelector('.body'));
+      if (!noCharHover()) wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow: false } }));
     });
   }
