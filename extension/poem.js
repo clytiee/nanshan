@@ -550,6 +550,12 @@ function playEnter() {
         ? (b[1].left - a[1].left) || (a[1].top - b[1].top)
         : (a[1].top - b[1].top) || (a[1].left - b[1].left)));
       rect.forEach(([el], i) => el.style.setProperty('--i', String(i)));
+      // 按总时长反推步长：短诗放慢、长诗封顶，两三句不会一闪而过
+      const n = rect.length;
+      const dur = 420;
+      const step = Math.max(45, Math.min(160, Math.round((900 - dur) / Math.max(1, n - 1))));
+      paper.style.setProperty('--enter-step', step + 'ms');
+      paper.style.setProperty('--enter-dur', dur + 'ms');
     }
     paper.classList.remove('enter-lines', 'enter-scroll');
     void paper.offsetWidth;   // 强制回流，同一首诗连着来两次也能重放

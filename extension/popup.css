@@ -37,6 +37,28 @@ body[data-surface="popup"][data-orient="v"] .card {
   overflow: hidden;
 }
 
+/* 浮层固定上限宽：竖排整块在纸面里居中，设置里的靠右/靠左在浮层内不生效 */
+/* 纸面高度固定 230px（原 l 档 460 的一半），不受诗词长短影响。
+   竖排同时收紧行距与字号：2.15 的行距是给展开页大画布用的，压在 230 高里
+   一列只放得下五字，七言句会被强行拆列；1.55×15px 约 23px 一字，一列可放八字 */
+body[data-surface="popup"] .card {
+  --paper-h: 230px;
+  --fs-body: 15px;
+  --lh-v: 1.55;
+}
+
+body[data-surface="popup"] .card[data-orient="v"] .paper {
+  justify-content: safe center;
+  align-items: center;
+}
+body[data-surface="popup"] .card[data-orient="v"] .paper > .piece {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 换首的淡出淡入由 popup.js 用 WAAPI 驱动，这里不再挂 CSS 动画 */
+
 .card {
   position: relative;
   width: 100%;

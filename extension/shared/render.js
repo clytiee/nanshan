@@ -1217,7 +1217,7 @@ export function renderPoem(card, item, settings, opts = {}) {
       ensureTitleVisible(paper);
       fitGlossHeight(paper);   // 注音列高跟随正文最长列，短诗不再显得落差过大
       remarkGloss(paper);      // 内含 syncGlossGaps：高度定了再按新列布局补列首占位
-      wireCharHover(paper.querySelector('.body'));
+      if (!noHoverSurface()) wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow } }));
     });
   } else {
@@ -1226,7 +1226,7 @@ export function renderPoem(card, item, settings, opts = {}) {
       splitLongClauses(card);
       fitLinesH(card, max);
       remarkGloss(paper);
-      wireCharHover(paper.querySelector('.body'));
+      if (!noHoverSurface()) wireCharHover(paper.querySelector('.body'));
       card.dispatchEvent(new CustomEvent('poem:fitted', { bubbles: true, detail: { overflow: false } }));
     });
   }

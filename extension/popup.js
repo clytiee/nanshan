@@ -7,19 +7,36 @@ import { splitOverflowColumns, textExtent } from './shared/cut.js';
 import { shootPaper } from './shared/shot.js';
 
 const card = document.getElementById('card');
+// 浮层纸面高度固定：renderPoem 排版结束时按内容写过内联 height/maxHeight，
+// 在它广播 poem:fitted 的同一帧清掉，避免先缩成内容高再弹回 --paper-h
+card.addEventListener('poem:fitted', () => {
+  const paper = card.querySelector('.paper');
+  if (!paper) return;
+  paper.style.removeProperty('height');
+  paper.style.removeProperty('max-height');
+  clampTitle(paper);
+});
+
+/** 浮层位置有限：标题超过七个字就截断显示“…”，悬浮用原生提示看全名 */
+const TITLE_MAX = 7;
+function clampTitle(paper) {
+  const t = paper.querySelector('.title');
+  if (!t) return;
+  const chars = [...t.textContent];
+  if (chars.length <= TITLE_MAX) return;
+  t.title = t.textContent;
+  t.textContent = chars.slice(0, TITLE_MAX).join('') + '…';
+  // 排版时可能为放长标题缩过字号，截断后交还给 CSS 档位，后面 fitPopupColumns 再按需缩
+  t.style.removeProperty('font-size');
+}
 const toastEl = document.getElementById('toast');
 let settings, index, current;
 let cursor = 0;
 const seen = new Set();
 
 /** Chrome 弹窗上限 800×600；底部工具栏已并入顶部，高度放宽到 580 */
-const CARD_MAX_W = 760;
-const CARD_MAX_H = 580;
-
-function cardWidthH() {
-  const sw = window.screen?.availWidth || 1920;
-  return Math.min(CARD_MAX_W, Math.max(380, Math.round(sw * 0.26)));
-}
+const CARD_MAX_W = 506;   // 固定宽，原上限 760 的三分之二
+const CARD_MAX_H = 230;   // 固定纸面高，原 460 的一半
 
 function toast(text) {
   toastEl.textContent = text;
@@ -52,17 +69,47 @@ function fitPopupColumns() {
   splitOverflowColumns(paper);
 }
 
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let paintToken = 0;
+
 async function paintCurrent(item, { push }) {
+  const token = ++paintToken;
+  const paper = card.querySelector('.paper');
+  // 换首：旧诗淡出 → 新诗淡入。用 WAAPI 控制，避免类切换时透明度跳回 1 造成闪帧
+  const swap = current && current.id !== item.id && !reduceMotion();
+  let out = null;
+  if (swap) {
+    out = paper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' });
+    await out.finished.catch(() => {});
+    if (token !== paintToken) { out.cancel(); return; }   // 期间又换了，交给后一次
+  }
+
   current = item;
   seen.add(item.id);
-  const maxHeight = Math.min(Math.round((window.screen?.availHeight || 900) * 0.8), CARD_MAX_H);
-  if (settings.orient !== 'v') document.body.style.width = `${cardWidthH()}px`;
+  const maxHeight = CARD_MAX_H;
   // 浮层不放注音区，也不接单字点注音：showGloss:false 会让 renderPoem 整块跳过
   renderPoem(card, item, { ...settings, showNote: false, showGloss: false }, { maxHeight, maxWidth: CARD_MAX_W });
+  // 浮层高度固定为最大档，换首时纸面不跟着诗词长短伸缩
+  card.dataset.size = 'l';
+  // 宽度立刻定住，别等排版结束再撑开（renderPoem 开头会把内联宽度清空）
+  applyPopupWidth();
+
+  // 渲染完成立刻接着淡入，不等历史写入，避免中途停顿
+  if (out) {
+    const inn = paper.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'linear' });
+    inn.finished.then(() => { out.cancel(); inn.cancel(); }).catch(() => {});
+  }
+
   if (push) await pushHistory(item);
 
   card.querySelector('[data-act="fav"]').dataset.on = String(await isFavorite(item.id));
-  requestAnimationFrame(() => requestAnimationFrame(() => { fitPopupColumns(); applyPopupWidth(); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    // renderPoem 会按内容写内联 height/maxHeight，浮层要固定高度，这里清掉让它回到 CSS 的 --paper-h
+    paper.style.removeProperty('height');
+    paper.style.removeProperty('max-height');
+    fitPopupColumns();
+    applyPopupWidth();
+  }));
 }
 
 /** 浮层放不下长调：只收字数（去标点空白）不超过 POPUP_MAX_CHARS 的；
@@ -70,6 +117,8 @@ async function paintCurrent(item, { push }) {
 const POPUP_MAX_CHARS = 80;
 /** 竖排里一句就是一行（一列），句子太长会顶出纸面下沿，超过这个字数（含标点）就不抽 */
 const POPUP_MAX_COL_CHARS = 10;
+/** 浮层宽度只够放下十来列，超过 15 列的长调直接不抽 */
+const POPUP_MAX_COLS = 15;
 const MAX_TRIES = 24;
 
 function bodyText(item) {
@@ -96,6 +145,19 @@ function maxColumnChars(item) {
   return max;
 }
 
+/** 估算列数：同一套拆法（词谱行优先，否则按诗意分组），按标点段落计一列 */
+function columnCount(item) {
+  const plan = patternRowsFor(item);
+  const groups = plan ? plan.lines.map(l => [l]) : poemGroups(item);
+  let n = 0;
+  for (const g of groups) {
+    for (const seg of g.join('').split(/(?<=[。！？；：，、])/u)) {
+      if (seg.trim()) n++;
+    }
+  }
+  return n;
+}
+
 async function next() {
   let poem = null;
   for (let i = 0; i < MAX_TRIES; i++) {
@@ -103,7 +165,9 @@ async function next() {
     if (!p) { poem = null; break; }
     poem = p;
     if (!p.lines) break;
-    if (bodyChars(p) <= POPUP_MAX_CHARS && maxColumnChars(p) <= POPUP_MAX_COL_CHARS) break;
+    if (bodyChars(p) <= POPUP_MAX_CHARS
+      && maxColumnChars(p) <= POPUP_MAX_COL_CHARS
+      && columnCount(p) <= POPUP_MAX_COLS) break;
   }
   if (!poem) {
     card.querySelector('.paper').innerHTML = `<div class="empty">${await emptyReason(index, settings)}</div>`;
@@ -113,18 +177,14 @@ async function next() {
   await paintCurrent(poem, { push: true });
 }
 
-/** 回看历史里更早的一首：不写入历史，只移动游标 */
+/** 回看历史里更早的一首：不写入历史，只移动游标；跳过浮层放不下的长调 */
 async function prev() {
   const history = await getHistory();
-  const idx = cursor + 1;
+  let idx = cursor + 1;
+  while (idx < history.length && columnCount(history[idx]) > POPUP_MAX_COLS) idx++;
   if (idx >= history.length) { toast('已经是最早一首了'); return; }
   cursor = idx;
   await paintCurrent(history[idx], { push: false });
-}
-
-/** 竖排纸面在 max-content 状态下的真实宽度（含内边距，标题、作者、正文各列都算在内） */
-function naturalSpan(paper) {
-  return paper.getBoundingClientRect().width;
 }
 
 /** 竖排滚动时停在最右：vertical-rl 的滚动起点就在右侧，scrollLeft=0 即最右 */
@@ -133,14 +193,19 @@ function stickToRight(paper) {
   paper.scrollLeft = 0;
 }
 
-/** popup 尺寸由内容决定，显式量一次，避免短诗沿用上一首的宽度 */
+/** 浮层固定按上限宽，不随诗词长短伸缩；正文在纸面里整体居中 */
 function applyPopupWidth() {
   const fade = document.getElementById('clip-fade');
   const hint = document.getElementById('more-hint');
   const paper = card.querySelector('.paper');
+  const W = Math.min(CARD_MAX_W, Math.max(360, (window.screen?.availWidth || 1920) - 60));
+
+  document.body.style.width = `${W}px`;
+  card.style.width = '100%';
+  card.style.minWidth = '0';
+  paper.style.width = '100%';
 
   if (settings.orient !== 'v') {
-    document.body.style.width = `${cardWidthH()}px`;
     const clipped = card.dataset.clippedY === '1';
     card.dataset.clipped = clipped ? '1' : '0';
     fade.dataset.dir = 'bottom';
@@ -150,28 +215,9 @@ function applyPopupWidth() {
     return;
   }
 
-  // 先按纸面自然宽（max-content）量出真实占用；宽度顶到上限时先把竖排行距收到 1.65，
-  // 列随之变窄，还放不下再裁列
-  paper.style.width = '';
-  card.style.width = '';
-  let natural = naturalSpan(paper);
-  if (natural + 2 > CARD_MAX_W) {
-    paper.style.setProperty('--lh-v', '1.65');
-    natural = naturalSpan(paper);
-  } else {
-    paper.style.removeProperty('--lh-v');
-  }
-
-  const w = Math.min(Math.max(Math.ceil(natural) + 2, 210), CARD_MAX_W);
-  document.body.style.width = `${w}px`;
-  // 卡片不能跟着正文自然宽跑，否则弹窗被撑宽、出现整页横向滚动条
-  card.style.width = `${w}px`;
-  card.style.minWidth = '0';
-  paper.style.width = '100%';
-  // 列数过多不再省略：纸面固定在上限宽，横向可滚，滚动位置停在最右（正文从头开始）
+  // 列多到需要横向滚时，safe center 会退回右端，标题列不会被挤出视野
   stickToRight(paper);
   requestAnimationFrame(() => stickToRight(paper));
-
   card.dataset.clipped = '0';
   fade.hidden = true;
   hint.hidden = true;

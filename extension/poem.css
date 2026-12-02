@@ -385,12 +385,13 @@ body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
 /* 换首：旧纸面先淡出 120ms，再渲染新诗并播入场 */
 .paper.leaving { opacity: 0; transition: opacity .12s ease-out; }
 
-/* 换首入场：逐句浮现 —— 顺序号 --i 由 poem.js 按阅读方向写入 */
+/* 换首入场：逐句浮现 —— 顺序号 --i 由 poem.js 按阅读方向写入；
+   步长与单句时长也由 JS 按条目数下发，列少时放慢，免得一闪而过 */
 .paper.enter-lines .head,
 .paper.enter-lines .body .clause,
 .paper.enter-lines .gloss {
-  animation: enter-line .42s cubic-bezier(.22, .61, .36, 1) both;
-  animation-delay: calc(min(var(--i, 0), 18) * 45ms);   /* 长诗也压在 800ms 内铺完 */
+  animation: enter-line var(--enter-dur, .42s) cubic-bezier(.22, .61, .36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 18) * var(--enter-step, 45ms));
 }
 .card[data-orient="v"] .paper.enter-lines .head,
 .card[data-orient="v"] .paper.enter-lines .body .clause,
