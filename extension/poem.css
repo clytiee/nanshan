@@ -209,6 +209,10 @@ body {
 .btn.icon[data-on="true"] { color: var(--accent); }
 .btn.icon[data-on="true"] svg { fill: none; }
 
+/* 贴合图标：横竖两条边夹着纸面。全屏下贴合管的是高度，图标顺时针转 90° 呼应「改成上下方向」 */
+.btn.icon[data-act="fit"] svg { transition: transform .18s ease; }
+.btn.icon[data-act="fit"][data-vert="1"] svg { transform: rotate(90deg); }
+
 /* 文字按钮的开启态（如赏析展开）：淡底色 + 描边；图标按钮只变朱红，不加底纹 */
 .btn[data-on="true"]:not(.icon) {
   color: var(--accent);
@@ -372,9 +376,10 @@ body[data-wmode="full"] .card {
   box-shadow: none;
 }
 body[data-wmode="full"] .card[data-orient="v"] { width: 100vw; }
-/* renderPoem 排版时会给纸面写内联高度，全屏要铺满，这里用 !important 压过内联 */
-body[data-wmode="full"] .card[data-orient="v"] .paper,
-body[data-wmode="full"] .card[data-orient="h"] .paper {
+/* renderPoem 排版时会给纸面写内联高度，全屏要铺满，这里用 !important 压过内联。
+   全屏 + 贴合例外：那时纸面高度就是内容高度（见下面那条），不能再钉成 100% */
+body[data-wmode="full"]:not([data-fit="1"]) .card[data-orient="v"] .paper,
+body[data-wmode="full"]:not([data-fit="1"]) .card[data-orient="h"] .paper {
   height: 100% !important;
   min-height: 0 !important;
   max-height: none !important;
@@ -382,16 +387,38 @@ body[data-wmode="full"] .card[data-orient="h"] .paper {
   padding-bottom: 3vh;
 }
 
-/* 自适应：宽度贴合内容，短诗可比默认窄（脚本下限 360px），最多到视口 95% */
-body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
-body[data-wmode="fit"] .card { width: fit-content; min-width: min(320px, 92vw); max-width: 95vw; }
-/* 竖排先回落到默认宽（纸面高×1.38），再由脚本按内容伸缩；fit 允许更窄 */
-body[data-wmode="fit"] .card[data-orient="v"] {
+/* 全屏 + 贴合：看不到纸的轮廓了，贴合改成「高度服帖」——
+   纸宽仍是 100vw，高度回到内容高度，成一条通栏横幅，由 stage 垂直居中。
+   renderPoem 写入的内联高度在这里生效，所以不要用 !important 覆盖它 */
+body[data-wmode="full"][data-fit="1"] { --paper-h-v: 0px; }
+body[data-wmode="full"][data-fit="1"] .card {
+  height: auto;
+  min-height: 0;
+  max-height: 100%;
+}
+body[data-wmode="full"][data-fit="1"] .paper {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding-top: 4vh;
+  padding-bottom: 4vh;
+}
+
+/* 贴合：纸宽服从内容，短诗可比默认窄（脚本下限 360px），最多到视口 95%。
+   它是叠在尺寸上的一层，能与大纸同用；全屏时贴的是高度（见上一条），所以这里排除全屏 */
+body[data-fit="1"]:not([data-wmode="full"]) .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
+body[data-fit="1"]:not([data-wmode="full"]) .card { width: fit-content; min-width: min(320px, 92vw); max-width: 95vw; }
+/* 竖排先回落到当前档位的宽度，再由脚本按内容伸缩；贴合允许比默认更窄 */
+body[data-fit="1"]:not([data-wmode="full"]) .card[data-orient="v"] {
   width: min(92vw, calc(var(--paper-h-v) * 1.38));
   min-width: 0;
   max-width: 95vw;
 }
-body[data-wmode="fit"] .card[data-orient="h"] .paper { padding-left: 56px; padding-right: 64px; }
+/* 大纸 + 贴合：回退宽度跟着大纸档的纸高走，否则首帧会按默认高度闪一下 */
+body[data-wmode="wide"][data-fit="1"] .card[data-orient="v"] {
+  width: min(95vw, calc(82vh * 1.38));
+}
+body[data-fit="1"]:not([data-wmode="full"]) .card[data-orient="h"] .paper { padding-left: 56px; padding-right: 64px; }
 
 body[data-mode="dark"] .card { box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.55); }
 

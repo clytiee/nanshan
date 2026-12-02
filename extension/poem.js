@@ -20,11 +20,41 @@ let lastPush = Promise.resolve();
 const seen = new Set();
 let paintedId = null;
 
-// 宽度模式：'' 默认 820px / 'wide' 视口 95% / 'full' 铺满视口 / 'fit' 贴合内容（上限 95%），跨会话记住
-let wmode = localStorage.getItem('poem-wmode') || (localStorage.getItem('poem-wide') === '1' ? 'wide' : '');
+// 纸张尺寸与贴合是两条独立的轴：
+//   wmode：'' 默认 820px / 'wide' 视口 95% / 'full' 铺满视口——定的是纸张上限
+//   fitOn：纸宽是否服从内容（同时不压列距）——可以与任意尺寸叠加
+// 拆成两条轴之前是一个单值四档，导致 fit 与大纸互斥，选了尺寸就丢掉「不压列距」。
+let wmode = '';
+let fitOn = false;
+{
+  const savedSize = localStorage.getItem('poem-size');
+  if (savedSize !== null) {
+    wmode = savedSize;
+    fitOn = localStorage.getItem('poem-fit') === '1';
+  } else {
+    // 旧版把四档塞在一个 poem-wmode 里，迁移时把 'fit' 拆出来
+    const legacy = localStorage.getItem('poem-wmode');
+    if (legacy === 'fit') fitOn = true;
+    else if (legacy) wmode = legacy;
+    else if (localStorage.getItem('poem-wide') === '1') wmode = 'wide';
+    localStorage.setItem('poem-size', wmode);
+    localStorage.setItem('poem-fit', fitOn ? '1' : '0');
+    localStorage.removeItem('poem-wmode');
+  }
+  if (!['', 'wide', 'full'].includes(wmode)) wmode = '';
+}
 const WIDE_TITLES = { '': '纸张加大', wide: '纸张全屏', full: '恢复默认纸张' };
+// 贴合按钮的提示：全屏下纸宽已铺满，贴着走的是高度，说法要跟着换
+const FIT_TITLES = { wide: '固定列宽，宽度贴合', vert: '高度贴合' };
+
+function saveWidth() {
+  localStorage.setItem('poem-size', wmode);
+  localStorage.setItem('poem-fit', fitOn ? '1' : '0');
+}
+
 function syncWidth() {
   document.body.dataset.wmode = wmode;
+  document.body.dataset.fit = fitOn ? '1' : '0';
   const wideBtn = document.querySelector('[data-act="wide"]');
   const fitBtn = document.querySelector('[data-act="fit"]');
   if (wideBtn) {
@@ -32,7 +62,13 @@ function syncWidth() {
     wideBtn.dataset.level = wmode === 'full' ? '2' : wmode === 'wide' ? '1' : '0';
     wideBtn.title = WIDE_TITLES[wmode] || WIDE_TITLES[''];
   }
-  if (fitBtn) fitBtn.dataset.on = String(wmode === 'fit');
+  if (fitBtn) {
+    fitBtn.dataset.on = String(fitOn);
+    // 全屏下纸宽恒为 100vw，贴合改为约束纸面高度，提示与图标方向跟着换
+    const fitVert = wmode === 'full';
+    fitBtn.dataset.vert = fitVert ? '1' : '0';
+    fitBtn.title = fitVert ? FIT_TITLES.vert : FIT_TITLES.wide;
+  }
 }
 
 /** 自动排版规则的中文说明，用于指示图标的悬浮提示 */
@@ -53,18 +89,21 @@ function syncTypesetFlag() {
 card.addEventListener('poem:fitted', syncTypesetFlag);
 
 /** 宽度按钮的实际效果：
- *  wide 靠放大纸面（CSS）；竖排下 fit 按内容伸缩（下限 360px），默认档保底默认宽，二者最多视口 95% */
+ *  wide/full 靠 CSS 放大纸面；fitOn 时纸宽按内容伸缩（下限 360px，上限视口 95%），
+ *  不贴合时守住当前档位的宽度。全屏下宽度恒为 100vw，贴合改由 CSS 接管纸面高度。 */
 function applyWidthMode(card) {
   const paper = card.querySelector('.paper');
   if (!paper) return;
   card.style.width = '';
-  // 列数多、纸面放不下时默认档也会按内容加宽（上限视口 95%），避免标题列被挤出；fit 档允许比默认更窄
-  if (wmode === 'wide' || wmode === 'full' || document.body.dataset.orient !== 'v') return;
+  if (wmode === 'full') return;                          // 全屏宽度交给 CSS，不写内联
+  // 横排靠换行，宽度由 CSS 的 fit-content / 固定宽负责
+  if (document.body.dataset.orient !== 'v') return;
   const base = card.getBoundingClientRect().width;      // 清掉内联后的默认宽
   card.style.width = 'max-content';                     // 竖排按内容自然分列
   const natural = Math.ceil(card.getBoundingClientRect().width);
   const cap = Math.round(window.innerWidth * 0.95);
-  const want = wmode === 'fit'
+  // 贴合时下限放开到 360，可窄于默认纸；不贴合时守住 base（大纸下 base 就是 95vw）
+  const want = fitOn
     ? Math.max(360, Math.min(natural, cap))
     : Math.max(base, Math.min(natural, cap));
   if (want > 0) card.style.width = `${Math.ceil(want)}px`;
@@ -139,9 +178,10 @@ function fitLineHeightWide(card) {
 
 /** 换诗、缩放统一走这里：先按默认宽度压行高，压不满加宽，加宽后还溢出再压一次 */
 function refit(card) {
-  // 选了宽度模式就先把宽度定下来，再按需压行高；
-  // 之前压行高成功就直接 return，短诗在 fit/wide 下于是一直按默认宽，点了没反应
-  if (wmode) {
+  // 选了尺寸或贴合就先把宽度定下来，再按需压行高；
+  // 之前压行高成功就直接 return，短诗在 fit/wide 下于是一直按默认宽，点了没反应。
+  // 贴合档尤其不能走压行高：它的本意就是不动列距，让纸去适应诗。
+  if (wmode || fitOn) {
     card.style.removeProperty('--lh-body-user');
     applyWidthMode(card);
     fitLineHeightWide(card);
@@ -607,8 +647,10 @@ function paintNow(item, { enter }) {
   // 重建前先摘掉上一首的动效类，避免新节点带着类一起重播
   const paperEl = card.querySelector('.paper');
   if (paperEl) paperEl.classList.remove('enter-lines', 'enter-scroll', 'leaving');
+  // 全屏贴合时纸面高度就是内容高度，上限按视口算；其余档位沿用原来的留白比例
+  const mhRatio = wmode === 'wide' ? 0.82 : (wmode === 'full' && fitOn ? 0.9 : 0.76);
   renderPoem(card, item, { ...layoutFor(settings, 'full') }, {
-    maxHeight: Math.round(window.innerHeight * (wmode === 'wide' ? 0.82 : 0.76)),
+    maxHeight: Math.round(window.innerHeight * mhRatio),
     maxWidth: Math.round(window.innerWidth * 0.95),
   });
   syncTypesetFlag();
@@ -909,14 +951,16 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
   } else if (act === 'layout') {
     togglePanel(panel.hidden);
   } else if (act === 'wide') {
-    // 三态循环：默认 → 大纸 → 全屏 → 默认
+    // 三态循环：默认 → 大纸 → 全屏 → 默认。
+    // 点它一律退出贴合，否则贴合着的时候按下去纸宽不变，看着像没反应
+    fitOn = false;
     wmode = wmode === '' ? 'wide' : wmode === 'wide' ? 'full' : '';
-    localStorage.setItem('poem-wmode', wmode);
+    saveWidth();
     syncWidth();
     paint(current, { push: false });
   } else if (act === 'fit') {
-    wmode = wmode === 'fit' ? '' : 'fit';
-    localStorage.setItem('poem-wmode', wmode);
+    fitOn = !fitOn;
+    saveWidth();
     syncWidth();
     paint(current, { push: false });
   }
