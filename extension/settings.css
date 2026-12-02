@@ -24,6 +24,19 @@ body {
   margin: 0;
 }
 
+/* 快捷键提示里的键帽 */
+.hint kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  background: var(--ui-hover);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
 .block {
   margin-top: 30px;
   padding-top: 24px;

@@ -872,8 +872,7 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
   if (act === 'another') await next();
   else if (act === 'prev') await prev();
   else if (act === 'copy') {
-    await navigator.clipboard.writeText(plainText(current));
-    toast('已复制');
+    await copyAll();
   } else if (act === 'fav') {
     await toggleFav();
   } else if (act === 'note') {
@@ -1224,6 +1223,57 @@ hanBtn.addEventListener('click', () => {
   if ([...text].length !== 1) return;
   const w = window.open('https://zdic.net/hans/' + encodeURIComponent(text), '_blank');
   if (w) w.opener = null;
+});
+
+/* ---------- 键盘：翻页 + 复制全文 / 打印 / 收藏 / 历史 ---------- */
+const KEY_NEXT = new Set(['ArrowDown', 'ArrowRight', 'PageDown']);
+const KEY_PREV = new Set(['ArrowUp', 'ArrowLeft', 'PageUp']);
+
+async function copyAll() {
+  if (!current) return;
+  try {
+    await navigator.clipboard.writeText(plainText(current));
+    toast('已复制');
+  } catch {
+    toast('复制失败');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.altKey) return;
+  if (settings.shortcuts === false) return;   // 设置里关掉键盘快捷键
+  const el = e.target;
+  // 输入框、下拉、可编辑区里交给它们自己处理（搜索框、版式面板）
+  if (el && (el.isContentEditable || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) return;
+  // 原诗浮层、搜索结果面板开着时不接管
+  if (origEl || !qPanel.hidden || !current) return;
+
+  // 组合键：复制全文、打印、收藏、历史
+  if (e.ctrlKey || e.metaKey) {
+    const key = e.key.toLowerCase();
+    if (key === 'c') {
+      // 有选中文本就交给浏览器原生复制
+      if (String(window.getSelection() || '').trim()) return;
+      e.preventDefault();
+      copyAll();
+    } else if (key === 'p') {
+      e.preventDefault();
+      printCurrent().catch(() => {});
+    } else if (key === 's') {
+      e.preventDefault();
+      toggleFav().catch(() => {});
+    } else if (key === 'h') {
+      e.preventDefault();
+      location.href = 'history.html';
+    }
+    return;
+  }
+
+  // 单键：翻页
+  const forward = KEY_NEXT.has(e.key);
+  if (!forward && !KEY_PREV.has(e.key)) return;
+  e.preventDefault();
+  (forward ? next : prev)().catch(() => {});
 });
 
 boot().catch(err => {

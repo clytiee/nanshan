@@ -72,6 +72,7 @@ function paint() {
   $('cleanBrackets').checked = settings.cleanBrackets === true;
   $('snowEffect').checked = settings.snowEffect === true;
   $('enterEffect').value = settings.enterEffect || 'lines';
+  $('shortcuts').checked = settings.shortcuts !== false;
   $('printViaShijian').checked = settings.printViaShijian !== false;
   if (document.activeElement !== $('shijianExtId')) $('shijianExtId').value = settings.shijianExtId || '';
   if (document.activeElement !== $('yajiExtId')) $('yajiExtId').value = settings.yajiExtId || '';
@@ -520,6 +521,7 @@ async function boot() {
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
   $('cleanBrackets').addEventListener('change', e => update({ cleanBrackets: e.target.checked }));
   $('snowEffect').addEventListener('change', e => update({ snowEffect: e.target.checked }));
+  $('shortcuts').addEventListener('change', e => update({ shortcuts: e.target.checked }));
   $('printViaShijian').addEventListener('change', e => update({ printViaShijian: e.target.checked }));
   $('shijianExtId').addEventListener('input', e => update({ shijianExtId: e.target.value.trim() }));
   $('shijianExtId').addEventListener('blur', e => {
