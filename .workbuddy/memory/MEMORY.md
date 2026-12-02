@@ -56,7 +56,13 @@ README 面向使用者，只写数据来源、口径、入库结果、局限与�
 
 用户两台电脑交替工作，`.workbuddy/memory/` 已入库（`.gitignore` 用 `.workbuddy/*` + `!.workbuddy/memory/` 放行），靠 git 在两台机器间同步。仓库是 public，日志无敏感信息。
 
-**推送交给用户（2026-12-02 明确）**：这台机器上命令行 `git push` 稳定失败（每次都报 `schannel: server closed abruptly` 或 `Empty reply from server`，实际有时已推成功但报错，判断不可信）。用户用 GitHub Desktop 手动推送。所以：**只 commit 到本地，不要执行 push，也不要失败后重试**。`git pull` 同样可能失败，失败就跳过、别卡住；需要最新代码由用户先行同步。
+**提交和推送都交给用户（2026-12-02 二次明确）**：命令行 `git push` 稳定失败（`schannel: server closed abruptly` / `Empty reply from server`，实际有时已推成功但报错，判断不可信），用户用 GitHub Desktop 手动推。更关键的是 **commit 也不要自动做**——用户要先自己验证效果，确认没问题之后才会让我提交。
+
+所以流程是：**改完 → 停在工作区 → 告诉用户改了什么、怎么看 → 等用户说「提交」再 commit**，push 永远不做。用户没说提交，就不要 commit，也不要「顺手」提交。
+
+`git pull` 同样可能失败，失败就跳过、别卡住；需要最新代码由用户先行同步。
+
+**提交时禁止 `git add -A` / `git add .`**：工作区常有用户自己改的、或上一轮遗留的未提交文件（`poem.css`/`poem.html`/`poem.js` 等）。2026-12-02 就因为 `-A` 把三个无关文件卷进了连史纸的提交里。只 `git add` 本次明确改过的具体路径。
 
 每次会话：
 - 完成实质工作后**当场**追加日志到 `.workbuddy/memory/YYYY-MM-DD.md`（append-only），有跨会话价值的决策提炼到本文件。
