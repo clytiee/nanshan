@@ -15,6 +15,7 @@
   --ui-bg: #faf6ec;
   --ui-border: rgba(120, 100, 70, 0.18);
   --ui-hover: rgba(140, 110, 70, 0.09);
+  --ui-active: #fbf2df;   /* 列表项悬停/选中：实色，深色下改深 */
 
   --fs-body: 17px;
   --lh-body: 1.95;
@@ -31,6 +32,7 @@ body[data-style="minimal"] {
   --ui-bg: #ffffff;
   --ui-border: rgba(0, 0, 0, 0.08);
   --ui-hover: rgba(0, 0, 0, 0.04);
+  --ui-active: #f2f2f2;
 }
 
 /* 深色 */
@@ -44,12 +46,14 @@ body[data-mode="dark"] {
   --ui-bg: #141413;
   --ui-border: rgba(255, 255, 255, 0.1);
   --ui-hover: rgba(255, 255, 255, 0.06);
+  --ui-active: #2e2b25;
 }
 body[data-mode="dark"][data-style="minimal"] {
   --surface: #17171a;
   --surface-edge: #26262a;
   --ink: #e8e8ea;
   --ink-soft: #9a9aa0;
+  --ui-active: #2b2b30;
 }
 
 * { box-sizing: border-box; }

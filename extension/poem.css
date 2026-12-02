@@ -72,7 +72,7 @@ body {
   align-items: center;
   justify-content: center;
 }
-.qclear:hover { color: var(--accent); background: #f7eeda; }
+.qclear:hover { color: var(--accent); background: var(--ui-active); }
 .qclear svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
 .qpanel {
@@ -101,7 +101,7 @@ body {
   font-family: var(--font-ui);
   color: var(--ink);
 }
-.qpanel .qi:hover, .qpanel .qi.cur { background: #fbf2df; }
+.qpanel .qi:hover, .qpanel .qi.cur { background: var(--ui-active); }
 .qpanel .qi b { font-weight: 600; font-size: 13px; }
 .qpanel .qi span { color: var(--ink-soft); font-size: 12px; margin-left: 6px; }
 .qpanel .qi em { display: block; font-style: normal; color: var(--ink-soft); font-size: 12px; margin-top: 2px;
