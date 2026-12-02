@@ -1160,11 +1160,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 /* ---------- 划词搜索：选中纸面文字后浮出放大镜，点开古诗文网 ---------- */
 const selBtn = document.getElementById('sel-search');
 const hanBtn = document.getElementById('han-btn');
+const localBtn = document.getElementById('local-btn');
 let selText = '';
 
 function hideSelSearch() {
   selBtn.classList.remove('on');
   hanBtn.classList.remove('on');
+  localBtn.classList.remove('on');
   selText = '';
 }
 
@@ -1184,27 +1186,43 @@ function placeSelSearch() {
   const size = selBtn.offsetWidth || 22;
   const x = Math.min(Math.max(4, rect.left + rect.width / 2 - size / 2), window.innerWidth - size - 8);
   const y = Math.min(Math.max(4, rect.bottom + 4), window.innerHeight - size - 8);
-  selBtn.style.left = Math.round(x) + 'px';
-  selBtn.style.top = Math.round(y) + 'px';
+  // 依次外排：本地搜索 → 古诗文网 → 汉典（单字时）。竖排往下、横排往右，贴边时整队翻向
+  const vertical = card.dataset.orient === 'v';
+  const gap = size + 4;
+  const single = [...text].length === 1;
+  const limit = vertical ? window.innerHeight : window.innerWidth;
+  const base = vertical ? y : x;
+  const dir = (base + gap * (single ? 3 : 2) + size > limit - 8) ? -1 : 1;
+  const at = i => {
+    const pos = Math.max(4, Math.min(base + dir * gap * i, limit - size - 8));
+    return vertical ? { left: x, top: pos } : { left: pos, top: y };
+  };
+
+  // selBtn 的坐标接下来会被覆盖，先记下基准
+  let p = at(0);
+  localBtn.style.left = Math.round(p.left) + 'px';
+  localBtn.style.top = Math.round(p.top) + 'px';
+  localBtn.classList.add('on');
+
+  p = at(1);
+  selBtn.style.left = Math.round(p.left) + 'px';
+  selBtn.style.top = Math.round(p.top) + 'px';
   selBtn.classList.add('on');
 
-  // 只选中一个字时，搜索按钮下方再挂一个汉典入口
-  const single = [...text].length === 1;
   hanBtn.classList.toggle('on', single);
   if (single) {
-    let hy = y + size + 4;
-    if (hy + size > window.innerHeight - 8) hy = Math.max(4, y - size - 4);
-    hanBtn.style.left = Math.round(x) + 'px';
-    hanBtn.style.top = Math.round(hy) + 'px';
+    p = at(2);
+    hanBtn.style.left = Math.round(p.left) + 'px';
+    hanBtn.style.top = Math.round(p.top) + 'px';
   }
 }
 
 document.addEventListener('mouseup', e => {
-  if (selBtn.contains(e.target) || hanBtn.contains(e.target)) return;
+  if (selBtn.contains(e.target) || hanBtn.contains(e.target) || localBtn.contains(e.target)) return;
   setTimeout(placeSelSearch, 0);   // 等浏览器把选区落定
 });
 document.addEventListener('mousedown', e => {
-  if (selBtn.contains(e.target) || hanBtn.contains(e.target)) return;
+  if (selBtn.contains(e.target) || hanBtn.contains(e.target) || localBtn.contains(e.target)) return;
   hideSelSearch();
 });
 document.getElementById('paper-fav').addEventListener('click', () => toggleFav());
@@ -1212,6 +1230,7 @@ window.addEventListener('scroll', hideSelSearch, { passive: true, capture: true 
 // 按下按钮时别让选区先被清掉，否则 click 拿不到选中的文字
 selBtn.addEventListener('mousedown', e => e.preventDefault());
 hanBtn.addEventListener('mousedown', e => e.preventDefault());
+localBtn.addEventListener('mousedown', e => e.preventDefault());
 selBtn.addEventListener('click', () => {
   const text = selText || String(window.getSelection() || '').trim();
   if (!text) return;
@@ -1223,6 +1242,27 @@ hanBtn.addEventListener('click', () => {
   if ([...text].length !== 1) return;
   const w = window.open('https://zdic.net/hans/' + encodeURIComponent(text), '_blank');
   if (w) w.opener = null;
+});
+localBtn.addEventListener('click', () => {
+  const text = selText || String(window.getSelection() || '').trim();
+  if (!text) return;
+  hideSelSearch();
+  openLocalSearch(text);
+});
+
+/** 把关键词填进搜索框并立刻检索：划词、标题、首句的本地搜索入口都走这里 */
+function openLocalSearch(text) {
+  const q = String(text || '').trim();
+  if (!q) return;
+  qEl.value = q;
+  const clr = document.getElementById('qclear');
+  if (clr) clr.hidden = false;
+  qEl.focus();
+  runSearch().catch(() => {});
+}
+// 卡片里的悬浮图标（render.js 创建）通过事件把关键词递进来，避免共享层反向依赖页面
+document.addEventListener('poem:local-search', e => {
+  if (e.detail && e.detail.q) openLocalSearch(e.detail.q);
 });
 
 /* ---------- 键盘：翻页 + 复制全文 / 打印 / 收藏 / 历史 ---------- */

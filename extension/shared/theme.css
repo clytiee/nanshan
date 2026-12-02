@@ -216,8 +216,8 @@ body[data-mode="dark"][data-bg="cool"] .paper::after {
   position: absolute;
   z-index: 5;
 }
-.card[data-orient="h"] .title[data-pool]:hover::before { left: 100%; top: 0; bottom: 0; width: 34px; }
-.card[data-orient="v"] .title[data-pool]:hover::before { top: 100%; left: 0; right: 0; height: 34px; }
+.card[data-orient="h"] .title[data-pool]:hover::before { left: 100%; top: 0; bottom: 0; width: 62px; }
+.card[data-orient="v"] .title[data-pool]:hover::before { top: 100%; left: 0; right: 0; height: 62px; }
 
 /* 横排：标题盒子收成文字宽度，提示才能贴住这一行的末尾 */
 .card[data-orient="h"] .title[data-pool] { width: fit-content; }
@@ -239,7 +239,8 @@ body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inlin
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink-soft);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  /* 外圈同色衬底：按钮压在文字上时，把圆形之外的字也盖住 */
+  box-shadow: 0 0 0 4px var(--surface), 0 2px 10px rgba(0, 0, 0, .12);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -260,18 +261,22 @@ body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inlin
 .card[data-orient="h"] .title-search {
   left: 100%;
   top: 50%;
-  margin-left: 6px;
+  margin-left: 34px;
   transform: translateY(-50%);
 }
 .card[data-orient="v"] .title-search {
   top: 100%;
   left: 50%;
-  margin-top: 6px;
+  margin-top: 34px;
   transform: translateX(-50%);
 }
 /* 标签后移，不和搜索按钮叠在一起（覆盖上面 6px 的贴边距离） */
-.card[data-orient="h"] .title[data-pool]::after { margin-left: 34px; }
-.card[data-orient="v"] .title[data-pool]::after { margin-top: 34px; }
+.card[data-orient="h"] .title[data-pool]::after { margin-left: 62px; }
+.card[data-orient="v"] .title[data-pool]::after { margin-top: 62px; }
+
+/* 本地搜索贴着标题（6px），古诗文网排在它外侧（34px） */
+.card[data-orient="h"] .title-search.alt { margin-left: 6px; }
+.card[data-orient="v"] .title-search.alt { margin-top: 6px; }
 
 /* 正文首句悬停浮出的搜索按钮：横排贴这句右侧，竖排贴这句下方 */
 .line-search {
@@ -287,7 +292,8 @@ body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inlin
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink-soft);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, .12);
+  /* 外圈同色衬底：按钮压在文字上时，把圆形之外的字也盖住 */
+  box-shadow: 0 0 0 4px var(--surface), 0 2px 10px rgba(0, 0, 0, .12);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;

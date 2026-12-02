@@ -598,6 +598,22 @@ function flashChar(r) {
   setTimeout(kill, 1200);
 }
 
+/** 本地搜索按钮：点击后把关键词交给页面内的搜索框，不另开窗口 */
+function localSearchButton(query, className) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = className + ' search-local';
+  btn.title = `在扩展内搜索「${query}」`;
+  btn.setAttribute('aria-label', btn.title);
+  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>';
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    // 共享层不直接依赖页面逻辑，递个事件出去
+    document.dispatchEvent(new CustomEvent('poem:local-search', { detail: { q: query } }));
+  });
+  return btn;
+}
+
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
 function wireSearchFirstLine(paper, body, item) {
   if (noHoverSurface()) return;
@@ -618,6 +634,8 @@ function wireSearchFirstLine(paper, body, item) {
     if (w) w.opener = null;
   });
   paper.appendChild(btn);
+  const lbtn = localSearchButton(query, 'line-search');
+  paper.appendChild(lbtn);
 
   // 首句那一截的屏幕矩形：竖排贴在这句下方，横排贴在这句右侧
   const firstRect = () => {
@@ -647,17 +665,33 @@ function wireSearchFirstLine(paper, body, item) {
     const y = vertical
       ? rect.bottom - pRect.top + 4
       : rect.top - pRect.top + (rect.height - h) / 2;
-    btn.style.left = Math.round(x) + 'px';
-    btn.style.top = Math.round(y) + 'px';
+    // 本地搜索贴着这句，古诗文网排在外侧
+    lbtn.style.left = Math.round(x) + 'px';
+    lbtn.style.top = Math.round(y) + 'px';
+    const ox = vertical ? 0 : 28;
+    const oy = vertical ? 28 : 0;
+    btn.style.left = Math.round(Math.min(x + ox, paper.clientWidth - w - 2)) + 'px';
+    btn.style.top = Math.round(Math.min(y + oy, paper.clientHeight - h - 2)) + 'px';
   };
 
   let hideTimer = 0;
-  const show = () => { clearTimeout(hideTimer); place(); btn.classList.add('on'); };
-  const hide = () => { hideTimer = setTimeout(() => btn.classList.remove('on'), 140); };
+  const show = () => {
+    clearTimeout(hideTimer); place();
+    btn.classList.add('on');
+    lbtn.classList.add('on');
+  };
+  const hide = () => {
+    hideTimer = setTimeout(() => {
+      btn.classList.remove('on');
+      lbtn.classList.remove('on');
+    }, 140);
+  };
   anchor.addEventListener('mouseenter', show);
   anchor.addEventListener('mouseleave', hide);
-  btn.addEventListener('mouseenter', show);
-  btn.addEventListener('mouseleave', hide);
+  for (const b of [btn, lbtn]) {
+    b.addEventListener('mouseenter', show);
+    b.addEventListener('mouseleave', hide);
+  }
 }
 
 /** 标题上悬停时，在来源诗库标签前浮出搜索按钮，点击拿标题去古诗文网查 */
@@ -678,15 +712,24 @@ function wireTitleSearch(title, item) {
     if (w) w.opener = null;
   });
   title.appendChild(btn);
+  const lbtn = localSearchButton(query, 'title-search alt');
+  title.appendChild(lbtn);
 
   // 按钮浮在标题盒子外面，用带延迟的显隐把「标题 → 按钮」这段间距连起来
   let hideTimer = 0;
-  const show = () => { clearTimeout(hideTimer); btn.classList.add('on'); };
-  const hide = () => { hideTimer = setTimeout(() => btn.classList.remove('on'), 160); };
+  const show = () => { clearTimeout(hideTimer); btn.classList.add('on'); lbtn.classList.add('on'); };
+  const hide = () => {
+    hideTimer = setTimeout(() => {
+      btn.classList.remove('on');
+      lbtn.classList.remove('on');
+    }, 160);
+  };
   title.addEventListener('mouseenter', show);
   title.addEventListener('mouseleave', hide);
-  btn.addEventListener('mouseenter', show);
-  btn.addEventListener('mouseleave', hide);
+  for (const b of [btn, lbtn]) {
+    b.addEventListener('mouseenter', show);
+    b.addEventListener('mouseleave', hide);
+  }
 }
 
 /** 作者上悬停时浮出搜索按钮，点击打开古诗文网作者页 */
@@ -708,6 +751,8 @@ function wireAuthorSearch(paper, head, item) {
     if (w) w.opener = null;
   });
   paper.appendChild(btn);
+  const lbtn = localSearchButton(author, 'line-search byline-search');
+  paper.appendChild(lbtn);
 
   // 作者那一段的屏幕矩形（byline 里作者在前，朝代在后，按作者字数截出来）
   const authorRect = () => {
@@ -737,17 +782,33 @@ function wireAuthorSearch(paper, head, item) {
     // 靠边时别让按钮跑出纸面
     x = Math.max(2, Math.min(x, paper.clientWidth - w - 2));
     y = Math.max(2, Math.min(y, paper.clientHeight - h - 2));
-    btn.style.left = Math.round(x) + 'px';
-    btn.style.top = Math.round(y) + 'px';
+    // 本地搜索贴着作者，古诗文网排在外侧
+    lbtn.style.left = Math.round(Math.max(2, Math.min(x, paper.clientWidth - w - 2))) + 'px';
+    lbtn.style.top = Math.round(Math.max(2, Math.min(y, paper.clientHeight - h - 2))) + 'px';
+    const ox = vertical ? 0 : 28;
+    const oy = vertical ? 28 : 0;
+    btn.style.left = Math.round(Math.max(2, Math.min(x + ox, paper.clientWidth - w - 2))) + 'px';
+    btn.style.top = Math.round(Math.max(2, Math.min(y + oy, paper.clientHeight - h - 2))) + 'px';
   };
 
   let hideTimer = 0;
-  const show = () => { clearTimeout(hideTimer); place(); btn.classList.add('on'); };
-  const hide = () => { hideTimer = setTimeout(() => btn.classList.remove('on'), 140); };
+  const show = () => {
+    clearTimeout(hideTimer); place();
+    btn.classList.add('on');
+    lbtn.classList.add('on');
+  };
+  const hide = () => {
+    hideTimer = setTimeout(() => {
+      btn.classList.remove('on');
+      lbtn.classList.remove('on');
+    }, 140);
+  };
   byline.addEventListener('mouseenter', show);
   byline.addEventListener('mouseleave', hide);
-  btn.addEventListener('mouseenter', show);
-  btn.addEventListener('mouseleave', hide);
+  for (const b of [btn, lbtn]) {
+    b.addEventListener('mouseenter', show);
+    b.addEventListener('mouseleave', hide);
+  }
 }
 
 /* ---------- 唐诗断行：数据源分行不齐时按固定句式重排 ---------- */

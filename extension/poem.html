@@ -61,11 +61,11 @@
       <div class="lp-head">版式</div>
       <label class="lp-row">
         <span>标题字号</span>
-        <input id="lp-fs-title" type="number" min="10" max="72" step="1" placeholder="自动">
+        <input id="lp-fs-title" type="number" min="10" max="72" step="1" placeholder="默认">
       </label>
       <label class="lp-row">
         <span>正文字号</span>
-        <input id="lp-fs-body" type="number" min="10" max="56" step="1" placeholder="自动">
+        <input id="lp-fs-body" type="number" min="10" max="56" step="1" placeholder="默认">
       </label>
       <label class="lp-row">
         <span>行高</span>
@@ -117,6 +117,9 @@
   </button>
   <button type="button" class="line-search sel-search han-search" id="han-btn" title="在汉典查这个字" aria-label="在汉典查这个字">
     <img src="icons/zdic.svg" alt="">
+  </button>
+  <button type="button" class="line-search sel-search" id="local-btn" title="在扩展内搜索选中文本" aria-label="在扩展内搜索选中文本">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
   </button>
   <canvas class="snow" id="snow"></canvas>
   <script type="module" src="poem.js"></script>
