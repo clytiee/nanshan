@@ -51,6 +51,7 @@ export const DEFAULT_SETTINGS = {
   align: 'right',      // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
   snowEffect: false,    // 展开页：雪花飘落 + 堆积特效（默认关闭）
+  enterEffect: 'lines', // 展开页换首入场：'lines' 逐句浮现 | 'scroll' 卷轴展开 | 'off' 关闭
   vAlign: 'start',      // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中
   // 整页（展开模式）独立的版式：留空 = 跟随上面这组全局默认
   fullFontBody: '',

@@ -382,6 +382,40 @@ body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
 
 .empty { color: var(--ink-faint); font-size: 13px; text-align: center; }
 
+/* 换首：旧纸面先淡出 120ms，再渲染新诗并播入场 */
+.paper.leaving { opacity: 0; transition: opacity .12s ease-out; }
+
+/* 换首入场：逐句浮现 —— 顺序号 --i 由 poem.js 按阅读方向写入 */
+.paper.enter-lines .head,
+.paper.enter-lines .body .clause,
+.paper.enter-lines .gloss {
+  animation: enter-line .42s cubic-bezier(.22, .61, .36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 18) * 45ms);   /* 长诗也压在 800ms 内铺完 */
+}
+.card[data-orient="v"] .paper.enter-lines .head,
+.card[data-orient="v"] .paper.enter-lines .body .clause,
+.card[data-orient="v"] .paper.enter-lines .gloss { animation-name: enter-line-v; }
+@keyframes enter-line {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes enter-line-v {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 换首入场：卷轴 —— 纸面从右（竖排）/ 从上（横排）揭开 */
+.paper.enter-scroll { animation: enter-scroll .6s cubic-bezier(.22, .61, .36, 1) both; }
+.card[data-orient="h"] .paper.enter-scroll { animation-name: enter-scroll-h; }
+@keyframes enter-scroll {
+  from { clip-path: inset(0 0 0 100%); opacity: .35; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes enter-scroll-h {
+  from { clip-path: inset(0 0 100% 0); opacity: .35; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+
 .toast {
   position: fixed;
   left: 50%;

@@ -521,11 +521,81 @@ function syncNoteBtn() {
   }
 }
 
+let enterHandler = null;
+
+/**
+ * 换首入场动效：等排版定型（poem:fitted）后再挂。
+ * 竖排会重建好几次 DOM，提前挂会重播动画、边算边闪。
+ */
+function playEnter() {
+  if (enterHandler) {
+    card.removeEventListener('poem:fitted', enterHandler);
+    enterHandler = null;
+  }
+  const mode = settings.enterEffect || 'lines';
+  if (mode === 'off') return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  enterHandler = () => {
+    card.removeEventListener('poem:fitted', enterHandler);
+    enterHandler = null;
+    const paper = card.querySelector('.paper');
+    if (!paper || !paper.querySelector('.body')) return;
+    if (mode === 'lines') {
+      const nodes = [...paper.querySelectorAll('.head, .body .clause, .gloss')];
+      if (!nodes.length) return;
+      // 按视觉阅读顺序编号：竖排从右往左，横排从上往下
+      const v = card.dataset.orient === 'v';
+      const rect = nodes.map(el => [el, el.getBoundingClientRect()]);
+      rect.sort((a, b) => (v
+        ? (b[1].left - a[1].left) || (a[1].top - b[1].top)
+        : (a[1].top - b[1].top) || (a[1].left - b[1].left)));
+      rect.forEach(([el], i) => el.style.setProperty('--i', String(i)));
+    }
+    paper.classList.remove('enter-lines', 'enter-scroll');
+    void paper.offsetWidth;   // 强制回流，同一首诗连着来两次也能重放
+    paper.classList.add(mode === 'lines' ? 'enter-lines' : 'enter-scroll');
+    // 卷轴用了 clip-path，播完必须摘掉，否则会裁掉纸面外溢的阴影与浮层
+    paper.addEventListener('animationend', () => paper.classList.remove('enter-scroll'), { once: true });
+  };
+  card.addEventListener('poem:fitted', enterHandler);
+}
+
+let fadeTimer = 0;
+
 function paint(item, { push }) {
-  if (item.id !== paintedId) paintedId = item.id;
+  const changed = item.id !== paintedId;
+  if (changed) {
+    paintedId = item.id;
+    // 历史先记，不等淡出结束：连点打断也不会漏记这一首
+    if (push) {
+      cursor = 0;
+      // 记下写入 promise：紧接着点「上一首」时要等它落盘，否则会读到还没更新的列表
+      lastPush = pushHistory(item);
+    }
+  }
+  // 同首重绘（缩放、改版式）直接渲染，不做淡出也不播入场
+  if (!changed) return paintNow(item, { enter: false });
+  // 连点：上一轮还在淡出，立刻切过去，别让它再等一次 120ms
+  if (fadeTimer) { clearTimeout(fadeTimer); fadeTimer = 0; }
+  const paper = card.querySelector('.paper');
+  const anim = (settings.enterEffect || 'lines') !== 'off'
+    && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!anim || !paper || !paper.querySelector('.body')) return paintNow(item, { enter: true });
+  // 旧纸面先淡出 120ms 再换，硬切会让新诗的入场显得突兀
+  paper.classList.add('leaving');
+  fadeTimer = setTimeout(() => {
+    fadeTimer = 0;
+    paintNow(item, { enter: true });
+  }, 120);
+}
+
+function paintNow(item, { enter }) {
   current = item;
   seen.add(item.id);
   syncWidth();
+  // 重建前先摘掉上一首的动效类，避免新节点带着类一起重播
+  const paperEl = card.querySelector('.paper');
+  if (paperEl) paperEl.classList.remove('enter-lines', 'enter-scroll', 'leaving');
   renderPoem(card, item, { ...layoutFor(settings, 'full') }, {
     maxHeight: Math.round(window.innerHeight * (wmode === 'wide' ? 0.82 : 0.76)),
     maxWidth: Math.round(window.innerWidth * 0.95),
@@ -543,11 +613,8 @@ function paint(item, { push }) {
     }
   } catch { /* file:// 下个别环境不允许改地址，忽略 */ }
   isFavorite(item.id).then(v => paintFavState(v));
-  if (push) {
-    cursor = 0;
-    // 记下写入 promise：紧接着点「上一首」时要等它落盘，否则会读到还没更新的列表
-    lastPush = pushHistory(item);
-  }
+  // 只有换了一首诗才播入场；窗口缩放、改版式这类重绘不播
+  if (enter) playEnter();
 }
 
 async function next() {

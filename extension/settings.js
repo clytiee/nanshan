@@ -71,6 +71,7 @@ function paint() {
   $('showNote').checked = settings.showNote !== false;
   $('cleanBrackets').checked = settings.cleanBrackets === true;
   $('snowEffect').checked = settings.snowEffect === true;
+  $('enterEffect').value = settings.enterEffect || 'lines';
   $('printViaShijian').checked = settings.printViaShijian !== false;
   if (document.activeElement !== $('shijianExtId')) $('shijianExtId').value = settings.shijianExtId || '';
   if (document.activeElement !== $('yajiExtId')) $('yajiExtId').value = settings.yajiExtId || '';
@@ -512,7 +513,7 @@ async function boot() {
     update({ pools: { [key]: e.target.checked } });
   });
 
-  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['darkMode', 'darkMode']]) {
+  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect']]) {
     $(id).addEventListener('change', e => update({ [key]: e.target.value }));
   }
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));

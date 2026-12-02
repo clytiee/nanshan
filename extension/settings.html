@@ -59,8 +59,16 @@
           <span>纸面高度</span>
           <input id="paperHeight" type="number" min="40" max="95" step="1" placeholder="68">
         </label>
+        <label class="field">
+          <span>换首动效</span>
+          <select id="enterEffect">
+            <option value="lines">逐句浮现</option>
+            <option value="scroll">卷轴展开</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
       </div>
-      <p class="hint">纸面高度按视口高的百分比算（展开页竖排）。宽度按 1.38 比例跟着高度推导。</p>
+      <p class="hint">纸面高度按视口高的百分比算（展开页竖排）。宽度按 1.38 比例跟着高度推导。「换首动效」只在展开页换诗时播放，系统开启「减少动态效果」时不播放。</p>
       <div class="row">
         <label class="check"><input type="checkbox" id="showMeta"> 显示作者朝代</label>
         <label class="check"><input type="checkbox" id="showNote"> 默认显示赏析</label>
