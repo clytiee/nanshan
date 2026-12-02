@@ -102,8 +102,18 @@ body {
   color: var(--ink);
 }
 .qpanel .qi:hover, .qpanel .qi.cur { background: var(--ui-active); }
-.qpanel .qi b { font-weight: 600; font-size: 13px; }
-.qpanel .qi span { color: var(--ink-soft); font-size: 12px; margin-left: 6px; }
+/* 标题行排成一排：标题 → 作者·朝代 → 集子名。标题是唯一可压缩的，长了就省略，
+   作者和集子名不缩写 */
+.qpanel .qi-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+/* min-width 必须归零，否则长标题撑开 flex 项、省略号不出现。
+   作者与集子名不缩，宽度固定，所以标题总有剩余空间，不会被压没 */
+.qpanel .qi b { font-weight: 600; font-size: 13px; flex: 0 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qpanel .qi span { color: var(--ink-soft); font-size: 12px; }
+.qpanel .qi .qi-sub { flex: 0 0 auto; }
+/* 集子名靠右贴齐，6 字以内才显示（更长的由脚本直接隐藏），顺带作为标题的右边界 */
+.qpanel .qi .qi-coll { flex: 0 0 auto; margin-left: auto; padding-left: 10px; opacity: .75; }
+.qpanel .qi .qi-coll[hidden] { display: none; }
 .qpanel .qi em { display: block; font-style: normal; color: var(--ink-soft); font-size: 12px; margin-top: 2px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qpanel .qn { padding: 7px 9px; color: var(--ink-soft); font-size: 12px; }

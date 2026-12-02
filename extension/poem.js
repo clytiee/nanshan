@@ -1030,23 +1030,50 @@ function hitLineOf(item, key) {
   return hit ? firstLineOf({ lines: [hit] }) : '';
 }
 
+/** 集子名贴在标题行右端。超过 6 字干脆不显示——下拉只有一行的宽度，
+ *  让它撑开或截断都会把标题挤成省略号，宁可留白 */
+function setRowColl(r, name) {
+  const n = String(name || '').trim();
+  if (!r.coll) return;
+  r.collName = n;
+  if (!n || [...n].length > 6) {
+    r.coll.textContent = '';
+    r.coll.hidden = true;
+    return;
+  }
+  r.coll.textContent = n;
+  r.coll.hidden = false;
+}
+
 function qRowEl(r, idx) {
   const b = document.createElement('button');
   b.className = 'qi';
   b.dataset.i = String(idx);
   r.el = b;
+  // 标题行做成一排：标题（可省略）→ 作者·朝代 → 集子名（靠右）
+  const headRow = document.createElement('div');
+  headRow.className = 'qi-head';
   const head = document.createElement('b');
   head.textContent = r.title || '（无题）';
   // 只有词（有词牌）才在标题后接第一句；诗不接
   if (r.isCi && r.first) head.textContent += ' ' + r.first;
   r.head = head;
-  b.appendChild(head);
+  headRow.appendChild(head);
   const sub = [r.author, r.dynasty].filter(Boolean).join('·');
   if (sub) {
     const sp = document.createElement('span');
+    sp.className = 'qi-sub';
     sp.textContent = sub;
-    b.appendChild(sp);
+    headRow.appendChild(sp);
   }
+  const coll = document.createElement('span');
+  coll.className = 'qi-coll';
+  coll.hidden = true;
+  r.coll = coll;
+  headRow.appendChild(coll);
+  b.appendChild(headRow);
+  // 索引只有标题/作者，集子名要等回查诗库后才补得上；全文命中那边已经带着了
+  if (r.collection) setRowColl(r, r.collection);
   // 第二行：命中句；只在标题/作者里命中（正文没有该关键字）时，诗补上正文第一句，词第一行已有就不重复
   const second = r.hit || (r.first && !r.isCi ? r.first : '');
   if (second) {
@@ -1096,6 +1123,7 @@ async function fillFirstLines(rows, token, key) {
     if (r.first) continue;
     const item = await findById(index, r.id).catch(() => null);
     if (token !== qToken) return;
+    if (item && !r.collection) { r.collection = item.collection; setRowColl(r, item.collection); }
     const first = firstLineOf(item);
     const hit = hitLineOf(item, key);
     if (!first && !hit) continue;
@@ -1127,7 +1155,7 @@ async function runSearch() {
   if (token !== qToken) return;
 
   const quick = quickSearch(q);
-  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, first: '', hit: '', isCi: Boolean(e.r) }));
+  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }));
   qRows = quickRows;
   const seen = new Set(qRows.map(r => r.id));
 
@@ -1145,6 +1173,7 @@ async function runSearch() {
       title: item.title,
       author: item.author,
       dynasty: item.dynasty,
+      collection: item.collection,
       first: firstLineOf(item),
       hit: hitLineOf(item, q),
       isCi: Boolean(item.rhythmic) || item.genre === '词',
