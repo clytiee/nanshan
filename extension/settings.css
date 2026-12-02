@@ -137,6 +137,10 @@ select, input[type="text"], input[list], input[type="number"], input:not([type])
   outline: none;
 }
 select:focus, input:focus { border-color: var(--accent); }
+select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 /* datalist 的下拉箭头稍微往左收一点，给清除按钮腾位置 */
 input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px; }
 

@@ -96,18 +96,29 @@ html[data-mode="dark"][data-style="minimal"] { background-color: #17171a; }
 /* 标题与作者默认各自成行（竖排、整页）；浮层横排改为同一行，见 popup.css */
 .head { display: contents; }
 
-/* 宣纸质感：纤维噪点 + 边缘暗角 */
+/* 纸面纹理：靠 data-texture 切换
+   默认「颗粒」是等向细噪声，像复印纸的纸粉；
+   「纤维」把噪声在 x 方向压到极低频率、y 方向保持高频，颗粒被拉成横向细丝，
+   再叠一层低频斑驳模拟纸浆厚薄 */
 body[data-style="paper"] .paper::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 250px 250px;
   mix-blend-mode: multiply;
-  opacity: 0.16;
+  opacity: 0.3;
 }
-body[data-style="paper"] .paper::after {
+body[data-style="paper"][data-texture="fiber"] .paper::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.005 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23s)' opacity='0.55'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0375' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+  background-size: 600px 600px, 240px 240px;
+  opacity: 0.45;
+}
+body[data-style="paper"][data-vignette="1"] .paper::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -116,7 +127,8 @@ body[data-style="paper"] .paper::after {
   background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 body[data-mode="dark"][data-style="paper"] .paper::before { opacity: 0.22; mix-blend-mode: screen; }
-body[data-mode="dark"][data-style="paper"] .paper::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.2) 100%); }
+body[data-mode="dark"][data-style="paper"][data-texture="fiber"] .paper::before { opacity: 0.3; }
+body[data-mode="dark"][data-style="paper"][data-vignette="1"] .paper::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.2) 100%); }
 
 /* 背景 */
 body[data-bg]:not([data-bg="none"]) .paper {
@@ -149,10 +161,10 @@ body[data-mode="dark"][data-bg="cool"] .paper {
 body[data-mode="dark"][data-bg="warm"] .paper::before,
 body[data-mode="dark"][data-bg="cool"] .paper::before {
   mix-blend-mode: multiply;
-  opacity: 0.16;
+  opacity: 0.3;
 }
-body[data-mode="dark"][data-bg="warm"] .paper::after,
-body[data-mode="dark"][data-bg="cool"] .paper::after {
+body[data-mode="dark"][data-bg="warm"][data-vignette="1"] .paper::after,
+body[data-mode="dark"][data-bg="cool"][data-vignette="1"] .paper::after {
   background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 

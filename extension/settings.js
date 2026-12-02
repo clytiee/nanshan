@@ -18,6 +18,8 @@ function toast(text) {
 
 const $ = id => document.getElementById(id);
 let settings;
+/** 设置页滚动位置：刷新或重开后回到上次停留的地方 */
+const SCROLL_KEY = 'settings:scrollY';
 /** 作者池的 key 列表，给"全选"用 */
 let authorKeys = [];
 
@@ -29,6 +31,17 @@ const BG_ITEMS = [
   { key: 'ink', label: '墨黑' },
   { key: 'dusk', label: '暮色' },
 ];
+
+/** 纹理、暗角都依附纸面层，极简风格下置灰 */
+function syncPaperOnlyFields() {
+  const on = $('style').value === 'paper';
+  for (const id of ['texture', 'vignette']) {
+    const el = $(id);
+    if (!el) continue;
+    el.disabled = !on;
+    el.title = on ? '' : '仅「宣纸」风格可用';
+  }
+}
 
 function renderBgList() {
   const list = $('bg-list');
@@ -62,6 +75,9 @@ function paint() {
   $('align').value = settings.align;
   $('vAlign').value = settings.vAlign || 'start';
   $('style').value = settings.style;
+  $('texture').value = settings.texture === 'fiber' ? 'fiber' : 'grain';
+  $('vignette').value = settings.vignette === false ? 'off' : 'on';
+  syncPaperOnlyFields();
   $('darkMode').value = settings.darkMode;
   $('shotDownload').checked = settings.shotDownload !== false;
   $('shotClipboard').checked = settings.shotClipboard === true;
@@ -514,9 +530,11 @@ async function boot() {
     update({ pools: { [key]: e.target.checked } });
   });
 
-  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect']]) {
+  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['texture', 'texture'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect']]) {
     $(id).addEventListener('change', e => update({ [key]: e.target.value }));
   }
+  $('style').addEventListener('change', syncPaperOnlyFields);
+  $('vignette').addEventListener('change', e => update({ vignette: e.target.value !== 'off' }));
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
   $('cleanBrackets').addEventListener('change', e => update({ cleanBrackets: e.target.checked }));
@@ -693,8 +711,18 @@ async function boot() {
     if (settings.darkMode === 'auto') applyBodySettings(settings);
   });
 
-  // 初始化补齐后再归位一次，避免列表插入过程中的滚动锚定偏移
-  requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
+  // 初始化补齐后把滚动位置放回上次离开的地方（列表插入会让浏览器重新锚定，放最后归位）
+  requestAnimationFrame(() => {
+    const y = Number(localStorage.getItem(SCROLL_KEY)) || 0;
+    window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+  });
+  let saveTimer = 0;
+  window.addEventListener('scroll', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      localStorage.setItem(SCROLL_KEY, String(Math.round(window.scrollY)));
+    }, 200);
+  }, { passive: true });
 }
 
 /* ---------- 本机字体 ---------- */
