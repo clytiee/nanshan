@@ -485,7 +485,16 @@ function hideGloss(box, w0) {
 function wireGlossClick(paper, body, box) {
   if (document.body && document.body.dataset.surface === 'print') return;   // 打印台不接点击
 
+  // 划完词顺手一点会连带触发注音，很烦。选区在 mousedown 之后就折叠了，
+  // 所以必须在按下的那一刻快照，click 里再读一定是空的
+  let hadSelection = false;
+  body.addEventListener('mousedown', () => {
+    const sel = window.getSelection();
+    hadSelection = Boolean(sel && !sel.isCollapsed && sel.toString().trim());
+  });
+
   body.addEventListener('click', e => {
+    if (hadSelection) { hadSelection = false; return; }   // 划词后的那一下只当收选区
     if (e.target.closest('.line-search')) return;
     const hit = hanHitAt(e.clientX, e.clientY, body);
     if (!hit) return;
@@ -618,6 +627,29 @@ function localSearchButton(query, className) {
   return btn;
 }
 
+/** 取 root 内第 from–to 个字符的屏幕矩形。
+ *  正文里可能夹着 .tone 之类的内联元素，文本被切成多段，
+ *  所以要按 TreeWalker 顺序累加长度定位，不能只认某个文本节点 */
+function textRect(root, from, to) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let pos = 0;
+  let start = null;
+  let end = null;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const len = node.textContent.length;
+    if (!start && pos + len > from) start = { node, off: from - pos };
+    if (pos + len >= to) { end = { node, off: to - pos }; break; }
+    pos += len;
+  }
+  if (!start || !end) return null;
+  const r = document.createRange();
+  r.setStart(start.node, Math.min(start.off, start.node.textContent.length));
+  r.setEnd(end.node, Math.min(end.off, end.node.textContent.length));
+  const rect = r.getBoundingClientRect();
+  return rect.width || rect.height ? rect : null;
+}
+
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
 function wireSearchFirstLine(paper, body, item) {
   if (noHoverSurface()) return;
@@ -646,14 +678,11 @@ function wireSearchFirstLine(paper, body, item) {
     const text = anchor.textContent || '';
     const m = text.match(/^[^，。；：！？]*[，。；：！？]?/);
     const len = Math.max(1, (m ? m[0] : text).length);
-    const node = [...anchor.childNodes].find(n => n.nodeType === 3 && n.textContent);
-    if (node && node.textContent.length >= len) {
-      const r = document.createRange();
-      r.setStart(node, 0);
-      r.setEnd(node, Math.min(len, node.textContent.length));
-      const rect = r.getBoundingClientRect();
-      if (rect.width || rect.height) return rect;
-    }
+    // 正文可能被 markGlossChars 的 .tone 切成多个文本节点，只认第一个节点会让
+    // 区间落空、退回整句矩形——竖排下整句横跨多列，按钮就跑到整句最末（看着像在
+    // 下一个短句后面）。按整块文本累加长度定位才稳
+    const rect = textRect(anchor, 0, len);
+    if (rect) return rect;
     return anchor.getBoundingClientRect();
   };
 
