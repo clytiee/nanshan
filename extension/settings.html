@@ -68,14 +68,23 @@
           </select>
         </label>
       </div>
+      <div class="row">
+        <label class="field">
+          <span>飘落特效</span>
+          <select id="fallEffect">
+            <option value="none">无</option>
+            <option value="snow">雪花</option>
+            <option value="plum">梅花</option>
+          </select>
+        </label>
+      </div>
       <p class="hint">纸面高度按视口高的百分比算（展开页竖排）。宽度按 1.38 比例跟着高度推导。「换首动效」只在展开页换诗时播放，系统开启「减少动态效果」时不播放。</p>
       <div class="row">
         <label class="check"><input type="checkbox" id="showMeta"> 显示作者朝代</label>
         <label class="check"><input type="checkbox" id="showNote"> 默认显示赏析</label>
         <label class="check"><input type="checkbox" id="cleanBrackets"> 清理括号</label>
-        <label class="check"><input type="checkbox" id="snowEffect"> 雪花特效</label>
       </div>
-      <p class="hint">勾选「清理括号」后，正文里全角（）、半角() 括号及其中的文字都会被去掉。「雪花特效」只在展开页生效，雪花落在纸张上沿和视口底部堆积。</p>
+      <p class="hint">勾选「清理括号」后，正文里全角（）、半角() 括号及其中的文字都会被去掉。「飘落特效」只在展开页生效：雪花落在纸张上沿和视口底部堆成雪脊，梅花则是打旋飘落、落定后停留一会儿再被风卷走。</p>
     </section>
 
     <section class="block">

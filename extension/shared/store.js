@@ -52,7 +52,8 @@ export const DEFAULT_SETTINGS = {
   hideLong: true,       // 不随机超长诗文（正文过长时竖排会横跨很多列）
   align: 'right',      // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
-  snowEffect: false,    // 展开页：雪花飘落 + 堆积特效（默认关闭）
+  fallEffect: 'none',   // 展开页飘落特效：'none' | 'snow' 雪花堆积 | 'plum' 梅花
+  snowEffect: false,    // 已废弃，仅用于把旧的「雪花特效」勾选迁移成 fallEffect
   enterEffect: 'lines', // 展开页换首入场：'lines' 逐句浮现 | 'scroll' 卷轴展开 | 'off' 关闭
   shortcuts: true,      // 展开页键盘快捷键（翻页、复制、打印、收藏、历史）
   vAlign: 'start',      // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中

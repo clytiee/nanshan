@@ -23,6 +23,9 @@ const SCROLL_KEY = 'settings:scrollY';
 /** 作者池的 key 列表，给"全选"用 */
 let authorKeys = [];
 
+/** 飘落特效的取值白名单 */
+const FALL_EFFECTS = ['none', 'snow', 'plum'];
+
 /** 纸面底色（CSS 里按 data-bg 定义，这里负责把选项渲染出来） */
 const BG_ITEMS = [
   { key: 'none', label: '默认' },
@@ -86,7 +89,9 @@ function paint() {
   $('showMeta').checked = settings.showMeta !== false;
   $('showNote').checked = settings.showNote !== false;
   $('cleanBrackets').checked = settings.cleanBrackets === true;
-  $('snowEffect').checked = settings.snowEffect === true;
+  $('fallEffect').value = FALL_EFFECTS.includes(settings.fallEffect)
+    ? settings.fallEffect
+    : (settings.snowEffect === true ? 'snow' : 'none');   // 旧的雪花勾选迁移过来
   $('enterEffect').value = settings.enterEffect || 'lines';
   $('shortcuts').checked = settings.shortcuts !== false;
   $('printViaShijian').checked = settings.printViaShijian !== false;
@@ -530,7 +535,7 @@ async function boot() {
     update({ pools: { [key]: e.target.checked } });
   });
 
-  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['texture', 'texture'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect']]) {
+  for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['texture', 'texture'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect'], ['fallEffect', 'fallEffect']]) {
     $(id).addEventListener('change', e => update({ [key]: e.target.value }));
   }
   $('style').addEventListener('change', syncPaperOnlyFields);
@@ -538,7 +543,6 @@ async function boot() {
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));
   $('showNote').addEventListener('change', e => update({ showNote: e.target.checked }));
   $('cleanBrackets').addEventListener('change', e => update({ cleanBrackets: e.target.checked }));
-  $('snowEffect').addEventListener('change', e => update({ snowEffect: e.target.checked }));
   $('shortcuts').addEventListener('change', e => update({ shortcuts: e.target.checked }));
   $('printViaShijian').addEventListener('change', e => update({ printViaShijian: e.target.checked }));
   $('shijianExtId').addEventListener('input', e => update({ shijianExtId: e.target.value.trim() }));

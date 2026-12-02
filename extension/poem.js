@@ -8,6 +8,7 @@ import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady } from './sh
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
 import { startSnow } from './shared/snow.js';
+import { startPetals } from './shared/petals.js';
 
 const card = document.getElementById('card');
 const toastEl = document.getElementById('toast');
@@ -717,19 +718,30 @@ async function prev() {
   paint(history[idx], { push: false });
 }
 
-/** 雪花特效开关：设置里关掉就整体停掉，画布也不显示 */
-let stopSnow = null;
-function syncSnow(on) {
+/** 飘落特效开关：'none' 关掉、'snow' 雪花、'plum' 梅花；切换时先停旧的再起新的 */
+let stopFall = null;
+let fallNow = null;
+/** 读取生效的特效：fallEffect 优先，旧的 snowEffect 勾选兜底 */
+function fallOf(s) {
+  const v = s && s.fallEffect;
+  if (v === 'snow' || v === 'plum') return v;
+  return s && s.snowEffect === true ? 'snow' : 'none';
+}
+function syncFall(kind) {
   const cv = document.getElementById('snow');
   if (!cv) return;
-  cv.hidden = !on;
-  if (on && !stopSnow) stopSnow = startSnow(cv);
-  else if (!on && stopSnow) { stopSnow(); stopSnow = null; }
+  const want = kind === 'snow' || kind === 'plum' ? kind : 'none';
+  if (want === fallNow) return;
+  if (stopFall) { stopFall(); stopFall = null; }
+  fallNow = want;
+  cv.hidden = want === 'none';
+  if (want === 'snow') stopFall = startSnow(cv);
+  else if (want === 'plum') stopFall = startPetals(cv);
 }
 
 async function boot() {
   settings = await getSettings();
-  syncSnow(settings.snowEffect === true);
+  syncFall(fallOf(settings));
   applyBodySettings(settings, 'full');
   syncWidth();
   index = await loadIndex();
@@ -928,7 +940,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   const next = (area === 'local' || area === 'sync') && changes && changes.settings && changes.settings.newValue;
   if (next && settings) {
     settings = { ...settings, ...next };
-    syncSnow(settings.snowEffect === true);
+    syncFall(fallOf(settings));
   }
   // 另一台设备更新了历史/收藏 → 后台补齐本地缺失的条目
   if (area === 'sync' && index) reconcileFromSync().catch(() => {});
