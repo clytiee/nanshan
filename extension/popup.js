@@ -1,5 +1,5 @@
 import { getSettings, getHistory, pushHistory, isFavorite, toggleFavorite, recentIds } from './shared/store.js';
-import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
+import { loadIndex, pickPoem, registerCustomPools, emptyReason } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, poemGroups } from './shared/render.js';
 import { loadTunePatterns, patternRowsFor } from './shared/tune-lines.js';
@@ -106,7 +106,7 @@ async function next() {
     if (bodyChars(p) <= POPUP_MAX_CHARS && maxColumnChars(p) <= POPUP_MAX_COL_CHARS) break;
   }
   if (!poem) {
-    card.querySelector('.paper').innerHTML = '<div class="empty">诗库为空，请到设置里启用至少一个池</div>';
+    card.querySelector('.paper').innerHTML = `<div class="empty">${await emptyReason(index, settings)}</div>`;
     return;
   }
   cursor = 0;
@@ -229,7 +229,7 @@ card.addEventListener('click', async (e) => {
     index = await loadIndex();
     registerCustomPools(await listCustomPools());
   } catch {
-    card.querySelector('.paper').innerHTML = '<div class="empty">数据未构建，请先运行 npm run build</div>';
+    card.querySelector('.paper').innerHTML = '<div class="empty">找不到 data/index.json，诗库数据缺失，请重新拉取或构建数据目录</div>';
     return;
   }
   await loadTunePatterns();

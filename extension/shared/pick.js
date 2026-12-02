@@ -27,9 +27,72 @@ export async function loadIndex() {
     ...(main || {}),
     pools,
     total: pools.reduce((s, p) => s + (p.count || 0), 0),
+    hasIndex: !!main,
   };
   basePools = pools;
   return indexCache;
+}
+
+/** 池内抽 3 片（首、中、末）探测，返回第一个缺失的分片路径；都在则 null */
+async function probePool(pool) {
+  const shards = pool.shards || [];
+  if (!shards.length) return null;
+  const sample = [...new Set([0, Math.floor((shards.length - 1) / 2), shards.length - 1])];
+  for (const i of sample) {
+    const rel = shards[i];
+    let ok = false;
+    try {
+      const res = await fetch(chrome.runtime.getURL('data/' + rel), { cache: 'no-store' });
+      ok = res.ok;
+      if (res.body) res.body.cancel().catch(() => {});
+    } catch { ok = false; }
+    if (!ok) return rel;
+  }
+  return null;
+}
+
+let validated = false;
+
+/** 并发探测一批文件，返回缺失项对应的 key 集合 */
+async function probeFiles(jobs, limit = 16) {
+  const missing = new Set();
+  let i = 0;
+  const run = async () => {
+    while (i < jobs.length) {
+      const [key, rel] = jobs[i++];
+      let ok = false;
+      try {
+        const res = await fetch(chrome.runtime.getURL('data/' + rel), { cache: 'no-store' });
+        ok = res.ok;
+        if (res.body) res.body.cancel().catch(() => {});
+      } catch { ok = false; }
+      if (!ok) missing.add(key);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, run));
+  return missing;
+}
+
+/**
+ * 校验索引与实际文件：缺失的池/集子只在内存里打标记，不写用户设置。
+ * 数据补回来后刷新页面即恢复，不会留下「被关掉」的残留。
+ */
+export async function validateIndex(index) {
+  if (!index || validated) return index;
+  validated = true;
+  await Promise.all(index.pools.map(async p => {
+    if (p.custom || p.missing || !(p.count > 0)) return;
+    const bad = await probePool(p);
+    if (bad) { p.missing = bad; return; }
+    const jobs = [];
+    for (const [name, files] of Object.entries(p.collectionShards || {})) {
+      for (const rel of files) jobs.push([name, rel]);
+    }
+    if (!jobs.length) return;
+    const missing = await probeFiles(jobs);
+    if (missing.size) p.missingCollections = missing;
+  }));
+  return index;
 }
 
 /** 设置页新增/删除自定义作者池后调用，把它们并入可随机池 */
@@ -39,19 +102,21 @@ export function registerCustomPools(list = []) {
 }
 
 export function activePools(index, settings) {
-  return index.pools.filter(p => p.count > 0 && settings.pools?.[p.key] !== false);
+  return index.pools.filter(p => p.count > 0 && !p.missing && settings.pools?.[p.key] !== false);
 }
 
 async function loadShard(relPath) {
   if (shardCache.has(relPath)) return shardCache.get(relPath);
   try {
     const res = await fetch(chrome.runtime.getURL('data/' + relPath));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     const items = text.split('\n').filter(Boolean).map(line => JSON.parse(line));
     shardCache.set(relPath, items);
     return items;
   } catch (e) {
     console.warn('分片读取失败', relPath, e);
+    shardCache.set(relPath, []);   // 缺失时缓存空，避免一次随机反复 404
     return [];
   }
 }
@@ -77,8 +142,9 @@ function withPool(item, pool) {
   return { ...item, poolKey: pool.key, poolLabel: label };
 }
 
-/** 池内子项是否启用（「诗集」这类池可按单本关掉） */
+/** 池内子项是否启用（「诗集」这类池可按单本关掉；整本文件缺失也按关掉处理） */
 function itemAllowed(item, pool, settings) {
+  if (pool.missingCollections && item.collection && pool.missingCollections.has(item.collection)) return false;
   const cfg = settings && settings.poolItems && settings.poolItems[pool.key];
   if (!cfg) return true;
   const name = item.collection;
@@ -183,8 +249,22 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
   return null;
 }
 
-/** 按 id 精确找回一首（全页/历史跳转用），走索引全池扫描 */
-export async function findById(index, id) {
+/** 取不到诗时的文案：区分「数据文件缺失」与「用户没启用池」 */
+export async function emptyReason(index, settings) {
+  if (!index || !index.hasIndex) return '找不到 data/index.json，诗库数据缺失，请重新拉取或构建数据目录';
+  await validateIndex(index);
+  const missing = index.pools.filter(p => p.missing).length;
+  const usable = index.pools.filter(p => p.count > 0 && !p.missing);
+  const enabled = usable.filter(p => settings?.pools?.[p.key] !== false);
+  if (!enabled.length) {
+    return missing
+      ? `找不到数据文件（${missing} 个池缺失），请重新拉取 data 目录`
+      : '诗库为空，请到设置里启用至少一个池';
+  }
+  return '没有取到可读的诗，请检查数据文件是否完整';
+}
+
+/** 按 id 精确找回一首（全页/历史跳转用），走索引全池扫描 */export async function findById(index, id) {
   for (const pool of index.pools) {
     for (const shard of pool.shards || []) {
       const items = await loadShard(shard);

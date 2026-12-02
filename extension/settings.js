@@ -1,5 +1,5 @@
 import { getSettings, saveSettings, getHistory, clearHistory, seedOutbox, isSyncAvailable } from './shared/store.js';
-import { loadIndex, pickPoem, registerCustomPools } from './shared/pick.js';
+import { loadIndex, pickPoem, registerCustomPools, validateIndex } from './shared/pick.js';
 import { applyBodySettings } from './shared/render.js';
 import { listCustomPools, scanAuthor, saveCustomPool, deleteCustomPool } from './shared/custom-pools.js';
 
@@ -92,9 +92,11 @@ function paint() {
     el.dataset.on = String((el.dataset.bg || 'none') === (settings.bg || 'none'));
   });
   document.querySelectorAll('input[data-pool]').forEach(el => {
+    if (el.disabled) { el.checked = false; return; }   // 数据文件缺失的池：置灰且不勾选
     el.checked = settings.pools[el.dataset.pool] !== false;
   });
   document.querySelectorAll('input[data-pool-item]').forEach(el => {
+    if (el.disabled) { el.checked = false; return; }
     const [poolKey, book] = el.dataset.poolItem.split('|');
     const cfg = (settings.poolItems || {})[poolKey] || {};
     el.checked = cfg[book] !== false;
@@ -102,7 +104,9 @@ function paint() {
   document.querySelectorAll('input[data-poem-all]').forEach(el => {
     if (!poemIndex) return;
     const pool = poemIndex.pools.find(p => p.key === el.dataset.poemAll);
-    const books = Object.keys((pool && pool.collections) || {});
+    if (pool && pool.missing) { el.checked = false; return; }
+    const gone = (pool && pool.missingCollections) || new Set();
+    const books = Object.keys((pool && pool.collections) || {}).filter(b => !gone.has(b));
     const cfg = (settings.poolItems || {})[el.dataset.poemAll] || {};
     const on = books.filter(b => cfg[b] !== false).length;
     el.checked = on === books.length;
@@ -190,6 +194,11 @@ function poolRow(p, { detailed = false, deletable = false } = {}) {
   cb.type = 'checkbox';
   cb.dataset.pool = p.key;
   el.append(name, count, cb);
+  if (p.missing) {
+    el.classList.add('missing');
+    el.title = `找不到数据文件：data/${p.missing}`;
+    cb.disabled = true;
+  }
   if (deletable) {
     el.classList.add('has-del');
     const del = document.createElement('button');
@@ -228,6 +237,13 @@ function poemBookRow(pool, book, count) {
   cb.type = 'checkbox';
   cb.dataset.poolItem = `${pool.key}|${book}`;
   el.append(name, num, cb);
+  const goneBook = pool.missing || pool.missingCollections?.has(book);
+  if (goneBook) {
+    el.classList.add('missing');
+    const file = pool.missing || (pool.collectionShards?.[book] || [])[0];
+    el.title = file ? `找不到数据文件：data/${file}` : '找不到数据文件';
+    cb.disabled = true;
+  }
   return el;
 }
 
@@ -265,6 +281,10 @@ function poemBooksGroup(pool) {
   const name = document.createElement('span');
   const books = Object.entries(pool.collections || {});
   name.textContent = `${pool.label || '诗集'} · ${books.length} 本`;
+  if (pool.missing) {
+    group.classList.add('missing');
+    title.title = `找不到数据文件：data/${pool.missing}`;
+  }
 
   const tools = document.createElement('span');
   tools.className = 'pool-title-tools';
@@ -274,12 +294,14 @@ function poemBooksGroup(pool) {
   const allBox = document.createElement('input');
   allBox.type = 'checkbox';
   allBox.dataset.poemAll = pool.key;
+  if (pool.missing) allBox.disabled = true;
   const allText = document.createElement('span');
   allText.textContent = '全选';
   allWrap.append(allBox, allText);
   allBox.addEventListener('change', () => {
     const cfg = {};
-    for (const [book] of books) cfg[book] = allBox.checked;
+    const gone = pool.missingCollections || new Set();
+    for (const [book] of books) if (!gone.has(book)) cfg[book] = allBox.checked;
     update({ poolItems: { ...(settings.poolItems || {}), [pool.key]: cfg } });
   });
   tools.append(allWrap);
@@ -314,7 +336,7 @@ function buildPoolList() {
 
   const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && !BOOK_POOLS.includes(p.key));
   const customPools = poemIndex.pools.filter(p => p.custom);
-  authorKeys = [...authorPools, ...customPools].map(p => p.key);
+  authorKeys = [...authorPools, ...customPools].filter(p => !p.missing).map(p => p.key);
 
   const group = document.createElement('div');
   group.className = 'pool-group';
@@ -335,6 +357,7 @@ function buildPoolList() {
   const allText = document.createElement('span');
   allText.textContent = '全选';
   allWrap.append(allBox, allText);
+  if (!authorKeys.length) allBox.disabled = true;
   allBox.addEventListener('change', () => {
     const on = allBox.checked;
     if (!on) {
@@ -456,10 +479,12 @@ async function boot() {
 
   try {
     poemIndex = await loadIndex();
+    if (!poemIndex.hasIndex) throw new Error('index.json missing');
+    await validateIndex(poemIndex);
     await loadCustomIntoIndex();
     buildPoolList();
   } catch (e) {
-    $('pool-list').textContent = '数据未构建，请先运行 npm run build';
+    $('pool-list').textContent = '找不到 data/index.json，诗库数据缺失，请重新拉取或构建数据目录';
   }
 
   renderBgList();

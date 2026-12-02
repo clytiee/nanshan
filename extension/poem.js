@@ -1,5 +1,5 @@
 import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync, seedHistoryOnce } from './shared/store.js';
-import { loadIndex, pickPoem, findById, registerCustomPools } from './shared/pick.js';
+import { loadIndex, pickPoem, findById, registerCustomPools, emptyReason } from './shared/pick.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
@@ -553,7 +553,7 @@ function paint(item, { push }) {
 async function next() {
   const item = await pickPoem(index, settings, seen);
   if (!item) {
-    card.querySelector('.paper').innerHTML = '<div class="empty">诗库为空，请到设置里启用至少一个池</div>';
+    card.querySelector('.paper').innerHTML = `<div class="empty">${await emptyReason(index, settings)}</div>`;
     return;
   }
   paint(item, { push: true });

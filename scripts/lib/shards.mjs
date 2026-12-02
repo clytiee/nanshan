@@ -37,21 +37,49 @@ export function packPool(items, size = SHARD_SIZE) {
     let i = 0;
     let n = 0;
     for (; i + size <= list.length; i += size) {
-      groups.push({ name: `${slug}-${String(++n).padStart(3, '0')}`, items: list.slice(i, i + size) });
+      groups.push({
+        name: `${slug}-${String(++n).padStart(3, '0')}`,
+        items: list.slice(i, i + size),
+        collections: [collection],
+      });
     }
     if (i < list.length) tails.push(...list.slice(i));
   }
   let buf = [];
   let t = 0;
+  const flushTail = () => {
+    const cols = new Set();
+    for (const it of buf) if (it.collection) cols.add(it.collection);
+    groups.push({ name: `_tail-${String(++t).padStart(2, '0')}`, items: buf, collections: [...cols] });
+    buf = [];
+  };
   for (const it of tails) {
     buf.push(it);
-    if (buf.length === size) {
-      groups.push({ name: `_tail-${String(++t).padStart(2, '0')}`, items: buf });
-      buf = [];
-    }
+    if (buf.length === size) flushTail();
   }
-  if (buf.length) groups.push({ name: `_tail-${String(++t).padStart(2, '0')}`, items: buf });
+  if (buf.length) flushTail();
   return groups;
+}
+
+/**
+ * 集子 → 分片：每本留首片和末片（去重），体积小又能发现整本缺失。
+ * 整片是指该集子自己的 <slug>-NNN；小集子的余数落在混合的 _tail 片里，
+ * 只有完全没有整片的集子才记尾片——否则删一个尾片会把一堆小集子全判缺失。
+ */
+export function mapCollectionShards(groups, relDir = '') {
+  const all = {};
+  for (const g of groups) {
+    for (const c of g.collections || []) (all[c] = all[c] || []).push(g.name);
+  }
+  const prefix = relDir ? `${relDir.replace(/\\/g, '/')}/` : '';
+  const out = {};
+  for (const [c, names] of Object.entries(all)) {
+    const own = names.filter(n => !n.startsWith('_tail-'));
+    const tails = names.filter(n => n.startsWith('_tail-'));
+    const keep = own.length ? [own[0], own[own.length - 1]] : tails.slice(0, 1);
+    out[c] = [...new Set(keep)].map(n => prefix + n + '.ndjson');
+  }
+  return out;
 }
 
 /** 读回某个池的全部条目（按文件名排序，与写盘顺序一致） */
@@ -67,6 +95,11 @@ export function readPool(dataDir, poolKey) {
 
 /** 重写某个池的全部分片，返回 shards 列表（相对 dataDir 的路径） */
 export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
+  return writePoolPack(dataDir, poolKey, items, { size }).shards;
+}
+
+/** 同 writePool，另外把分片分组交出去（applyPool 用它算 collectionShards） */
+export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
   const dir = path.join(dataDir, poolKey);
   fs.mkdirSync(dir, { recursive: true });
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
@@ -78,19 +111,21 @@ export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
       'utf8',
     );
   }
-  return groups.map(g => `${poolKey}/${g.name}.ndjson`);
+  const shards = groups.map(g => `${poolKey}/${g.name}.ndjson`);
+  return { shards, groups };
 }
 
-/** 写盘 + 同步 index.json 里该池的 count / shards / collections */
+/** 写盘 + 同步 index.json 里该池的 count / shards / collections / collectionShards */
 export function applyPool(index, dataDir, poolKey, items, options) {
   const meta = index.pools.find(p => p.key === poolKey);
   if (!meta) throw new Error('index.json 里没有池 ' + poolKey);
-  const shards = writePool(dataDir, poolKey, items, options);
+  const { shards, groups } = writePoolPack(dataDir, poolKey, items, options);
   const collections = {};
   for (const it of items) if (it.collection) collections[it.collection] = (collections[it.collection] || 0) + 1;
   meta.count = items.length;
   meta.shards = shards;
   meta.collections = collections;
+  meta.collectionShards = mapCollectionShards(groups, poolKey);
   return { count: items.length, shards, collections };
 }
 

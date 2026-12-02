@@ -165,6 +165,12 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
 .pool .name { font-size: 14px; color: var(--ink); }
 .pool .count { font-size: 12px; color: var(--ink-faint); margin-left: 10px; }
 .pool input { accent-color: var(--accent); }
+/* 数据文件缺失：置灰不可勾选，光标不提示可点；具体缺哪个文件在 title 里 */
+.pool.missing { opacity: .45; cursor: default; }
+.pool.missing .name, .pool.missing .count { color: var(--ink-faint); }
+.pool.missing input { cursor: not-allowed; }
+.pool-group.missing .pool-grid { opacity: .45; }
+.pool-group.missing > .pool-group-title { opacity: .45; }
 
 /* 按作者分组 */
 .pool-group { margin-top: 4px; }

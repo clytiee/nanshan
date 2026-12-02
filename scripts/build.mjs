@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { packPool, SHARD_SIZE } from './lib/shards.mjs';
+import { packPool, SHARD_SIZE, mapCollectionShards } from './lib/shards.mjs';
 import { stanzaFields } from './lib/stanzas.mjs';
 
 const require = createRequire(import.meta.url);
@@ -358,6 +358,7 @@ function writePool(pool, items) {
     count: items.length,
     shards,
     collections: byCollection,
+    collectionShards: mapCollectionShards(groups, relDir.replace(/\\/g, '/')),
     ...(hasAuthors ? { bookAuthors } : {}),
     ...(pool.offline ? { offline: true } : {}),
   };

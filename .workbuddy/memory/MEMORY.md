@@ -43,6 +43,15 @@ README 面向使用者，只写数据来源、口径、入库结果、局限与�
 
 有人提议把 `extension/data` 压缩入 git，已否决：git 本身 zlib + delta，实测入库 112MB 文本的 `.git` 在全历史（72 提交）下只有 53MB；打成单个归档每重建一次全量重存，还会失去未变分片的 blob 复用，收益为负。`search-index.json`（12.9MB）虽是派生数据，也一并在库内保留，不单独剥离。
 
+## 数据缺失的热插拔（2026-12-02）
+
+池和集子的数据文件缺失时，设置里对应项置灰、不可勾，`title` 给具体路径，随机时直接跳过——诗库可整块增删。
+
+- 校验在 `pick.js` 的 `validateIndex()`：池抽首/中/末 3 片，通过后再按 `index.json` 的 `collectionShards` 逐本抽首/末片；并发 16。
+- `collectionShards` 是构建产出的元数据（`mapCollectionShards`），**只记首、末片**；尾片只给「完全没有自己整片」的小集子记，否则删一个 `_tail` 会误伤一片小集子。
+- **只写内存，不回写 `settings.pools` / `poolItems`**。数据补回来刷新即恢复，不会留下「永久关掉」的残留。
+- 索引缺失（index.json 不在）单独提示，不能笼统说「诗库为空」。
+
 ## 工作记忆机制（2026-12-01）
 
 用户两台电脑交替工作，`.workbuddy/memory/` 已入库（`.gitignore` 用 `.workbuddy/*` + `!.workbuddy/memory/` 放行），靠 git pull/push 在两台机器间同步。仓库是 public，日志无敏感信息。
