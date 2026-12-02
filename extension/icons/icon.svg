@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="ink" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#98332a"/>
+      <stop offset="62%" stop-color="#8c2b22"/>
+      <stop offset="100%" stop-color="#701f19"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ink)"/>
+  <rect x="17" y="17" width="478" height="478" rx="96" fill="none"
+        stroke="#faf4e6" stroke-opacity="0.26" stroke-width="9"/>
+  <text x="250" y="392" text-anchor="middle"
+        font-family="SimSun, Songti SC, Noto Serif CJK SC, serif"
+        font-size="379" fill="#faf4e6">诗</text>
+</svg>
