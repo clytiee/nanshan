@@ -143,6 +143,8 @@ npm run build          # 全部池
 npm run build:core     # 只重建精选集
 ```
 
+图标由 `extension/icons/icon.svg` 生成，改完跑 `node scripts/make-icons.mjs`（需本机装有 Chrome；字形用方正金陵，缺这个字体会回退宋体并在命令行提示）。
+
 ## 安装
 
 暂无商店版本，等版本稳定后会以 GitHub Release 的 zip 包分发（Chrome 稳定版会拦截非商店来源的 `.crx`，所以给的是解压包，不是 crx）。
