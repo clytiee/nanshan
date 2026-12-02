@@ -197,6 +197,15 @@ body {
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn.icon { width: 32px; height: 32px; padding: 0; }
 .btn.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 纸张三态：默认双箭头 → 大纸四角外扩 → 全屏四角内收 */
+.btn.icon[data-act="wide"] .ic-max,
+.btn.icon[data-act="wide"] .ic-shrink { display: none; }
+.btn.icon[data-act="wide"][data-level="1"] .ic-wide { display: none; }
+.btn.icon[data-act="wide"][data-level="1"] .ic-max { display: block; }
+.btn.icon[data-act="wide"][data-level="2"] .ic-wide,
+.btn.icon[data-act="wide"][data-level="2"] .ic-max { display: none; }
+.btn.icon[data-act="wide"][data-level="2"] .ic-shrink { display: block; }
 .btn.icon[data-on="true"] { color: var(--accent); }
 .btn.icon[data-on="true"] svg { fill: none; }
 
@@ -330,12 +339,48 @@ body {
 .card[data-orient="v"] { width: min(92vw, calc(var(--paper-h-v) * 1.38)); }
 
 /* 加宽：纸面占视口 95%，同时放开左右留白 */
-body[data-wmode="wide"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }
-body[data-wmode="wide"] .card { width: 95vw; }
+body[data-wmode="wide"] { height: 100vh; overflow: hidden; }
+body[data-wmode="wide"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; padding-top: 2vh; padding-bottom: 2vh; min-height: 0; }
+body[data-wmode="wide"] .card { width: 95vw; max-height: 100%; }
 /* 竖排宽度由纸面高度推导，加宽时把纸面一并放大（82vh），比例仍是 1.38 */
 body[data-wmode="wide"] .card[data-orient="v"] { width: min(95vw, calc(82vh * 1.38)); }
 body[data-wmode="wide"] .card[data-orient="v"] .paper,
-body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; }
+body[data-wmode="wide"] .card[data-orient="v"] { min-height: 82vh; max-height: 82vh; }
+/* 横排内容超出时在纸面内部滚动，不撑出页面级滚动条 */
+body[data-wmode="wide"] .card[data-orient="h"] .paper { overflow-y: auto; max-height: 100%; }
+
+/* 全屏：纸面铺满工具栏以下的视口，去掉留白、圆角、边框与投影。
+   高度交给 flex 撑满剩余空间，不再写 100vh，否则叠上顶栏会撑出竖向滚动条；
+   body 锁死一屏高，避免内容溢出时再长出滚动条 */
+body[data-wmode="full"] {
+  --paper-h-v: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+body[data-wmode="full"] .stage {
+  padding: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body[data-wmode="full"] .card {
+  width: 100vw;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body[data-wmode="full"] .card[data-orient="v"] { width: 100vw; }
+/* renderPoem 排版时会给纸面写内联高度，全屏要铺满，这里用 !important 压过内联 */
+body[data-wmode="full"] .card[data-orient="v"] .paper,
+body[data-wmode="full"] .card[data-orient="h"] .paper {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding-top: 3vh;
+  padding-bottom: 3vh;
+}
 
 /* 自适应：宽度贴合内容，短诗可比默认窄（脚本下限 360px），最多到视口 95% */
 body[data-wmode="fit"] .stage { padding-left: 2.5vw; padding-right: 2.5vw; }

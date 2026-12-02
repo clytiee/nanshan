@@ -20,13 +20,18 @@ let lastPush = Promise.resolve();
 const seen = new Set();
 let paintedId = null;
 
-// 宽度模式：'' 默认 820px / 'wide' 视口 95% / 'fit' 贴合内容（上限 95%），跨会话记住
+// 宽度模式：'' 默认 820px / 'wide' 视口 95% / 'full' 铺满视口 / 'fit' 贴合内容（上限 95%），跨会话记住
 let wmode = localStorage.getItem('poem-wmode') || (localStorage.getItem('poem-wide') === '1' ? 'wide' : '');
+const WIDE_TITLES = { '': '纸张加大', wide: '纸张全屏', full: '恢复默认纸张' };
 function syncWidth() {
   document.body.dataset.wmode = wmode;
   const wideBtn = document.querySelector('[data-act="wide"]');
   const fitBtn = document.querySelector('[data-act="fit"]');
-  if (wideBtn) wideBtn.dataset.on = String(wmode === 'wide');
+  if (wideBtn) {
+    wideBtn.dataset.on = String(wmode === 'wide' || wmode === 'full');
+    wideBtn.dataset.level = wmode === 'full' ? '2' : wmode === 'wide' ? '1' : '0';
+    wideBtn.title = WIDE_TITLES[wmode] || WIDE_TITLES[''];
+  }
   if (fitBtn) fitBtn.dataset.on = String(wmode === 'fit');
 }
 
@@ -54,7 +59,7 @@ function applyWidthMode(card) {
   if (!paper) return;
   card.style.width = '';
   // 列数多、纸面放不下时默认档也会按内容加宽（上限视口 95%），避免标题列被挤出；fit 档允许比默认更窄
-  if (wmode === 'wide' || document.body.dataset.orient !== 'v') return;
+  if (wmode === 'wide' || wmode === 'full' || document.body.dataset.orient !== 'v') return;
   const base = card.getBoundingClientRect().width;      // 清掉内联后的默认宽
   card.style.width = 'max-content';                     // 竖排按内容自然分列
   const natural = Math.ceil(card.getBoundingClientRect().width);
@@ -903,8 +908,14 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
     chrome.runtime.openOptionsPage();
   } else if (act === 'layout') {
     togglePanel(panel.hidden);
-  } else if (act === 'wide' || act === 'fit') {
-    wmode = wmode === act ? '' : act;
+  } else if (act === 'wide') {
+    // 三态循环：默认 → 大纸 → 全屏 → 默认
+    wmode = wmode === '' ? 'wide' : wmode === 'wide' ? 'full' : '';
+    localStorage.setItem('poem-wmode', wmode);
+    syncWidth();
+    paint(current, { push: false });
+  } else if (act === 'fit') {
+    wmode = wmode === 'fit' ? '' : 'fit';
     localStorage.setItem('poem-wmode', wmode);
     syncWidth();
     paint(current, { push: false });
