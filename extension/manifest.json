@@ -6,7 +6,7 @@
   "permissions": ["storage", "unlimitedStorage", "downloads", "clipboardWrite"],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "随机一首"
+    "default_title": "随机一首，邂逅美丽诗词。"
   },
   "options_page": "settings.html",
   "icons": {
