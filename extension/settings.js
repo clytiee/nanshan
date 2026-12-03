@@ -1,4 +1,8 @@
-import { getSettings, saveSettings, getHistory, clearHistory, seedOutbox, isSyncAvailable } from './shared/store.js';
+import { getSettings, saveSettings, getHistory, clearHistory, seedOutbox, isSyncAvailable, applyRemoteSettings } from './shared/store.js';
+import {
+  canSync, getSyncKey, setSyncKey, makeSyncKey, isValidKey,
+  pullCloud, pushCloud, getLocalTs, setLocalTs,
+} from './shared/cloud-settings.js';
 import { loadIndex, pickPoem, registerCustomPools, validateIndex } from './shared/pick.js';
 import { applyBodySettings, TEXTURES } from './shared/render.js';
 import { listCustomPools, scanAuthor, saveCustomPool, deleteCustomPool } from './shared/custom-pools.js';
@@ -503,12 +507,34 @@ async function boot() {
   try {
     poemIndex = await loadIndex();
     if (!poemIndex.hasIndex) throw new Error('index.json missing');
-    await validateIndex(poemIndex);
+    // 不在打开设置页时自动校验：网站版每个文件都是一次真实请求，几百个分片就是几百次往返。
+    // 改成按需——点「检查数据文件」才跑，结论缓存一天。
     await loadCustomIntoIndex();
     buildPoolList();
   } catch (e) {
     $('pool-list').textContent = '找不到 data/index.json，诗库数据缺失，请重新拉取或构建数据目录';
   }
+
+  $('check-files').addEventListener('click', async () => {
+    if (!poemIndex) return;
+    const btn = $('check-files');
+    const st = $('check-files-status');
+    btn.disabled = true;
+    st.textContent = '检查中…';
+    try {
+      await validateIndex(poemIndex);
+      buildPoolList();
+      const badPools = poemIndex.pools.filter(p => p.missing).length;
+      const badCols = poemIndex.pools.reduce((s, p) => s + (p.missingCollections ? p.missingCollections.size : 0), 0);
+      st.textContent = (badPools || badCols)
+        ? `发现 ${badPools} 个池、${badCols} 本集子的文件缺失，见下方标记`
+        : '数据文件完整';
+    } catch (e) {
+      st.textContent = '检查失败：' + (e && e.message ? e.message : '未知错误');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   renderBgList();
   paint();
@@ -710,6 +736,74 @@ async function boot() {
       ? `已推送 ${r.count} 首（${r.chunks} 块），另一台设备打开插件即可拉取`
       : `推送失败：${r.error || '云同步不可用'}`);
   });
+
+  /* ---------- 跨设备同步 ---------- */
+  {
+    const keyEl = $('sync-key');
+    const statusEl = $('sync-status');
+    if (!canSync) {
+      keyEl.disabled = true;
+      $('sync-gen').disabled = true;
+      $('sync-copy').disabled = true;
+      $('sync-apply').disabled = true;
+      statusEl.textContent = '仅在网页版可用（扩展版设置本来就跟着浏览器走）';
+    } else {
+      (async () => {
+        const key = await getSyncKey();
+        keyEl.value = key;
+        if (!key) {
+          statusEl.textContent = '还没有同步码。生成一个，或粘贴别处那串。';
+          return;
+        }
+        const remote = await pullCloud(key);
+        const ts = await getLocalTs();
+        if (!remote) statusEl.textContent = '同步码已设置，云端还没有记录（改任意设置后会自动上传）';
+        else if (remote.updatedAt > ts) statusEl.textContent = '云端有更新的设置，下次打开会自动拉取';
+        else statusEl.textContent = `已同步 · 云端更新于 ${new Date(remote.updatedAt).toLocaleString()}`;
+      })();
+
+      $('sync-gen').addEventListener('click', async () => {
+        const key = makeSyncKey();
+        await setSyncKey(key);
+        keyEl.value = key;
+        const settings = await getSettings();
+        const ts = Date.now();
+        await setLocalTs(ts);
+        const ok = await pushCloud(key, settings, ts);
+        statusEl.textContent = ok ? '已生成并上传当前设置' : '已生成，但上传失败（检查网络）';
+        toast(ok ? '同步码已生成' : '已生成，上传失败');
+      });
+
+      $('sync-copy').addEventListener('click', async () => {
+        const key = keyEl.value.trim();
+        if (!key) { toast('先填或生成一个同步码'); return; }
+        try {
+          await navigator.clipboard.writeText(key);
+          toast('同步码已复制');
+        } catch (e) {
+          keyEl.select();
+          toast('已选中，按 Ctrl+C 复制');
+        }
+      });
+
+      $('sync-apply').addEventListener('click', async () => {
+        const key = keyEl.value.trim();
+        if (!isValidKey(key)) { toast('同步码格式不对（16–64 位字母数字）'); return; }
+        await setSyncKey(key);
+        const remote = await pullCloud(key);
+        if (!remote) {
+          statusEl.textContent = '这个同步码云端还没有记录，改个设置就会自动上传';
+          toast('云端暂无记录，已开始使用该码');
+          return;
+        }
+        await applyRemoteSettings(remote.settings);
+        await setLocalTs(remote.updatedAt);
+        statusEl.textContent = '已从云端拉取设置';
+        toast('设置已同步，即将刷新');
+        setTimeout(() => location.reload(), 400);
+      });
+    }
+  }
 
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (settings.darkMode === 'auto') applyBodySettings(settings);

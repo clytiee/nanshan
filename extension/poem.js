@@ -1,5 +1,7 @@
-import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync, seedHistoryOnce } from './shared/store.js';
-import { loadIndex, pickPoem, findById, registerCustomPools, emptyReason } from './shared/pick.js';
+import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync, seedHistoryOnce, getRecentPools, rememberPool, applyRemoteSettings, syncLibraryOnBoot } from './shared/store.js';
+import { syncOnBoot } from './shared/cloud-settings.js';
+import { loadIndex, pickPoem, findById, registerCustomPools, emptyReason, shardFor, quickFetch } from './shared/pick.js';
+import { reportHit, locate } from './shared/locate.js';
 import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
@@ -572,6 +574,16 @@ function toast(text) {
   toast._t = setTimeout(() => { toastEl.hidden = true; }, 1500);
 }
 
+/**
+ * 打开站内页面（历史 / 设置）。网页版统一开新标签，别把当前这首换掉；
+ * 扩展里 tabs.create 同样是新标签，行为一致。
+ */
+function openPage(page) {
+  const url = chrome.runtime.getURL(page);
+  if (location.protocol.startsWith('http')) window.open(url, '_blank', 'noopener');
+  else chrome.tabs.create({ url });
+}
+
 function syncNoteBtn() {
   const noteBtn = document.querySelector('[data-act="note"]');
   const noteEl = card.querySelector('.note');
@@ -669,9 +681,29 @@ function paint(item, { push }) {
   }, 120);
 }
 
+/**
+ * 告诉定位服务「这首诗在哪一片」。
+ * 从分片读来的诗直接有分片记录；从历史里点开的诗这次会话没读过任何分片，
+ * 就先问一次定位服务，问到再报——不阻塞任何渲染。
+ */
+function reportSeen(item) {
+  const shard = shardFor(item.id);
+  if (shard) {
+    reportHit(item.id, item.poolKey, shard);
+    return;
+  }
+  locate(item.id)
+    .then(found => { if (found) reportHit(item.id, found.poolKey, found.shard); })
+    .catch(() => {});
+}
+
 function paintNow(item, { enter }) {
   current = item;
   seen.add(item.id);
+  // 记下这首诗来自哪个池、哪个分片：下次点开同一条链接能直奔那一片，
+  // 网站上还会顺手报给定位服务，让分享出去的人也能一次命中
+  if (item.poolKey) rememberPool(item.poolKey);
+  reportSeen(item);
   syncWidth();
   // 重建前先摘掉上一首的动效类，避免新节点带着类一起重播
   const paperEl = card.querySelector('.paper');
@@ -741,6 +773,10 @@ function syncFall(kind) {
 }
 
 async function boot() {
+  // 网站版：先看一眼云端有没有更新的设置，有就覆盖本地并重载（很快，离线直接跳过）
+  await syncOnBoot(applyRemoteSettings);
+  // 再把云端的历史 / 收藏并进来（纯增量，失败不影响首屏）
+  syncLibraryOnBoot().catch(() => {});
   settings = await getSettings();
   syncFall(fallOf(settings));
   applyBodySettings(settings, 'full');
@@ -752,7 +788,7 @@ async function boot() {
 
   if (wantId) {
     const history = await getHistory();
-    const hit = history.find(h => h.id === wantId) || await findById(index, wantId);
+    const hit = history.find(h => h.id === wantId);
     if (hit) {
       const at = history.findIndex(h => h.id === hit.id);
       // 不在历史里时游标置 -1，"上一首"才会从最新的那条开始
@@ -760,6 +796,28 @@ async function boot() {
       paint(hit, { push: false });
       return;
     }
+    // 网站版先问一句服务端：能直接递诗就省掉"先拉一个随机分片垫场"，
+    // 通常几十毫秒；扩展里这一步立即返回 null，不影响原来的流程。
+    const quick = await quickFetch(wantId);
+    if (quick) {
+      cursor = -1;
+      paint(quick, { push: false });
+      return;
+    }
+    // 本地没有这条记录（多半是别人分享来的链接）：
+    // 先出一首诗，别把人晾在「载入中」，后台再去找指定那一首，
+    // 找到就换过来——但用户已经自己翻页了就别打扰。
+    await next();
+    const atStart = paintedId;
+    findById(index, wantId, { recent: await getRecentPools() })
+      .then(found => {
+        if (!found) return;
+        if (paintedId !== atStart) return;
+        cursor = -1;
+        paint(found, { push: false });
+      })
+      .catch(() => {});
+    return;
   }
   const history = await getHistory();
   history.slice(0, 30).forEach(h => seen.add(h.id));
@@ -1002,9 +1060,11 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
   } else if (act === 'yaji') {
     await excerptToYaji();
   } else if (act === 'history') {
-    location.href = 'history.html';
+    openPage('history.html');
   } else if (act === 'settings') {
-    chrome.runtime.openOptionsPage();
+    // 扩展里选项页本身就是独立标签；网页版必须显式开新标签，否则会顶掉正在读的诗
+    if (location.protocol.startsWith('http')) openPage('settings.html');
+    else chrome.runtime.openOptionsPage();
   } else if (act === 'layout') {
     togglePanel(panel.hidden);
   } else if (act === 'wide') {
@@ -1546,7 +1606,7 @@ document.addEventListener('keydown', e => {
       toggleFav().catch(() => {});
     } else if (key === 'h') {
       e.preventDefault();
-      location.href = 'history.html';
+      openPage('history.html');
     }
     return;
   }

@@ -1,9 +1,17 @@
 import { getCustomPool } from './custom-pools.js';
+import { locate, fetchPoem } from './locate.js';
 
 let indexCache = null;
 let basePools = [];
 let customPools = [];
 const shardCache = new Map();
+// 条目 id → 所在分片：上网时把「这首诗在哪一片」报给定位服务，自己回看时也能少扫
+const shardOf = new Map();
+
+/** 条目落在哪个分片（未加载过的分片没有记录，返回空串） */
+export function shardFor(id) {
+  return shardOf.get(id) || '';
+}
 
 async function loadIndexFile(name) {
   try {
@@ -33,6 +41,20 @@ export async function loadIndex() {
   return indexCache;
 }
 
+/**
+ * 探一个文件在不在。
+ * 用 HEAD：网站版每个分片都是一次真实 HTTP 往返，GET 就算 cancel 也已经把几百 KB 拉过来了。
+ */
+async function probeOne(rel) {
+  try {
+    const res = await fetch(chrome.runtime.getURL('data/' + rel), { method: 'HEAD', cache: 'no-store' });
+    if (res.body) res.body.cancel().catch(() => {});
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 /** 池内抽 3 片（首、中、末）探测，返回第一个缺失的分片路径；都在则 null */
 async function probePool(pool) {
   const shards = pool.shards || [];
@@ -40,36 +62,56 @@ async function probePool(pool) {
   const sample = [...new Set([0, Math.floor((shards.length - 1) / 2), shards.length - 1])];
   for (const i of sample) {
     const rel = shards[i];
-    let ok = false;
-    try {
-      const res = await fetch(chrome.runtime.getURL('data/' + rel), { cache: 'no-store' });
-      ok = res.ok;
-      if (res.body) res.body.cancel().catch(() => {});
-    } catch { ok = false; }
-    if (!ok) return rel;
+    if (!(await probeOne(rel))) return rel;
   }
   return null;
 }
 
 let validated = false;
 
-/** 并发探测一批文件，返回缺失项对应的 key 集合 */
+const VALIDATE_TTL = 24 * 3600 * 1000;
+const VALIDATE_KEY = 'validateCache';
+
+/** 校验结论缓存一天。网站版每探一个文件就是一次请求，没必要每次开页都重来 */
+async function readValidateCache(sig) {
+  try {
+    const got = await chrome.storage.local.get(VALIDATE_KEY);
+    const c = got && got[VALIDATE_KEY];
+    if (!c || c.sig !== sig || (Date.now() - (c.ts || 0)) > VALIDATE_TTL) return null;
+    return c;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeValidateCache(obj) {
+  try {
+    await chrome.storage.local.set({ [VALIDATE_KEY]: obj });
+  } catch (e) { /* 存不下就下次再探 */ }
+}
+
+/** 并发探测一批文件，返回缺失项对应的 key 集合。每个集子最多探 3 个文件，够发现整本缺失 */
 async function probeFiles(jobs, limit = 16) {
+  const perKey = new Map();
+  for (const [key, rel] of jobs) {
+    if (!perKey.has(key)) perKey.set(key, []);
+    perKey.get(key).push(rel);
+  }
+  const picked = [];
+  for (const [key, list] of perKey) {
+    if (list.length <= 3) { for (const rel of list) picked.push([key, rel]); continue; }
+    const step = list.length / 3;
+    for (let i = 0; i < 3; i++) picked.push([key, list[Math.floor(i * step)]]);
+  }
   const missing = new Set();
   let i = 0;
   const run = async () => {
-    while (i < jobs.length) {
-      const [key, rel] = jobs[i++];
-      let ok = false;
-      try {
-        const res = await fetch(chrome.runtime.getURL('data/' + rel), { cache: 'no-store' });
-        ok = res.ok;
-        if (res.body) res.body.cancel().catch(() => {});
-      } catch { ok = false; }
-      if (!ok) missing.add(key);
+    while (i < picked.length) {
+      const [key, rel] = picked[i++];
+      if (!(await probeOne(rel))) missing.add(key);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, run));
+  await Promise.all(Array.from({ length: Math.min(limit, picked.length) }, run));
   return missing;
 }
 
@@ -80,18 +122,40 @@ async function probeFiles(jobs, limit = 16) {
 export async function validateIndex(index) {
   if (!index || validated) return index;
   validated = true;
+
+  const sig = [
+    index.total || 0,
+    index.pools.length,
+    index.pools.reduce((s, p) => s + ((p.shards || []).length), 0),
+  ].join('|');
+  const cached = await readValidateCache(sig);
+  if (cached) {
+    for (const p of index.pools) {
+      if (cached.missing && cached.missing[p.key]) p.missing = cached.missing[p.key];
+      const cols = cached.missingCollections && cached.missingCollections[p.key];
+      if (cols && cols.length) p.missingCollections = new Set(cols);
+    }
+    return index;
+  }
+
+  const missPool = {};
+  const missCols = {};
   await Promise.all(index.pools.map(async p => {
     if (p.custom || p.missing || !(p.count > 0)) return;
     const bad = await probePool(p);
-    if (bad) { p.missing = bad; return; }
+    if (bad) { p.missing = bad; missPool[p.key] = bad; return; }
     const jobs = [];
     for (const [name, files] of Object.entries(p.collectionShards || {})) {
       for (const rel of files) jobs.push([name, rel]);
     }
     if (!jobs.length) return;
     const missing = await probeFiles(jobs);
-    if (missing.size) p.missingCollections = missing;
+    if (missing.size) {
+      p.missingCollections = missing;
+      missCols[p.key] = [...missing];
+    }
   }));
+  await writeValidateCache({ sig, ts: Date.now(), missing: missPool, missingCollections: missCols });
   return index;
 }
 
@@ -112,6 +176,7 @@ async function loadShard(relPath) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     const items = text.split('\n').filter(Boolean).map(line => JSON.parse(line));
+    for (const it of items) if (it && it.id && !shardOf.has(it.id)) shardOf.set(it.id, relPath);
     shardCache.set(relPath, items);
     return items;
   } catch (e) {
@@ -264,15 +329,86 @@ export async function emptyReason(index, settings) {
   return '没有取到可读的诗，请检查数据文件是否完整';
 }
 
-/** 按 id 精确找回一首（全页/历史跳转用），走索引全池扫描 */export async function findById(index, id) {
-  for (const pool of index.pools) {
-    for (const shard of pool.shards || []) {
-      const items = await loadShard(shard);
-      const hit = items.find(x => x.id === id);
-      if (hit) return withPool(hit, pool);
+/**
+ * 深链抢跑：让服务端直接递诗，最多等 timeout 毫秒。
+ * 命中就省掉「先拉一个随机分片垫场」；超时返回 null，调用方照常出随机诗。
+ * 超时后那次请求仍在进行，回来也不会被使用，没有副作用。
+ */
+export async function quickFetch(id, timeout = 800) {
+  if (!id) return null;
+  const remote = await Promise.race([
+    fetchPoem(id),
+    new Promise(resolve => setTimeout(() => resolve(null), timeout)),
+  ]);
+  if (!remote) return null;
+  const pools = (indexCache && indexCache.pools) || [];
+  const pool = pools.find(p => p.key === remote.poolKey) || { key: remote.poolKey, label: remote.poolKey };
+  const item = withPool(remote.item, pool);
+  if (remote.shard) shardOf.set(item.id, remote.shard);
+  return item;
+}
+
+/**
+ * 按 id 精确找回一首（分享链接、历史跳转用）。
+ *
+ * 扫描策略，从便宜到贵：
+ * 1. 让服务端直接把这首诗递过来——一次请求，不下载分片（网站专有，扩展里返回 null）
+ * 2. 服务端只给位置，自己拉那一个分片
+ * 3. 最近访问过的池（本机记录，回看自己的历史多半落在这里）
+ * 4. 其余池，16 路并发扫，超过 deadline 就放弃
+ *
+ * 并发是关键：以前是逐片 await，扫上千个分片要上千个网络往返；
+ * 并发后同样的量级只需几十轮。
+ */
+export async function findById(index, id, { recent = [], timeout = 8000 } = {}) {
+  const poolByKey = new Map((index?.pools || []).map(p => [p.key, p]));
+  const deadline = Date.now() + timeout;
+
+  // 1) 服务端直接把这首诗递过来（网站专有，一次请求，不下载任何分片）
+  const remote = await fetchPoem(id);
+  if (remote) {
+    const pool = poolByKey.get(remote.poolKey) || { key: remote.poolKey, label: remote.poolKey };
+    const item = withPool(remote.item, pool);
+    if (remote.shard) shardOf.set(item.id, remote.shard);
+    return item;
+  }
+
+  // 2) 服务端只知道位置，分片仍要自己拉
+  const hint = await locate(id);
+  if (hint) {
+    const items = await loadShard(hint.shard);
+    const hit = items.find(x => x.id === id);
+    if (hit) {
+      const pool = poolByKey.get(hint.poolKey) || { key: hint.poolKey, label: hint.poolKey };
+      return withPool(hit, pool);
     }
   }
-  // 自定义作者池没有分片，直接查本地库
+
+  // 2) 池的扫描顺序：本地最近 → 其余
+  const order = [];
+  const push = p => { if (p && !p.custom && !order.includes(p)) order.push(p); };
+  for (const key of recent) push(poolByKey.get(key));
+  for (const p of index?.pools || []) push(p);
+
+  const jobs = [];
+  for (const pool of order) {
+    for (const shard of pool.shards || []) jobs.push([pool, shard]);
+  }
+
+  let found = null;
+  let cursor = 0;
+  const worker = async () => {
+    while (!found && cursor < jobs.length && Date.now() < deadline) {
+      const [pool, shard] = jobs[cursor++];
+      const items = await loadShard(shard);
+      const hit = items.find(x => x.id === id);
+      if (hit) found = withPool(hit, pool);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(16, jobs.length) }, worker));
+  if (found) return found;
+
+  // 3) 自定义作者池没有分片，直接查本地库
   for (const p of customPools) {
     const items = await getCustomPool(p.key);
     const hit = items.find(x => x.id === id);

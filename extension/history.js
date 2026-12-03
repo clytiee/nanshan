@@ -1,4 +1,4 @@
-import { getHistory, getFavorites, getSettings, pullIds, fillMissing, consumeIds, isSyncKeyChange } from './shared/store.js';
+import { getHistory, getFavorites, getSettings, pullIds, fillMissing, consumeIds, isSyncKeyChange, syncLibraryOnBoot } from './shared/store.js';
 import { applyBodySettings, layoutFor } from './shared/render.js';
 import { printPoems } from './shared/print.js';
 import { loadIndex, findById } from './shared/pick.js';
@@ -160,6 +160,8 @@ async function printSelected() {
 async function boot() {
   settings = await getSettings();
   applyBodySettings(settings);
+  // 网页版：先把云端历史/收藏并进本地，再渲染，否则首屏永远是空的
+  await syncLibraryOnBoot().catch(() => {});
   all = onlyFav ? await getFavorites() : await getHistory();
   applyFilter();
 

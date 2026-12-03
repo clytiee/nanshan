@@ -28,6 +28,10 @@
         <label class="check"><input type="checkbox" id="hideLong"> 不显示超长诗文</label>
         <span class="hint">正文超过 160 字的条目不再随机到（竖排时这类诗会横跨很多列）</span>
       </div>
+      <div class="row">
+        <button class="btn" id="check-files">检查数据文件</button>
+        <span class="hint" id="check-files-status">抽查每本的首/中/末分片，发现整本缺失会在这里标出来</span>
+      </div>
     </section>
 
     <section class="block">
@@ -253,6 +257,21 @@
         <button class="btn" id="open-history">查看历史</button>
         <button class="btn" id="seed-history">推送到其它设备</button>
       </div>
+    </section>
+
+    <section class="block" id="sync-block">
+      <h2>同步</h2>
+      <div class="row">
+        <span class="hint" id="sync-status">检查中…</span>
+      </div>
+      <div class="row">
+        <input id="sync-key" type="text" spellcheck="false" autocomplete="off"
+               placeholder="同步码：32 位字符" style="flex:1;min-width:0">
+        <button class="btn" id="sync-gen">生成</button>
+        <button class="btn" id="sync-copy">复制</button>
+        <button class="btn" id="sync-apply">应用</button>
+      </div>
+      <p class="hint">同步码就是你的身份，没有账号也没有密码。把它粘到另一台设备的这一栏，设置、历史、收藏就会保持一致。丢了找不回，请自己留一份。</p>
     </section>
 
     <div class="toast" id="toast" hidden></div>

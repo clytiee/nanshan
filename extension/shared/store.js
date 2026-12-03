@@ -84,6 +84,7 @@ export const HISTORY_LIMIT = Infinity;
 import {
   saveFull, readFull, saveSettingsBoth, readSettingsBoth, clearSyncIds, flushSync,
 } from './sync-store.js';
+import { queuePush, setLocalTs, queueLibrary, pullLibrary, getSyncKey } from './cloud-settings.js';
 
 const KEYS = { settings: 'settings', history: 'history', favorites: 'favorites' };
 
@@ -98,11 +99,55 @@ export async function saveSettings(patch) {
   const current = await getSettings();
   const next = { ...current, ...patch, pools: { ...current.pools, ...(patch.pools || {}) } };
   await saveSettingsBoth(next);
+  // 网站版：改完顺手同步到云端（没设同步码或离线时什么都不做）
+  const ts = Date.now();
+  await setLocalTs(ts);
+  queuePush(next, ts);
+  return next;
+}
+
+/** 用云端设置整体覆盖本地（启动同步用，不走 saveSettings 以避免再推一次） */
+export async function applyRemoteSettings(patch) {
+  const next = {
+    ...DEFAULT_SETTINGS,
+    ...(patch || {}),
+    pools: { ...DEFAULT_SETTINGS.pools, ...((patch || {}).pools || {}) },
+  };
+  await saveSettingsBoth(next);
   return next;
 }
 
 export async function getHistory() {
   return readFull(KEYS.history);
+}
+
+/* ---------- 最近访问过的池 ---------- */
+/*
+ * 只记池名、不记内容，最多 6 个。作用很窄但很实在：
+ * 拿 ?id= 深链回看自己读过的诗时，优先扫这几个池，命中通常在头一两片里。
+ * 存在 local（不参与 sync），换设备后重新积累即可，没必要跨设备同步这点缓存。
+ */
+const RECENT_POOLS_KEY = 'recentPools';
+const RECENT_POOLS_LIMIT = 6;
+
+export async function getRecentPools() {
+  try {
+    const got = await chrome.storage.local.get(RECENT_POOLS_KEY);
+    const list = got && got[RECENT_POOLS_KEY];
+    return Array.isArray(list) ? list.filter(k => typeof k === 'string') : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+export async function rememberPool(key) {
+  if (!key) return;
+  try {
+    const list = await getRecentPools();
+    if (list[0] === key) return;
+    const next = [key, ...list.filter(k => k !== key)].slice(0, RECENT_POOLS_LIMIT);
+    await chrome.storage.local.set({ [RECENT_POOLS_KEY]: next });
+  } catch (e) { /* 记不上不影响阅读 */ }
 }
 
 function slim(item) {
@@ -129,6 +174,7 @@ export async function pushHistory(item) {
   const entry = { ...slim(item), ts: Date.now() };
   const next = [entry, ...rest];
   await saveFull(KEYS.history, next, [entry]);
+  queueLibrary('history', 'add', entry);
   return next;
 }
 
@@ -154,6 +200,8 @@ export async function toggleFavorite(item) {
   const exists = list.some(x => x.id === item.id);
   const next = exists ? list.filter(x => x.id !== item.id) : [{ ...slim(item), ts: Date.now() }, ...list];
   await saveFull(KEYS.favorites, next);
+  if (exists) queueLibrary('favorites', 'del', item.id);
+  else queueLibrary('favorites', 'add', next[0]);
   return { list: next, added: !exists };
 }
 
@@ -165,4 +213,43 @@ export async function isFavorite(id) {
 export async function clearHistory() {
   await saveFull(KEYS.history, []);
   await clearSyncIds(KEYS.history);
+  queueLibrary('history', 'clear');
+}
+
+/**
+ * 把云端的历史 / 收藏并进本地：按 id 取 ts 较新的一条，整体按 ts 倒序。
+ * 本地有、云端没有的（本机新读的还没推上去）顺手排进推送队列。
+ */
+export async function mergeLibrary(remote) {
+  const out = { history: 0, favorites: 0 };
+  if (!remote) return out;
+  const jobs = [
+    ['history', KEYS.history, remote.history || []],
+    ['favorites', KEYS.favorites, remote.favorites || []],
+  ];
+  for (const [type, key, remoteList] of jobs) {
+    const local = await readFull(key);
+    const byId = new Map();
+    for (const it of [...remoteList, ...local]) {
+      if (!it || !it.id) continue;
+      const cur = byId.get(it.id);
+      if (!cur || (it.ts || 0) >= (cur.ts || 0)) byId.set(it.id, it);
+    }
+    const merged = [...byId.values()].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const remoteIds = new Set(remoteList.map(x => x && x.id).filter(Boolean));
+    const localOnly = local.filter(x => x && x.id && !remoteIds.has(x.id));
+    if (merged.length !== local.length || localOnly.length) out[type] = merged.length;
+    await saveFull(key, merged, []);
+    for (const it of localOnly) queueLibrary(type, 'add', it);
+  }
+  return out;
+}
+
+/** 启动时同步一次历史 / 收藏；没设同步码或离线直接跳过 */
+export async function syncLibraryOnBoot() {
+  const key = await getSyncKey();
+  if (!key) return null;
+  const remote = await pullLibrary(key);
+  if (!remote) return null;
+  return mergeLibrary(remote);
 }
