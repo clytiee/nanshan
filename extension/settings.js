@@ -24,7 +24,7 @@ const SCROLL_KEY = 'settings:scrollY';
 let authorKeys = [];
 
 /** 飘落特效的取值白名单 */
-const FALL_EFFECTS = ['none', 'snow', 'plum'];
+const FALL_EFFECTS = ['none', 'snow', 'plum', 'ginkgo', 'maple'];
 
 /** 纸面底色（CSS 里按 data-bg 定义，这里负责把选项渲染出来） */
 const BG_ITEMS = [

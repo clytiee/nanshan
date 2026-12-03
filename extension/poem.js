@@ -8,7 +8,7 @@ import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady } from './sh
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
 import { startSnow } from './shared/snow.js';
-import { startPetals } from './shared/petals.js';
+import { startFall } from './shared/petals.js';
 
 const card = document.getElementById('card');
 const toastEl = document.getElementById('toast');
@@ -718,25 +718,26 @@ async function prev() {
   paint(history[idx], { push: false });
 }
 
-/** 飘落特效开关：'none' 关掉、'snow' 雪花、'plum' 梅花；切换时先停旧的再起新的 */
+/** 飘落特效开关：'none' 关掉，其余是 petals.js 里的几种形状（雪花另走 snow.js）；切换时先停旧的再起新的 */
 let stopFall = null;
 let fallNow = null;
+const FALL_KINDS = ['snow', 'plum', 'ginkgo', 'maple'];
 /** 读取生效的特效：fallEffect 优先，旧的 snowEffect 勾选兜底 */
 function fallOf(s) {
   const v = s && s.fallEffect;
-  if (v === 'snow' || v === 'plum') return v;
+  if (FALL_KINDS.includes(v)) return v;
   return s && s.snowEffect === true ? 'snow' : 'none';
 }
 function syncFall(kind) {
   const cv = document.getElementById('snow');
   if (!cv) return;
-  const want = kind === 'snow' || kind === 'plum' ? kind : 'none';
+  const want = FALL_KINDS.includes(kind) ? kind : 'none';
   if (want === fallNow) return;
   if (stopFall) { stopFall(); stopFall = null; }
   fallNow = want;
   cv.hidden = want === 'none';
   if (want === 'snow') stopFall = startSnow(cv);
-  else if (want === 'plum') stopFall = startPetals(cv);
+  else if (want !== 'none') stopFall = startFall(cv, want);
 }
 
 async function boot() {
