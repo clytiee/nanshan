@@ -45,7 +45,10 @@ const args = process.argv.slice(2);
 const onlyPool = (args.find(a => a.startsWith('--pool=')) || '').split('=')[1] || 'all';
 
 function readJson(rel) {
-  const p = path.join(SRC_ROOT, rel);
+  // 不带 ./ 的相对路径按 chinese-poetry 源仓解析；./ 开头或绝对路径则按仓库根解析
+  const p = path.isAbsolute(rel) ? rel
+    : /^\.\.?[\\/]/.test(rel) ? path.resolve(ROOT, rel)
+      : path.join(SRC_ROOT, rel);
   return JSON.parse(fs.readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
 }
 
@@ -101,6 +104,21 @@ function makeItem(base) {
 
 // —— 各来源的适配器：输出统一的 base 结构 ——
 const adapters = {
+  // 国学荟萃《宋词三百首》：{title, rhythmic, author, dynasty, lines, intro, translation, notes, analysis}
+  // 只取进库字段，简介/译文/注释/赏析留在 items.json 备而不用
+  guoxue300(root, cfg) {
+    return root.map(x => ({
+      title: x.title,
+      rhythmic: x.rhythmic || String(x.title || '').split('·')[0],
+      author: x.author,
+      lines: x.lines,
+      preface: x.preface && x.preface.length ? x.preface.join('\n') : undefined,
+      collection: cfg.collection,
+      dynasty: String(x.dynasty || cfg.dynasty).replace(/朝$/, ''),
+      genre: cfg.genre,
+    }));
+  },
+
   // 唐诗三百首：author / paragraphs / title / tags（繁体）
   tang300(root, cfg) {
     return root.map(x => ({
@@ -331,16 +349,37 @@ function collectPool(pool) {
 
 function writePool(pool, items) {
   const relDir = pool.offline ? path.join('offline', pool.key) : pool.key;
-  const dir = path.join(OUT_ROOT, relDir);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(OUT_ROOT, relDir), { recursive: true });
   const groups = packPool(items, CONFIG.shardSize || SHARD_SIZE);
+  // 集子可以声明独立子目录（如国学荟萃的《宋词三百首》放 data/guoxuehuicui/）
+  const collectionDirs = {};
+  for (const cfg of pool.collections || []) if (cfg.dir) collectionDirs[cfg.collection] = cfg.dir;
+  for (const g of groups) {
+    const dirs = new Set((g.collections || []).map(c => collectionDirs[c]).filter(Boolean));
+    g.dir = dirs.size === 1 ? [...dirs][0] : relDir.replace(/\\/g, '/');
+  }
+  const writeDirs = new Set(groups.map(g => g.dir));
+  for (const d of writeDirs) {
+    const dir = path.join(OUT_ROOT, d);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
+  }
   const shards = [];
   for (const g of groups) {
     const body = g.items.map(it => JSON.stringify(it)).join('\n');
-    fs.writeFileSync(path.join(dir, g.name + '.ndjson'), body + '\n', 'utf8');
-    shards.push(`${relDir.replace(/\\/g, '/')}/${g.name}.ndjson`);
+    fs.writeFileSync(path.join(OUT_ROOT, g.dir, g.name + '.ndjson'), body + '\n', 'utf8');
+    shards.push(`${g.dir}/${g.name}.ndjson`);
   }
+  // 清掉上一次登记的、这次不再产出的分片（换目录/换切片时不留孤儿文件）
+  try {
+    const old = JSON.parse(fs.readFileSync(path.join(OUT_ROOT, 'index.json'), 'utf8'));
+    const prev = old.pools?.find(p => p.key === pool.key)?.shards || [];
+    for (const s of prev) {
+      if (shards.includes(s)) continue;
+      const f = path.join(OUT_ROOT, s);
+      if (fs.existsSync(f)) fs.unlinkSync(f);
+    }
+  } catch { /* 首次构建没有旧索引 */ }
   const byCollection = {};
   const bookAuthors = {};
   for (const it of items) {
@@ -358,10 +397,25 @@ function writePool(pool, items) {
     count: items.length,
     shards,
     collections: byCollection,
-    collectionShards: mapCollectionShards(groups, relDir.replace(/\\/g, '/')),
-    ...(hasAuthors ? { bookAuthors } : {}),
+    collectionShards: mapCollectionShards(groups, relDir.replace(/\\/g, '/')),    ...(hasAuthors ? { bookAuthors } : {}),
     ...(pool.offline ? { offline: true } : {}),
   };
+}
+
+/** 设置页的分组：分组与池解耦，profiles.json 里声明，页面只按这里的顺序与模式渲染 */
+function resolveGroups(pools) {
+  if (!Array.isArray(CONFIG.groups) || !CONFIG.groups.length) return null;
+  const byKey = new Map(pools.map(p => [p.key, p]));
+  return CONFIG.groups.map(g => {
+    const keys = (g.pools || []).filter(k => byKey.has(k));
+    return {
+      key: g.key || g.label,
+      label: g.label || '',
+      mode: g.mode || 'books',
+      ...(g.defaultOpen ? { defaultOpen: true } : {}),
+      pools: keys,
+    };
+  }).filter(g => g.mode === 'authors' || g.pools.length);
 }
 
 function writeIndex(name, pools, isOffline) {
@@ -374,11 +428,13 @@ function writeIndex(name, pools, isOffline) {
   }
   // 没有任何离线池、也没有旧离线索引时，就不生成空的离线索引
   if (isOffline && !merged.length && !fs.existsSync(filePath)) return null;
+  const groups = isOffline ? null : resolveGroups(merged);
   const index = {
     version: 1,
     builtAt: new Date().toISOString(),
     shardSize: CONFIG.shardSize,
     total: merged.reduce((s, p) => s + p.count, 0),
+    ...(groups ? { groups } : {}),
     pools: merged,
   };
   fs.writeFileSync(filePath, JSON.stringify(index, null, 2), 'utf8');
@@ -389,7 +445,10 @@ function writeIndex(name, pools, isOffline) {
 function main() {
   const offlinePools = readOfflinePools();
   const allPools = [...CONFIG.pools, ...offlinePools];
-  const needSrc = allPools.filter(p => onlyPool === 'all' ? !p.source : (p.key === onlyPool && !p.source));
+  // 只有真正要读 chinese-poetry 源仓的池才依赖 SRC_ROOT（./ 开头或绝对路径的 collections 不依赖）
+  const fromRepo = p => !!p.glob
+    || (p.collections || []).some(c => !/^\.\.?[\\/]/.test(c.file) && !path.isAbsolute(c.file));
+  const needSrc = allPools.filter(p => onlyPool === 'all' ? fromRepo(p) : (p.key === onlyPool && fromRepo(p)));
   if (needSrc.length && !fs.existsSync(SRC_ROOT)) {
     console.error(`数据源不存在：${SRC_ROOT}\n请修改 profiles.json 里的 sources.chinesePoetry`);
     process.exit(1);

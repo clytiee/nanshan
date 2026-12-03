@@ -382,6 +382,15 @@ body[data-align="right"] .card[data-orient="h"] .title[data-pool] { margin-inlin
   overflow-y: auto;
   border-top: 1px solid var(--ui-border);
 }
+/* 序：比注释更克制，且不占太多纵向空间 */
+.note.preface {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+.note.preface.open {
+  max-height: 150px;
+  margin-top: 10px;
+}
 
 /* 竖排里赏析是横排块：展开时挂在"赏析"按钮下方，不占列宽、不撑宽纸张 */
 .card[data-orient="v"] .note {

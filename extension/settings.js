@@ -213,11 +213,8 @@ async function update(patch) {
   paint();
 }
 
-/* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
+/* ---------- 诗库列表（分组由 index.json 的 groups 声明，页面不再硬编码池名） ---------- */
 
-const BASIC_POOLS = [];
-/** 「综合」组：几个现成的大池，按集子的样式收在同一组里展示 */
-const COMPOSITE_POOLS = ['tang', 'songci', 'zdic', 'quansongshi', 'yuanqu300', 'guwendao'];
 /** 自定义池的元信息（IndexedDB 里存着） */
 let customAuthors = [];
 
@@ -362,7 +359,7 @@ function poemBooksGroup(pool, defaultOpen = false) {
 }
 
 /** 「综合」组：与 poemBooksGroup 类似，但成员是独立池子，开关落在 settings.pools[key] */
-function compositePoolGroup(keys) {
+function compositePoolGroup(keys, label = '综合') {
   const pools = keys.map(k => poemIndex.pools.find(p => p.key === k)).filter(Boolean);
   if (!pools.length) return null;
   const group = document.createElement('div');
@@ -371,7 +368,7 @@ function compositePoolGroup(keys) {
   title.className = 'pool-group-title';
   const name = document.createElement('span');
   const total = pools.reduce((sum, p) => sum + (p.count || 0), 0);
-  name.textContent = `综合 · ${pools.length} 本 · ${fmtCount(total)} 首`;
+  name.textContent = `${label} · ${pools.length} 本 · ${fmtCount(total)} 首`;
   if (pools.some(p => p.missing)) title.title = '部分数据文件缺失';
 
   const tools = document.createElement('span');
@@ -416,37 +413,69 @@ function buildPoolList() {
   const list = $('pool-list');
   list.textContent = '';
 
-  const basePools = BASIC_POOLS.map(k => poemIndex.pools.find(p => p.key === k)).filter(Boolean);
-  if (basePools.length) {
-    const baseGrid = document.createElement('div');
-    baseGrid.className = 'pool-grid pool-grid-4';
-    for (const pool of basePools) baseGrid.appendChild(poolRow(pool));
-    list.appendChild(baseGrid);
-  }
+  const poolOf = key => poemIndex.pools.find(p => p.key === key);
+  const groups = groupsOf();
+  const placed = new Set();
 
-  // 「精选集」排在最前；每组每本一项，可逐本开关
-  const BOOK_POOLS = ['core', 'ciji', 'shiji'];
-  for (const key of BOOK_POOLS) {
-    const booksPool = poemIndex.pools.find(p => p.key === key && p.collections);
-    if (booksPool) list.appendChild(poemBooksGroup(booksPool, key === 'core'));
-    if (key === 'core') {
-      // 「综合」：全唐诗、全宋词等大池，按集子样式列出
-      const composite = compositePoolGroup(COMPOSITE_POOLS);
-      if (composite) list.appendChild(composite);
+  for (const g of groups) {
+    const keys = (g.pools || []).filter(k => poolOf(k));
+    if (g.mode === 'authors') continue;      // 按作者放在最后渲染
+    if (!keys.length) continue;
+    keys.forEach(k => placed.add(k));
+
+    if (g.mode === 'composite') {
+      const el = compositePoolGroup(keys, g.label);
+      if (el) list.appendChild(el);
+      continue;
+    }
+    for (const key of keys) {
+      const pool = poolOf(key);
+      if (pool.collections) list.appendChild(poemBooksGroup(pool, !!g.defaultOpen));
+      else {
+        const grid = document.createElement('div');
+        grid.className = 'pool-grid pool-grid-4';
+        grid.appendChild(poolRow(pool, { detailed: true }));
+        list.appendChild(grid);
+      }
     }
   }
 
-  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && !COMPOSITE_POOLS.includes(p.key) && !BOOK_POOLS.includes(p.key));
+  // 按作者：分组里显式列出的池，加上没被任何组接管的池
+  const authorDef = groups.find(g => g.mode === 'authors');
+  const authorPools = (authorDef && authorDef.pools && authorDef.pools.length)
+    ? authorDef.pools.map(poolOf).filter(Boolean)
+    : poemIndex.pools.filter(p => !p.custom && !placed.has(p.key));
+  renderAuthorGroup(authorPools);
+  list.appendChild(authorGroupEl);
+}
+
+/** 分组由 index.json 给出；老索引没有 groups 时按池的形状兜底 */
+function groupsOf() {
+  if (Array.isArray(poemIndex.groups) && poemIndex.groups.length) return poemIndex.groups;
+  const books = poemIndex.pools.filter(p => !p.custom && p.collections).map(p => p.key);
+  const composite = poemIndex.pools.filter(p => !p.custom && !p.collections).map(p => p.key);
+  return [
+    ...books.map(k => ({ key: k, label: poemIndex.pools.find(p => p.key === k)?.label || k, mode: 'books', pools: [k], defaultOpen: k === 'selected' })),
+    { key: 'composite', label: '综合', mode: 'composite', pools: composite },
+    { key: 'authors', label: '按作者', mode: 'authors', pools: [] },
+  ];
+}
+
+let authorGroupEl = null;
+
+/** 作者网格：内置作者 + 自定义作者 + 添加卡片，带「全选」 */
+function renderAuthorGroup(authorPools) {
   const customPools = poemIndex.pools.filter(p => p.custom);
-  authorKeys = [...authorPools, ...customPools].filter(p => !p.missing).map(p => p.key);
-  const authorTotal = [...authorPools, ...customPools].reduce((sum, p) => sum + (p.count || 0), 0);
+  const all = [...authorPools, ...customPools];
+  authorKeys = all.filter(p => !p.missing).map(p => p.key);
+  const total = all.reduce((sum, p) => sum + (p.count || 0), 0);
 
   const group = document.createElement('div');
   group.className = 'pool-group';
   const title = document.createElement('div');
   title.className = 'pool-group-title';
   const name = document.createElement('span');
-  name.textContent = `按作者 · ${authorPools.length + customPools.length} 位 · ${fmtCount(authorTotal)} 首`;
+  name.textContent = `按作者 · ${all.length} 位 · ${fmtCount(total)} 首`;
 
   const tools = document.createElement('span');
   tools.className = 'pool-title-tools';
@@ -489,7 +518,7 @@ function buildPoolList() {
   grid.appendChild(authorAddCard());
   group.append(title, grid);
   makeCollapsible(group);
-  list.appendChild(group);
+  authorGroupEl = group;
 }
 
 /** 作者网格里最后那张「＋增加作者」卡片：点开变输入框，回车即扫描入库 */

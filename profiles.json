@@ -5,8 +5,16 @@
   "shardSize": 200,
   "pools": [
     {
-      "key": "core",
+      "key": "selected",
       "label": "精选集",
+      "enabled": true,
+      "collections": [
+        { "file": "./sources/guoxue/songcisanbaishou/items.json", "adapter": "guoxue300", "collection": "宋词三百首", "dir": "guoxuehuicui", "dynasty": "宋", "genre": "词" }
+      ]
+    },
+    {
+      "key": "core",
+      "label": "chinese-poetry",
       "enabled": true,
       "collections": [
         { "file": "全唐诗/唐诗三百首.json", "adapter": "tang300", "collection": "唐诗三百首", "dynasty": "唐", "genre": "诗" },
@@ -142,6 +150,14 @@
       "dynasty": "元",
       "genre": "曲"
     }
+  ],
+  "groups": [
+    { "key": "selected", "label": "精选集", "mode": "books", "defaultOpen": true, "pools": ["selected"] },
+    { "key": "core", "label": "chinese-poetry", "mode": "books", "pools": ["core"] },
+    { "key": "composite", "label": "综合", "mode": "composite", "pools": ["tang", "songci", "zdic", "guwendao", "yuanqu300"] },
+    { "key": "ciji", "label": "词集", "mode": "books", "pools": ["ciji"] },
+    { "key": "shiji", "label": "诗集", "mode": "books", "pools": ["shiji"] },
+    { "key": "authors", "label": "按作者", "mode": "authors", "pools": [] }
   ],
   "rules": {
     "maxLines": 80,

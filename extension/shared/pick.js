@@ -266,8 +266,8 @@ async function usableShards(pool, settings) {
 export async function pickPoem(index, settings, excludeIds = new Set()) {
   const pools = activePools(index, settings);
   if (!pools.length) return null;
-  const core = pools.find(p => p.key === 'core') || null;
-  const others = pools.filter(p => p.key !== 'core');
+  const core = pools.find(p => p.key === 'selected') || null;
+  const others = pools.filter(p => p.key !== 'selected');
   const weights = others.map(poolWeight);
   const total = weights.reduce((s, w) => s + w, 0);
 

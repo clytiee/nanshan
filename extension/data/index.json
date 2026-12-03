@@ -1,20 +1,96 @@
 {
   "version": 1,
-  "builtAt": "2026-12-01T16:23:46.018Z",
+  "builtAt": "2026-12-03T15:37:33.125Z",
   "shardSize": 200,
-  "total": 177793,
-  "pools": [
+  "total": 178123,
+  "groups": [
+    {
+      "key": "selected",
+      "label": "精选集",
+      "mode": "books",
+      "defaultOpen": true,
+      "pools": [
+        "selected"
+      ]
+    },
     {
       "key": "core",
+      "label": "chinese-poetry",
+      "mode": "books",
+      "pools": [
+        "core"
+      ]
+    },
+    {
+      "key": "composite",
+      "label": "综合",
+      "mode": "composite",
+      "pools": [
+        "tang",
+        "songci",
+        "zdic",
+        "guwendao",
+        "yuanqu300"
+      ]
+    },
+    {
+      "key": "ciji",
+      "label": "词集",
+      "mode": "books",
+      "pools": [
+        "ciji"
+      ]
+    },
+    {
+      "key": "shiji",
+      "label": "诗集",
+      "mode": "books",
+      "pools": [
+        "shiji"
+      ]
+    },
+    {
+      "key": "authors",
+      "label": "按作者",
+      "mode": "authors",
+      "pools": []
+    }
+  ],
+  "pools": [
+    {
+      "key": "selected",
       "label": "精选集",
       "enabled": true,
-      "count": 1577,
+      "count": 608,
+      "shards": [
+        "guoxuehuicui/songcisanbaishou-001.ndjson",
+        "selected/juemiaohaoci-001.ndjson",
+        "guoxuehuicui/_tail-01.ndjson",
+        "selected/_tail-02.ndjson"
+      ],
+      "collections": {
+        "宋词三百首": 294,
+        "绝妙好词": 314
+      },
+      "collectionShards": {
+        "宋词三百首": [
+          "guoxuehuicui/songcisanbaishou-001.ndjson"
+        ],
+        "绝妙好词": [
+          "selected/juemiaohaoci-001.ndjson"
+        ]
+      }
+    },
+    {
+      "key": "core",
+      "label": "chinese-poetry",
+      "enabled": true,
+      "count": 1299,
       "shards": [
         "core/tangshisanbaishou-001.ndjson",
         "core/songcisanbaishou-001.ndjson",
         "core/qianjiashi-001.ndjson",
         "core/shijing-001.ndjson",
-        "core/juemiaohaoci-001.ndjson",
         "core/_tail-01.ndjson",
         "core/_tail-02.ndjson",
         "core/_tail-03.ndjson"
@@ -25,8 +101,7 @@
         "千家诗": 204,
         "诗经": 293,
         "楚辞": 53,
-        "水墨唐诗": 106,
-        "绝妙好词": 278
+        "水墨唐诗": 106
       },
       "collectionShards": {
         "唐诗三百首": [
@@ -40,9 +115,6 @@
         ],
         "诗经": [
           "core/shijing-001.ndjson"
-        ],
-        "绝妙好词": [
-          "core/juemiaohaoci-001.ndjson"
         ],
         "楚辞": [
           "core/_tail-02.ndjson"

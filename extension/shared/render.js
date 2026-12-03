@@ -233,6 +233,17 @@ function build(card, item, settings, cap, opts = {}) {
     if (settings.glossClick !== false) wireGlossClick(paper, body, box);
   }
 
+  // 序：与正文分开的小字段，插在正文前（竖排挂列末），双击标题可折叠
+  if (item.preface) {
+    const pf = document.createElement('div');
+    pf.className = 'note preface open';
+    pf.textContent = item.preface;
+    pf.title = '序';
+    if (settings.orient === 'v') paper.appendChild(pf);
+    else piece.insertBefore(pf, body);
+    title.addEventListener('dblclick', () => pf.classList.toggle('open'));
+  }
+
   if (item.note) {
     const note = document.createElement('div');
     note.className = 'note';

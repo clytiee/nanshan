@@ -2,7 +2,8 @@ export const DEFAULT_SETTINGS = {
   // 池内子项开关（如「诗集」里每本书是否参与随机）：{ [池key]: { [书名]: false } }
   poolItems: {},
   pools: {
-    core: true,
+    selected: true,        // 精选集
+    core: false,           // 旧 chinese-poetry 底本，默认不参与随机
     tang: false,
     songci: false,
     su_shi: true,
@@ -96,13 +97,28 @@ export { pullIds, fillMissing, consumeIds, isSyncAvailable, clearSyncIds, isSync
  * 若老开关是关的、且新开关从未初始化过，把 7 本全关掉，并把 pools.core 置回 true。
  * 用 poolItems.core 本身是否存在做幂等标记——一旦迁移过就不再动，用户之后手动改的开关不受影响。
  */
-const CORE_BOOKS = ['唐诗三百首', '宋词三百首', '千家诗', '诗经', '楚辞', '水墨唐诗', '绝妙好词'];
 function migrateCoreSettings(settings) {
-  if (!settings || settings.pools?.core !== false) return settings;
-  if (settings.poolItems && Object.prototype.hasOwnProperty.call(settings.poolItems, 'core')) return settings;
+  if (!settings) return settings;
+  const pools = { ...(settings.pools || {}) };
   const poolItems = { ...(settings.poolItems || {}) };
-  poolItems.core = Object.fromEntries(CORE_BOOKS.map(name => [name, false]));
-  return { ...settings, poolItems, pools: { ...settings.pools, core: true } };
+  let changed = false;
+  // 池 key 改名：精选集 core → selected；旧 chinese-poetry 组 chinese_poetry → core
+  if (!Object.prototype.hasOwnProperty.call(pools, 'selected')) {
+    pools.selected = pools.core !== false;
+    changed = true;
+  }
+  if (Object.prototype.hasOwnProperty.call(pools, 'chinese_poetry')) {
+    pools.core = pools.chinese_poetry !== false;
+    delete pools.chinese_poetry;
+    changed = true;
+  }
+  if (poolItems.core && !poolItems.selected) {
+    poolItems.selected = poolItems.core;
+    delete poolItems.core;
+    changed = true;
+  }
+  if (!changed) return settings;
+  return { ...settings, pools, poolItems };
 }
 
 export async function getSettings() {

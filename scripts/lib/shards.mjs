@@ -69,15 +69,17 @@ export function packPool(items, size = SHARD_SIZE) {
 export function mapCollectionShards(groups, relDir = '') {
   const all = {};
   for (const g of groups) {
-    for (const c of g.collections || []) (all[c] = all[c] || []).push(g.name);
+    for (const c of g.collections || []) (all[c] = all[c] || []).push({ name: g.name, dir: g.dir || relDir });
   }
-  const prefix = relDir ? `${relDir.replace(/\\/g, '/')}/` : '';
   const out = {};
-  for (const [c, names] of Object.entries(all)) {
-    const own = names.filter(n => !n.startsWith('_tail-'));
-    const tails = names.filter(n => n.startsWith('_tail-'));
+  for (const [c, list] of Object.entries(all)) {
+    const own = list.filter(x => !x.name.startsWith('_tail-'));
+    const tails = list.filter(x => x.name.startsWith('_tail-'));
     const keep = own.length ? [own[0], own[own.length - 1]] : tails.slice(0, 1);
-    out[c] = [...new Set(keep)].map(n => prefix + n + '.ndjson');
+    const seen = new Set();
+    out[c] = keep
+      .filter(x => (seen.has(x.name) ? false : (seen.add(x.name), true)))
+      .map(x => `${(x.dir || '').replace(/\\/g, '/')}${x.dir ? '/' : ''}${x.name}.ndjson`);
   }
   return out;
 }
@@ -98,20 +100,30 @@ export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
   return writePoolPack(dataDir, poolKey, items, { size }).shards;
 }
 
-/** 同 writePool，另外把分片分组交出去（applyPool 用它算 collectionShards） */
-export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
-  const dir = path.join(dataDir, poolKey);
-  fs.mkdirSync(dir, { recursive: true });
-  for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
+/** 同 writePool，另外把分片分组交出去（applyPool 用它算 collectionShards）
+ *  collectionDirs：{ 集子名: 子目录 }，让某本的分片落到独立的 data/<子目录>/ 下；
+ *  余数尾片若只含这一个集子，也跟着走；剩下的一律放 data/<poolKey>/。
+ */
+export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE, collectionDirs = {} } = {}) {
   const groups = packPool(items, size);
   for (const g of groups) {
+    const dirs = new Set((g.collections || []).map(c => collectionDirs[c]).filter(Boolean));
+    g.dir = dirs.size === 1 ? [...dirs][0] : poolKey;
+  }
+  const writeDirs = new Set(groups.map(g => g.dir));
+  for (const d of writeDirs) {
+    const dir = path.join(dataDir, d);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
+  }
+  for (const g of groups) {
     fs.writeFileSync(
-      path.join(dir, g.name + '.ndjson'),
+      path.join(dataDir, g.dir, g.name + '.ndjson'),
       g.items.map(x => JSON.stringify(x)).join('\n') + '\n',
       'utf8',
     );
   }
-  const shards = groups.map(g => `${poolKey}/${g.name}.ndjson`);
+  const shards = groups.map(g => `${g.dir}/${g.name}.ndjson`);
   return { shards, groups };
 }
 
