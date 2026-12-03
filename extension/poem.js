@@ -1039,12 +1039,37 @@ document.querySelector('.brand').addEventListener('click', async e => {
 const qEl = document.getElementById('q');
 const qPanel = document.getElementById('qpanel');
 const qBox = document.getElementById('search');
+const qCountEl = document.getElementById('qcount');
 let qRows = [];       // { id, title, author, dynasty, first, hit, item? }
 let qToken = 0;
 let qKey = '';        // 上次检索用的关键字（已抽成汉字），用来判断结果能不能直接复用
 let qNote = '';       // 面板底部那行说明，重新聚焦恢复时一并带回
 let qScroll = 0;      // 关闭时的滚动位置，恢复时放回去
+let qCountText = '';  // 框内计数的最新文案，面板收起后留着，重新聚焦时原样贴回
+let qCountAt = 0;     // 上次刷计数的时刻（全文逐条命中时节流用）
 const HAN_RUN = /\p{Script=Han}+/gu;   // 抽汉字用；无汉字即不检索
+
+/** 框内右侧的结果条数；传空串收起。数字带省略号=还在扫，带 + =已达上限 */
+function setQCount(text) {
+  qCountText = text || '';
+  if (!qCountEl) return;
+  if (!qCountText) {
+    qCountEl.hidden = true;
+    qBox.dataset.count = '';
+    return;
+  }
+  qCountEl.textContent = qCountText;
+  qCountEl.hidden = false;
+  qBox.dataset.count = '1';
+}
+
+/** 全文扫描每命中一条都会调它，逐条改 DOM 没必要：150ms 内最多刷一次，收尾再强制对齐 */
+function setQCountSoon(text) {
+  const now = Date.now();
+  if (now - qCountAt < 150) return;
+  qCountAt = now;
+  setQCount(text);
+}
 
 function closeQ() {
   // 只在面板确实开着时记滚动位置：关第二次时 DOM 已清空，scrollTop 是 0，
@@ -1056,6 +1081,8 @@ function closeQ() {
   // （重跑会清空列表再逐条重建，滚动位置和选中项都丢，全文扫描还要白跑一趟）
   const clr = document.getElementById('qclear');
   if (clr) clr.hidden = !qEl.value;
+  // 只收起，不清文案：同一关键字重新聚焦时要原样贴回来
+  if (qCountEl) { qCountEl.hidden = true; qBox.dataset.count = ''; }
 }
 
 function qParts() {
@@ -1216,7 +1243,7 @@ async function runSearch() {
   if (!raw) { closeQ(); return; }
   // 只按汉字检索：拼音、英文、数字、标点一律剔除，整串无汉字就不扫库
   const q = (raw.match(HAN_RUN) || []).join('');
-  if (!q) return;
+  if (!q) { setQCount(''); return; }
 
   // 换了关键字就是另一屏结果：面板在关闭时把上一次的 scrollTop 记在元素上，
   // 重建列表后高度够就原样停在半中间，新词的第一屏于是从旧词滚到的地方开始。
@@ -1232,6 +1259,7 @@ async function runSearch() {
   if (!searchIndexReady()) {
     qRows = [];
     qNote = '';
+    setQCount('');
     qPanel.textContent = '';
     const tip = document.createElement('div');
     tip.className = 'qn';
@@ -1250,6 +1278,9 @@ async function runSearch() {
   const seen = new Set(qRows.map(r => r.id));
 
   const canFull = [...q].length >= 2;
+  // 索引命中先亮一次；还要扫全文就先挂省略号，表示这不是最终数
+  qCountAt = 0;
+  setQCount(canFull ? `${qRows.length}…` : `${qRows.length} 条`);
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
   // 面板隐藏着设 scrollTop 不一定落得住，显示之后（paintQ 末尾）再压一次
   if (fresh) qPanel.scrollTop = 0;
@@ -1271,13 +1302,19 @@ async function runSearch() {
       isCi: Boolean(item.rhythmic) || item.genre === '词',
     });
     appendQ(qRows[qRows.length - 1]);
+    setQCountSoon(`${qRows.length}…`);
   }, () => token === qToken)
     .then(done => {
       if (token !== qToken) return;
+      setQCount(done ? `${qRows.length} 条` : `${qRows.length}+ 条`);
       if (done) setFoot('共 ' + qRows.length + ' 条，已扫完全库');
       else setFoot('共 ' + qRows.length + ' 条（全文命中已达 40 条上限，未扫完）');
     })
-    .catch(() => { if (token === qToken) setFoot('全文检索中断'); });
+    .catch(() => {
+      if (token !== qToken) return;
+      setQCount(`${qRows.length} 条`);
+      setFoot('全文检索中断');
+    });
 }
 
 let qTimer = 0;
@@ -1301,6 +1338,7 @@ qClear.addEventListener('click', () => {
   qEl.value = '';
   qClear.hidden = true;
   qToken++;
+  setQCount('');
   closeQ();
   qEl.focus();
 });
@@ -1315,6 +1353,8 @@ qEl.addEventListener('focus', () => {
   if (qRows.length || qNote) {
     paintQ(qNote);
     qPanel.scrollTop = qScroll;
+    // 计数跟着结果一起回来，不必重算
+    if (qCountText) setQCount(qCountText);
   }
 });
 
