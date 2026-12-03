@@ -52,6 +52,12 @@ README 面向使用者，只写数据来源、口径、入库结果、局限与�
 - **只写内存，不回写 `settings.pools` / `poolItems`**。数据补回来刷新即恢复，不会留下「永久关掉」的残留。
 - 索引缺失（index.json 不在）单独提示，不能笼统说「诗库为空」。
 
+## 两台机器的 git 同步（2026-12-03）
+
+- 本机（Chinasoft）`origin` 已改为 SSH：`git@github.com:clytiee/random_poem.git`。https 在公司网络下连不通（443 超时），SSH 22 正常。
+- 两机交替提交会分叉。合并策略是 **`git rebase origin/main`**，不产生 merge commit。前提是工作区先干净：直接 commit 再 rebase，比 stash→rebase→pop 好收场（冲突走标准 `--continue` 流程）。
+- rebase 仍会做三方合并，所以同一函数/同一 CSS 块被两边改到一样会冲突；改的是不同区域则自动过。
+
 ## 工作记忆机制（2026-12-01）
 
 用户两台电脑交替工作，`.workbuddy/memory/` 已入库（`.gitignore` 用 `.workbuddy/*` + `!.workbuddy/memory/` 放行），靠 git 在两台机器间同步。仓库是 public，日志无敏感信息。
