@@ -218,17 +218,33 @@ export async function shootPaper(card, title, settings, meta = {}) {
   const done = [];
 
   if (wantClip) {
-    if (!navigator.clipboard?.write) throw new Error('当前环境不支持写剪贴板');
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    done.push('已复制到剪贴板');
+    // http 页面不是安全上下文，navigator.clipboard 直接不存在；失败不该拦住保存
+    try {
+      if (!navigator.clipboard?.write) throw new Error('no-clipboard');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      done.push('已复制到剪贴板');
+    } catch {
+      done.push('剪贴板不可用');
+    }
   }
 
   if (wantDownload) {
-    if (!chrome.downloads) throw new Error('缺少 downloads 权限，请重新加载扩展');
     const url = URL.createObjectURL(blob);
     const base = [title || '诗文', byline].filter(Boolean).join('·');
     const safe = String(base).replace(/[\\/:*?"<>|]/g, '_').slice(0, 60);
-    await chrome.downloads.download({ url, filename: `诗文-${safe}.png`, saveAs: false });
+    const name = `诗文-${safe}.png`;
+    // 网页版没有 chrome.downloads，退回 <a download>，浏览器一样弹下载
+    if (chrome.downloads && chrome.downloads.download) {
+      await chrome.downloads.download({ url, filename: name, saveAs: false });
+    } else {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
     setTimeout(() => URL.revokeObjectURL(url), 8000);
     done.push('已保存图片');
   }
