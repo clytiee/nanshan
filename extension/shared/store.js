@@ -74,6 +74,7 @@ export const DEFAULT_SETTINGS = {
   yajiExtId: '', // 「雅集」扩展 ID：留空则摘录功能提示先填写
   showNote: true,
   showGloss: true,      // 生僻字注音（《说文》反切），正文后单独一块
+  glossClick: true,     // 点正文单字把反切追加到注音区；注音关闭时无从生效
   showMeta: true,
 };
 

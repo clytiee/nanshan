@@ -31,6 +31,8 @@ export function applyBodySettings(settings, surface = 'global') {
   body.dataset.vignette = settings.vignette === false ? '0' : '1';
   // 注音关掉后，毛笔光标和单字悬浮底纹都要退回普通状态，CSS 与渲染逻辑都看这个标记
   body.dataset.gloss = settings.showGloss === false ? '0' : '1';
+  // 注音在、但不许点字查：字上没有可做的事，光标与底纹同样退回
+  body.dataset.glossClick = settings.glossClick === false ? '0' : '1';
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
   body.dataset.vAlign = settings.vAlign === 'center' ? 'center' : 'start';
@@ -228,7 +230,7 @@ function build(card, item, settings, cap, opts = {}) {
     // 独立成 paper 的子项后，高度上限参照纸面，且不再参与正文所在块的高度计算。
     paper.appendChild(box);   // 没有条目时由 .gloss:empty 收起，点字可再往里加
     markGlossChars(body, box);
-    wireGlossClick(paper, body, box);
+    if (settings.glossClick !== false) wireGlossClick(paper, body, box);
   }
 
   if (item.note) {
@@ -253,7 +255,9 @@ function noHoverSurface() {
 
 /** 单字悬浮底纹只在「能点字看注音」时才有意义：注音关掉就该干净，光标也由 CSS 一并退回 */
 function noCharHover() {
-  return noHoverSurface() || (document.body && document.body.dataset.gloss === '0');
+  if (noHoverSurface()) return true;
+  const d = document.body && document.body.dataset;
+  return Boolean(d && (d.gloss === '0' || d.glossClick === '0'));
 }
 
 /** 一条注音：朱红字头 +（异体借字）+ 反切 */

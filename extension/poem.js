@@ -820,6 +820,17 @@ function fillPanel() {
   const alignEl = lp('lp-align');
   alignEl.value = settings.fullAlign || settings.align || 'right';
   lp('lp-gloss').checked = settings.showGloss !== false;
+  lp('lp-gloss-click').checked = settings.glossClick !== false;
+  syncGlossClickRow();
+}
+
+/** 注音整块关掉时「点击单字注音」无从生效：置灰、禁点 */
+function syncGlossClickRow() {
+  const on = lp('lp-gloss').checked;
+  const row = lp('lp-gloss-click-row');
+  lp('lp-gloss-click').disabled = !on;
+  row.dataset.off = on ? '' : '1';
+  row.title = on ? '' : '先开启生僻字注音';
 }
 
 async function applyLayout(key, raw, type) {
@@ -909,7 +920,12 @@ lp('lp-lh').addEventListener('change', e => {
 lp('lp-lh').addEventListener('blur', () => { lhEmptyInPanel = true; });
 
 /* 注音开关：只切正文后那块，正文与排版不动 */
-lp('lp-gloss').addEventListener('change', e => applyLayout('showGloss', e.target.checked, 'bool'));
+lp('lp-gloss').addEventListener('change', e => {
+  syncGlossClickRow();
+  applyLayout('showGloss', e.target.checked, 'bool');
+});
+/* 点击单字注音：只切「点正文加反切」这个交互，注音块本身照旧显示 */
+lp('lp-gloss-click').addEventListener('change', e => applyLayout('glossClick', e.target.checked, 'bool'));
 
 document.addEventListener('click', e => {
   if (panel.hidden) return;

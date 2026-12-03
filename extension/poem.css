@@ -321,6 +321,23 @@ body {
   outline-offset: 2px;
 }
 
+/* 「点击单字注音」挂在注音块上：注音关掉时这一项不可点。
+   外观一律与上一行保持一致——不给文字或圆点上别的色，否则同是「关」却看着是两个控件 */
+.lp-row[data-off="1"] {
+  cursor: default;
+}
+.lp-row[data-off="1"] input {
+  cursor: default;
+}
+/* 禁用态显式回到「关闭」的配色，别让浏览器默认样式给圆点上别的色 */
+.lp-row input.lp-switch:disabled {
+  background: var(--ui-bg);
+  border-color: var(--ui-border);
+}
+.lp-row input.lp-switch:disabled::after {
+  background: var(--ink-faint);
+}
+
 .lp-foot {
   margin-top: 12px;
   font-size: 11.5px;
