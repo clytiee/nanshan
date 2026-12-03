@@ -31,6 +31,9 @@ export async function loadIndex() {
   ]);
   // 离线索引不存在（未安装离线库）时等同于只有常规库，行为与原来一致
   const pools = [...(main?.pools || []), ...(offline?.pools || [])];
+  // 仅覆盖页面显示名，不改 key / 数据文件路径 / 设置里的开关
+  const LABEL_OVERRIDES = { guwendao: '古文岛·先秦' };
+  for (const p of pools) if (LABEL_OVERRIDES[p.key]) p.label = LABEL_OVERRIDES[p.key];
   indexCache = {
     ...(main || {}),
     pools,

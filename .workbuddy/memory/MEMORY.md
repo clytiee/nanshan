@@ -15,7 +15,7 @@
 - `scripts/build.mjs`：读两份 profiles，离线池分片写到 `data/offline/`，分别写 `index.json` / `index.offline.json`。
 - `scripts/build-search-index.mjs`：分别输出两份搜索索引。
 - `extension/shared/pick.js` 的 `loadIndex()`、`extension/shared/search.js` 的 `loadSearchIndex()`：加载时合并两份索引，404 即跳过。
-- `extension/settings.js` 的 `BASIC_POOLS` 保留 `quansongshi` 字符串（本地有池就显示，别处没有则自动跳过，无害）。
+- 全宋诗现已在设置页「综合」组里展示（`COMPOSITE_POOLS`），`BASIC_POOLS` 已清空。「基础池」那种单行排列不再使用。
 
 新增超大池：只需在 `profiles.offline.json` 加池定义，重新构建即可，不用改代码。
 
@@ -23,7 +23,16 @@
 
 ## 随机算法（2026-11-30）
 
-`shared/pick.js`：`CORE_PICK_PROB=0.75`；非 core 池权重由 `count` 改为 `Math.sqrt(count)`，避免全宋诗这类超大池线性加权时独占（占比约 16% → 7.6%）。200 次实测：core 158、全宋诗 16。
+`shared/pick.js`：`CORE_PICK_PROB=0.25`（2026-12-03 核实，早期记的 0.75 已过时）；非 core 池权重由 `count` 改为 `Math.sqrt(count)`，避免全宋诗这类超大池线性加权时独占。
+
+## 诗库展示约定（2026-12-03 用户明确）
+
+用户把设置页诗库的一级目录叫「**组**」，池子/集子是内部概念，不再对使用者解释。分组顺序：精选集（默认展开）→ 综合 → 词集 → 诗集 → 按作者。
+
+- 「综合」组是**显示上的分组**，成员仍是独立池（`tang`/`songci`/`zdic`/`quansongshi`/`yuanqu300`/`guwendao`），开关落 `settings.pools[key]`；只改 `settings.js`，不动构建和数据。
+- 精选集是**真集子**（一个 `core` 池拆 7 本），开关落 `poolItems.core[书名]`。组外观相同，结构相反，别混为一谈。
+- 各组标题显示总首数，`fmtCount()` 按汉字万分位（不足万照写，过万四位一组，如 343944 → 34万3944）。池行、书名行同样用它。
+- **老开关迁移**：精选集原在基础池行用 `pools.core=false` 整池关，改版后该开关不再出现在界面。`store.js` 的 `migrateCoreSettings()` 在 `getSettings()` / `applyRemoteSettings()` 两个出口检测「老开关关且新开关未初始化」，把 7 本写成 false、`pools.core` 置回 true。幂等靠 `poolItems.core` 是否存在。测试 `scripts/test-core-migration.mjs`。
 
 ## 明代作者并入 shiji/ciji（2026-12-02）
 

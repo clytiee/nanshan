@@ -90,9 +90,27 @@ const KEYS = { settings: 'settings', history: 'history', favorites: 'favorites' 
 
 export { pullIds, fillMissing, consumeIds, isSyncAvailable, clearSyncIds, isSyncKeyChange, packIds, unpackIds, mergeByIds, flushSync, seedOutbox, seedHistoryOnce } from './sync-store.js';
 
+/**
+ * 老设置迁移：精选集原来在「基础池」那行，整池开关是 pools.core；
+ * 现在移到「按集子」分组，改由 poolItems.core[书名] 逐本控制。
+ * 若老开关是关的、且新开关从未初始化过，把 7 本全关掉，并把 pools.core 置回 true。
+ * 用 poolItems.core 本身是否存在做幂等标记——一旦迁移过就不再动，用户之后手动改的开关不受影响。
+ */
+const CORE_BOOKS = ['唐诗三百首', '宋词三百首', '千家诗', '诗经', '楚辞', '水墨唐诗', '绝妙好词'];
+function migrateCoreSettings(settings) {
+  if (!settings || settings.pools?.core !== false) return settings;
+  if (settings.poolItems && Object.prototype.hasOwnProperty.call(settings.poolItems, 'core')) return settings;
+  const poolItems = { ...(settings.poolItems || {}) };
+  poolItems.core = Object.fromEntries(CORE_BOOKS.map(name => [name, false]));
+  return { ...settings, poolItems, pools: { ...settings.pools, core: true } };
+}
+
 export async function getSettings() {
   const data = await readSettingsBoth();
-  return { ...DEFAULT_SETTINGS, ...(data || {}), pools: { ...DEFAULT_SETTINGS.pools, ...((data || {}).pools || {}) } };
+  const merged = { ...DEFAULT_SETTINGS, ...(data || {}), pools: { ...DEFAULT_SETTINGS.pools, ...((data || {}).pools || {}) } };
+  const next = migrateCoreSettings(merged);
+  if (next !== merged) await saveSettingsBoth(next); // 只在真正迁移时写回一次
+  return next;
 }
 
 export async function saveSettings(patch) {
@@ -108,11 +126,12 @@ export async function saveSettings(patch) {
 
 /** 用云端设置整体覆盖本地（启动同步用，不走 saveSettings 以避免再推一次） */
 export async function applyRemoteSettings(patch) {
-  const next = {
+  const merged = {
     ...DEFAULT_SETTINGS,
     ...(patch || {}),
     pools: { ...DEFAULT_SETTINGS.pools, ...((patch || {}).pools || {}) },
   };
+  const next = migrateCoreSettings(merged);
   await saveSettingsBoth(next);
   return next;
 }

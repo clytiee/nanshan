@@ -12,6 +12,12 @@ let fontTarget = 'fontBody';
 let fontSample = '春江潮水连海平';
 let poemIndex = null;
 
+/** 首数显示：不足一万照写，过万按汉字万分位（如 343944 → 34万3944） */
+const fmtCount = n => {
+  const v = Number(n) || 0;
+  return v < 10000 ? String(v) : `${Math.floor(v / 10000)}万${String(v % 10000).padStart(4, '0')}`;
+};
+
 const toastEl = document.getElementById('toast');
 function toast(text) {
   toastEl.textContent = text;
@@ -145,6 +151,16 @@ function paint() {
     allBox.checked = on === authorKeys.length;
     allBox.indeterminate = on > 0 && on < authorKeys.length;
   }
+  document.querySelectorAll('input[data-pool-group-all]').forEach(el => {
+    const keys = el.dataset.poolGroupAll.split(',');
+    const usable = keys.filter(k => {
+      const p = poemIndex && poemIndex.pools.find(x => x.key === k);
+      return p && !p.missing;
+    });
+    const on = usable.filter(k => settings.pools[k] !== false).length;
+    el.checked = usable.length > 0 && on === usable.length;
+    el.indeterminate = on > 0 && on < usable.length;
+  });
   paintFontVariables();
   syncClear('fontBody');
   syncClear('fontTitle');
@@ -199,7 +215,9 @@ async function update(patch) {
 
 /* ---------- 诗库列表（基础 / 按作者 / 自定义作者池） ---------- */
 
-const BASIC_POOLS = ['core', 'tang', 'songci', 'zdic', 'guwendao', 'yuanqu300', 'quansongshi'];
+const BASIC_POOLS = [];
+/** 「综合」组：几个现成的大池，按集子的样式收在同一组里展示 */
+const COMPOSITE_POOLS = ['tang', 'songci', 'zdic', 'quansongshi', 'yuanqu300', 'guwendao'];
 /** 自定义池的元信息（IndexedDB 里存着） */
 let customAuthors = [];
 
@@ -216,7 +234,7 @@ function poolRow(p, { detailed = false, deletable = false } = {}) {
   name.textContent = detailed ? p.label : p.label.replace(/(词集|诗集)$/, '');
   const count = document.createElement('span');
   count.className = 'count';
-  count.textContent = detailed ? `${p.count} 首 · ${p.shards.length} 片` : `${p.count} 首`;
+  count.textContent = detailed ? `${fmtCount(p.count)} 首 · ${p.shards.length} 片` : `${fmtCount(p.count)} 首`;
   const cb = document.createElement('input');
   cb.type = 'checkbox';
   cb.dataset.pool = p.key;
@@ -258,7 +276,7 @@ function poemBookRow(pool, book, count) {
   const num = document.createElement('span');
   num.className = 'count';
   const author = (pool.bookAuthors || {})[book];
-  num.textContent = author ? `${author} · ${count} 首` : `${count} 首`;
+  num.textContent = author ? `${author} · ${fmtCount(count)} 首` : `${fmtCount(count)} 首`;
   num.title = author ? `${book} · ${author}` : book;
   const cb = document.createElement('input');
   cb.type = 'checkbox';
@@ -275,15 +293,15 @@ function poemBookRow(pool, book, count) {
 }
 
 /** 分组默认折叠：点标题（或回车/空格）展开收起，全选勾选框不触发折叠 */
-function makeCollapsible(group) {
+function makeCollapsible(group, defaultOpen = false) {
   group.classList.add('collapsible');
-  group.dataset.collapsed = 'true';
+  group.dataset.collapsed = String(!defaultOpen);
   const title = group.querySelector('.pool-group-title');
   if (!title) return;
   title.classList.add('is-toggle');
   title.tabIndex = 0;
   title.setAttribute('role', 'button');
-  title.setAttribute('aria-expanded', 'false');
+  title.setAttribute('aria-expanded', String(defaultOpen));
   const toggle = () => {
     const expand = group.dataset.collapsed !== 'false';
     group.dataset.collapsed = String(!expand);
@@ -300,14 +318,15 @@ function makeCollapsible(group) {
   });
 }
 
-function poemBooksGroup(pool) {
+function poemBooksGroup(pool, defaultOpen = false) {
   const group = document.createElement('div');
   group.className = 'pool-group';
   const title = document.createElement('div');
   title.className = 'pool-group-title';
   const name = document.createElement('span');
   const books = Object.entries(pool.collections || {});
-  name.textContent = `${pool.label || '诗集'} · ${books.length} 本`;
+  const total = books.reduce((sum, [, n]) => sum + (Number(n) || 0), 0);
+  name.textContent = `${pool.label || '诗集'} · ${books.length} 本 · ${fmtCount(total)} 首`;
   if (pool.missing) {
     group.classList.add('missing');
     title.title = `找不到数据文件：data/${pool.missing}`;
@@ -338,6 +357,57 @@ function poemBooksGroup(pool) {
   grid.className = 'pool-grid';
   for (const [book, count] of books) grid.appendChild(poemBookRow(pool, book, count));
   group.append(title, grid);
+  makeCollapsible(group, defaultOpen);
+  return group;
+}
+
+/** 「综合」组：与 poemBooksGroup 类似，但成员是独立池子，开关落在 settings.pools[key] */
+function compositePoolGroup(keys) {
+  const pools = keys.map(k => poemIndex.pools.find(p => p.key === k)).filter(Boolean);
+  if (!pools.length) return null;
+  const group = document.createElement('div');
+  group.className = 'pool-group';
+  const title = document.createElement('div');
+  title.className = 'pool-group-title';
+  const name = document.createElement('span');
+  const total = pools.reduce((sum, p) => sum + (p.count || 0), 0);
+  name.textContent = `综合 · ${pools.length} 本 · ${fmtCount(total)} 首`;
+  if (pools.some(p => p.missing)) title.title = '部分数据文件缺失';
+
+  const tools = document.createElement('span');
+  tools.className = 'pool-title-tools';
+  const allWrap = document.createElement('label');
+  allWrap.className = 'check';
+  allWrap.title = '一次开关下面所有集子';
+  const allBox = document.createElement('input');
+  allBox.type = 'checkbox';
+  allBox.dataset.poolGroupAll = keys.join(',');
+  const allText = document.createElement('span');
+  allText.textContent = '全选';
+  allWrap.append(allBox, allText);
+  if (pools.every(p => p.missing)) allBox.disabled = true;
+  allBox.addEventListener('change', () => {
+    if (!allBox.checked) {
+      const others = [...document.querySelectorAll('input[data-pool], input[data-pool-item]')]
+        .filter(el => !keys.includes(el.dataset.pool) && el.checked);
+      if (!others.length) {
+        allBox.checked = true;
+        allBox.indeterminate = false;
+        toast('至少要启用一个诗库');
+        return;
+      }
+    }
+    const patch = {};
+    for (const p of pools) if (!p.missing) patch[p.key] = allBox.checked;
+    update({ pools: patch });
+  });
+  tools.append(allWrap);
+  title.append(name, tools);
+
+  const grid = document.createElement('div');
+  grid.className = 'pool-grid';
+  for (const p of pools) grid.appendChild(poolRow(p, { detailed: true }));
+  group.append(title, grid);
   makeCollapsible(group);
   return group;
 }
@@ -346,31 +416,37 @@ function buildPoolList() {
   const list = $('pool-list');
   list.textContent = '';
 
-  const baseGrid = document.createElement('div');
-  baseGrid.className = 'pool-grid pool-grid-4';
-  for (const key of BASIC_POOLS) {
-    const pool = poemIndex.pools.find(p => p.key === key);
-    if (pool) baseGrid.appendChild(poolRow(pool));
+  const basePools = BASIC_POOLS.map(k => poemIndex.pools.find(p => p.key === k)).filter(Boolean);
+  if (basePools.length) {
+    const baseGrid = document.createElement('div');
+    baseGrid.className = 'pool-grid pool-grid-4';
+    for (const pool of basePools) baseGrid.appendChild(poolRow(pool));
+    list.appendChild(baseGrid);
   }
-  list.appendChild(baseGrid);
 
-  // 「词集」「诗集」：每本一项，可逐本开关
-  const BOOK_POOLS = ['ciji', 'shiji'];
+  // 「精选集」排在最前；每组每本一项，可逐本开关
+  const BOOK_POOLS = ['core', 'ciji', 'shiji'];
   for (const key of BOOK_POOLS) {
     const booksPool = poemIndex.pools.find(p => p.key === key && p.collections);
-    if (booksPool) list.appendChild(poemBooksGroup(booksPool));
+    if (booksPool) list.appendChild(poemBooksGroup(booksPool, key === 'core'));
+    if (key === 'core') {
+      // 「综合」：全唐诗、全宋词等大池，按集子样式列出
+      const composite = compositePoolGroup(COMPOSITE_POOLS);
+      if (composite) list.appendChild(composite);
+    }
   }
 
-  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && !BOOK_POOLS.includes(p.key));
+  const authorPools = poemIndex.pools.filter(p => !p.custom && !BASIC_POOLS.includes(p.key) && !COMPOSITE_POOLS.includes(p.key) && !BOOK_POOLS.includes(p.key));
   const customPools = poemIndex.pools.filter(p => p.custom);
   authorKeys = [...authorPools, ...customPools].filter(p => !p.missing).map(p => p.key);
+  const authorTotal = [...authorPools, ...customPools].reduce((sum, p) => sum + (p.count || 0), 0);
 
   const group = document.createElement('div');
   group.className = 'pool-group';
   const title = document.createElement('div');
   title.className = 'pool-group-title';
   const name = document.createElement('span');
-  name.textContent = `按作者 · ${authorPools.length + customPools.length} 位`;
+  name.textContent = `按作者 · ${authorPools.length + customPools.length} 位 · ${fmtCount(authorTotal)} 首`;
 
   const tools = document.createElement('span');
   tools.className = 'pool-title-tools';
