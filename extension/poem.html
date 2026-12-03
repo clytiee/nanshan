@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>随机诗词</title>
   <link rel="stylesheet" href="shared/theme.css">
   <link rel="stylesheet" href="poem.css">
@@ -58,7 +59,12 @@
       <button class="btn icon" data-act="layout" title="版式">
         <svg viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
       </button>
+      <button class="btn icon" data-act="more" title="更多" aria-haspopup="true" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
+      </button>
     </div>
+
+    <div class="more-menu" id="more-menu" hidden></div>
 
     <div class="layout-panel" id="layout-panel" hidden>
       <div class="lp-head">版式</div>
@@ -77,6 +83,7 @@
       <div class="lp-row">
         <span>水平对齐</span>
         <select id="lp-align">
+          <option value="">默认</option>
           <option value="left">靠左</option>
           <option value="center">居中</option>
           <option value="right">靠右</option>
@@ -85,6 +92,7 @@
       <div class="lp-row">
         <span>垂直对齐</span>
         <select id="lp-valign">
+          <option value="">默认</option>
           <option value="start">靠上</option>
           <option value="center">居中</option>
         </select>
@@ -119,6 +127,9 @@
   </main>
 
   <div class="toast" id="toast" hidden></div>
+  <button type="button" class="fab-next" id="fab-next" title="下一首" aria-label="下一首">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18h4.5c1.1 0 2-.6 2.7-1.6l5.6-7.8c.7-1 1.6-1.6 2.7-1.6H21"/><path d="M18 3l3 3-3 3"/><path d="M2 6h4.5c1.1 0 2 .6 2.7 1.6l.4.5"/><path d="M13.5 15.4l.4.5c.7 1 1.6 1.6 2.7 1.6H21"/><path d="M18 14l3 3-3 3"/></svg>
+  </button>
   <button type="button" class="line-search sel-search" id="sel-search" title="在古诗文网搜索选中文本" aria-label="在古诗文网搜索选中文本">
     <img src="icons/gushiwen.ico" alt="">
   </button>

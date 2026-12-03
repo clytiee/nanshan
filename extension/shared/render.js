@@ -36,7 +36,7 @@ export function applyBodySettings(settings, surface = 'global') {
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
   body.dataset.vAlign = settings.vAlign === 'center' ? 'center' : 'start';
-  body.dataset.align = settings.align || 'right';
+  body.dataset.align = settings.align || 'center';
   body.dataset.break = settings.breakComma ? 'comma' : '';
   const dark = settings.darkMode === 'dark' ||
     (settings.darkMode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -245,13 +245,15 @@ function build(card, item, settings, cap, opts = {}) {
   }
 
   if (item.note) {
+    // 窄屏（手机）一律不显示赏析：不展开，也不给双击标题展开的口子
+    const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
     const note = document.createElement('div');
     note.className = 'note';
     note.textContent = item.note;
-    if (settings.showNote !== false) note.classList.add('open');
+    if (settings.showNote !== false && !narrow) note.classList.add('open');
     if (settings.orient === 'v') paper.appendChild(note);
     else piece.insertBefore(note, body);
-    title.addEventListener('dblclick', () => note.classList.toggle('open'));
+    if (!narrow) title.addEventListener('dblclick', () => note.classList.toggle('open'));
   }
 
   wireSearchFirstLine(paper, body, item);
@@ -1214,7 +1216,7 @@ export function renderPoem(card, item, settings, opts = {}) {
   if (settings.cleanBrackets) item = withoutBrackets(item);
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
-  card.style.setProperty('--align', settings.align || 'right');
+  card.style.setProperty('--align', settings.align || 'center');
 
   const paperEl = card.querySelector('.paper');
   paperEl.style.width = '';

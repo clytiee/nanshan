@@ -86,7 +86,7 @@ function paint() {
   applyBodySettings(settings);
   $('orient').value = settings.orient;
   $('align').value = settings.align;
-  $('vAlign').value = settings.vAlign || 'start';
+  $('vAlign').value = settings.vAlign || 'center';
   $('style').value = settings.style;
   $('texture').value = TEXTURES.includes(settings.texture) ? settings.texture : 'grain';
   $('vignette').value = settings.vignette === false ? 'off' : 'on';

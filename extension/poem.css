@@ -696,3 +696,136 @@ body:not([data-surface="print"]) .title[data-pool] { cursor: pointer; }
   pointer-events: none;
 }
 @media print { .snow { display: none; } }
+
+/* ---------- 「更多」菜单：只在窄屏出现，按钮由 poem.js 搬进来 ---------- */
+.more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 168px;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  box-shadow: 0 18px 44px -22px rgba(50, 40, 26, 0.55);
+}
+/* display:flex 会盖掉 hidden 的默认样式，单独兜底 */
+.more-menu[hidden] { display: none; }
+/* 搬进来的按钮保留 icon 尺寸，但改成图标 + 文字的行 */
+.more-menu .btn.icon {
+  width: auto;
+  height: 44px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.more-menu .btn.icon svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.more-menu .mm-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* ---------- 手机右下角的「下一首」圆钮：固定在视口上，浮于纸面 ---------- */
+.fab-next { display: none; }
+
+/* ---------- 手机窄屏（≤640px）：横排阅读、顶栏收窄、版式改底部抽屉 ---------- */
+@media (max-width: 640px) {
+  .fab-next {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 16px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 15;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--ui-border);
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 20px -12px rgba(60, 48, 30, 0.55);
+    color: var(--ink-soft);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .fab-next svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .fab-next:active { background: color-mix(in srgb, var(--surface) 92%, transparent); transform: scale(0.96); }
+
+  html { -webkit-text-size-adjust: 100%; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .brand { font-size: 13px; letter-spacing: 0.1em; }
+  /* 搜索框抢剩余宽度：max-width 放开、允许压到最小 */
+  .search { margin: 0 2px; max-width: none; min-width: 0; }
+  .search input { padding: 5px 28px 5px 10px; font-size: 13px; }
+  .top-actions { gap: 2px; flex: 0 0 auto; }
+  .btn { padding: 5px 9px; }
+  .btn.icon { width: 34px; height: 34px; }
+  /* 自动排版角标在手机上不占位 */
+  #typeset-flag { display: none; }
+
+  /* 纸比舞台宽时居中含让左侧滑不到，窄屏一律从左边起排 */
+  .stage { padding: 8px 6px; overflow-x: auto; overflow-y: hidden; justify-content: flex-start; }
+  .paper { padding: 16px 18px; }
+  /* 竖排仍是默认：高度随内容；列排不下时纸整张变宽（宽度由 seatNarrowPaper 写死），
+     横向滚动交给 stage，滑到哪一列脚下都是纸 */
+  :root { --paper-h-v: 70vh; }
+  /* 手机上没有「1.38 宽高比」这回事，纸宽直接吃满；纸比视口宽时不能让 flex 把它压回去 */
+  .card[data-orient="v"] {
+    width: 100%;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  /* min-height 归零，高度交给 renderPoem 按内容写的内联值；
+     换了诗先按视口宽排，再量出需要的宽度写回去，纸就跟着文字一起变宽 */
+  .card[data-orient="v"] .paper {
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 0;
+  }
+  .card[data-orient="v"] .title { font-size: var(--fs-title-user, 21px); }
+  .card[data-orient="v"] .body {
+    font-size: var(--fs-body-user, 20px);
+    line-height: var(--lh-body-user, 2.1);
+  }
+  /* 若用户在设置里选了横排，字号同样收一档 */
+  .card[data-orient="h"] .title { font-size: var(--fs-title-user, 20px); }
+  .card[data-orient="h"] .body {
+    font-size: var(--fs-body-user, 17px);
+    line-height: var(--lh-body-user, 1.95);
+  }
+
+  /* 版式浮层：改成贴底、占满宽度的抽屉，拇指够得着 */
+  .layout-panel {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 78vh;
+    overflow-y: auto;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 18px calc(16px + env(safe-area-inset-bottom));
+    z-index: 20;
+    box-shadow: 0 -18px 44px -24px rgba(50, 40, 26, 0.5);
+  }
+  .layout-panel .lp-row { padding: 9px 0; }
+  /* 16px 是 iOS 不自动放大的底线 */
+  .layout-panel .lp-row select,
+  .layout-panel .lp-row input[type="number"],
+  .layout-panel .lp-row input[type="text"] { font-size: 16px; width: 46%; }
+}
+

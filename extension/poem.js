@@ -180,8 +180,42 @@ function fitLineHeightWide(card) {
   shrinkLineHeight(card);
 }
 
+/** 窄屏竖排：高度按内容来（fitHeight 定过的不动）。
+ *  列排不下时，纸不是被视口裁一刀，而是整张纸跟着文字一起长宽——
+ *  横向滚动交给外面的 .stage，滑到哪一列脚下都是纸。
+ *  排完把滚动位置放到最右（第一列）。 */
+function seatNarrowPaper(card) {
+  const paper = card.querySelector('.paper');
+  if (!paper) return;
+  // 先回到视口宽量一次，拿到内容真正需要的宽度
+  paper.style.width = '';
+  card.style.removeProperty('width');
+  const vw = card.clientWidth;
+  const need = paper.scrollWidth;
+  if (need > vw + 1) {
+    // border-box 下写进去的宽度含 padding，差多少补多少，最多补两轮
+    let w = need;
+    for (let i = 0; i < 3; i++) {
+      paper.style.width = `${w}px`;
+      const over = paper.scrollWidth - paper.clientWidth;
+      if (over <= 1) break;
+      w += over;
+    }
+    card.style.width = `${paper.offsetWidth + card.offsetWidth - card.clientWidth}px`;
+  }
+  const stage = document.querySelector('.stage');
+  if (stage && stage.scrollWidth > stage.clientWidth + 1) stage.scrollLeft = stage.scrollWidth;
+}
+
 /** 换诗、缩放统一走这里：先按默认宽度压行高，压不满加宽，加宽后还溢出再压一次 */
 function refit(card) {
+  // 窄屏竖排走另一套：纸跟着文字长宽，不压行高、不加宽（全屏也一样）
+  if (isNarrow() && document.body.dataset.orient === 'v') {
+    card.style.removeProperty('--lh-body-user');
+    card.style.width = '';
+    seatNarrowPaper(card);
+    return;
+  }
   // 选了尺寸或贴合就先把宽度定下来，再按需压行高；
   // 之前压行高成功就直接 return，短诗在 fit/wide 下于是一直按默认宽，点了没反应。
   // 贴合档尤其不能走压行高：它的本意就是不动列距，让纸去适应诗。
@@ -605,6 +639,12 @@ function askRepoIfWeb(name) {
 function syncNoteBtn() {
   const noteBtn = document.querySelector('[data-act="note"]');
   const noteEl = card.querySelector('.note');
+  // 窄屏（手机）永远不给赏析：按钮收起来，已经展开的也立刻合上
+  if (isNarrow()) {
+    if (noteEl) noteEl.classList.remove('open');
+    noteBtn.hidden = true;
+    return;
+  }
   const noteOpen = Boolean(noteEl && noteEl.classList.contains('open'));
   noteBtn.hidden = !noteEl;              // 没渲染出赏析就不给按钮
   noteBtn.textContent = noteOpen ? '收起' : '赏析';
@@ -790,12 +830,75 @@ function syncFall(kind) {
   else if (want !== 'none') stopFall = startFall(cv, want);
 }
 
+/* ---------- 窄屏：「更多」菜单 ---------- */
+/*
+ * 手机上仍按设置里的版式走（竖排读着更对味），
+ * 这里只管把顶栏挤不下的图标收进「更多」菜单。桌面端完全不受影响。
+ */
+const NARROW_MQ = matchMedia('(max-width: 640px)');
+const isNarrow = () => NARROW_MQ.matches;
+
+const topActions = document.querySelector('.top-actions');
+const moreBtn = topActions.querySelector('[data-act="more"]');
+const moreMenu = document.getElementById('more-menu');
+/* 顶栏只留换一首、收藏、版式、更多；其余搬进菜单 */
+const KEEP_IN_BAR = new Set(['another', 'fav', 'layout', 'more']);
+const HOME_ORDER = [...topActions.children];
+
+function buildMoreMenu() {
+  for (const el of [...topActions.children]) {
+    if (el === moreBtn || KEEP_IN_BAR.has(el.dataset.act)) continue;
+    if (el.id === 'typeset-flag') continue;   // 状态角标太小，手机上不占位
+    const label = document.createElement('span');
+    label.className = 'mm-label';
+    label.textContent = el.title || '';
+    el.appendChild(label);
+    moreMenu.appendChild(el);
+  }
+}
+
+function teardownMoreMenu() {
+  for (const el of [...moreMenu.children]) {
+    el.querySelector('.mm-label')?.remove();
+    topActions.appendChild(el);
+  }
+  topActions.replaceChildren(...HOME_ORDER);   // 一次性还原到原来的位置
+}
+
+let moreNarrow = false;
+function syncMoreMenu() {
+  const narrow = isNarrow();
+  if (narrow === moreNarrow) return;
+  moreNarrow = narrow;
+  moreBtn.hidden = !narrow;
+  if (narrow) buildMoreMenu();
+  else { teardownMoreMenu(); openMore(false); }
+}
+
+function openMore(open) {
+  moreMenu.hidden = !open;
+  moreBtn.dataset.on = String(open);
+  moreBtn.setAttribute('aria-expanded', String(open));
+}
+
+moreBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  openMore(moreMenu.hidden);
+});
+moreMenu.addEventListener('click', () => openMore(false));
+document.addEventListener('click', e => {
+  if (moreMenu.hidden) return;
+  if (moreMenu.contains(e.target) || moreBtn.contains(e.target)) return;
+  openMore(false);
+});
+
 async function boot() {
   // 网站版：先看一眼云端有没有更新的设置，有就覆盖本地并重载（很快，离线直接跳过）
   await syncOnBoot(applyRemoteSettings);
   // 再把云端的历史 / 收藏并进来（纯增量，失败不影响首屏）
   syncLibraryOnBoot().catch(() => {});
   settings = await getSettings();
+  syncMoreMenu();
   syncFall(fallOf(settings));
   applyBodySettings(settings, 'full');
   syncWidth();
@@ -893,13 +996,33 @@ function fillPanel() {
     const empty = v === undefined || v === null || v === '' || Number(v) === 0;
     lp(id).value = empty ? '' : String(v);
   }
-  // 水平对齐总有一档在生效：整页没单独设过时显示当前全局值
-  const alignEl = lp('lp-align');
-  alignEl.value = settings.fullAlign || settings.align || 'right';
+  // 水平对齐、垂直对齐留空即「默认」，跟随设置页的全局值
   lp('lp-gloss').checked = settings.showGloss !== false;
   lp('lp-gloss-click').checked = settings.glossClick !== false;
   syncGlossClickRow();
 }
+
+/* 空着的时候（= 跟随默认档位），原生步进会从 min=10 起步。
+ * 把输入框先填成「当前实际渲染的字号」，加减才是从默认值往上往下走。 */
+function seedSizeInputs() {
+  for (const [id, sel] of [['lp-fs-body', '.card .body'], ['lp-fs-title', '.card .title']]) {
+    const el = lp(id);
+    if (!el) continue;
+    const seed = () => {
+      if (el.value !== '') return;
+      const t = document.querySelector(sel);
+      if (!t) return;
+      const px = Math.round(parseFloat(getComputedStyle(t).fontSize));
+      if (Number.isFinite(px) && px > 0) el.value = String(px);
+    };
+    el.addEventListener('focus', seed);
+    el.addEventListener('pointerdown', seed);
+    el.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') seed();
+    });
+  }
+}
+seedSizeInputs();
 
 /** 注音整块关掉时「点击单字注音」无从生效：置灰、禁点 */
 function syncGlossClickRow() {
@@ -1050,10 +1173,19 @@ window.addEventListener('resize', () => {
   requestAnimationFrame(() => { refit(card); placeFavMark(); });
 });
 
-document.querySelector('.top-actions').addEventListener('click', async (e) => {
+// 手机上右下角的圆形「下一首」：固定浮在纸面上，点一下换一首
+const fabNext = document.getElementById('fab-next');
+fabNext?.addEventListener('click', async () => {
+  if (!current) return;
+  await next();
+});
+
+// 委托挂在 topbar 而不是 top-actions：窄屏时按钮会搬进同级的「更多」菜单里
+document.querySelector('.topbar').addEventListener('click', async (e) => {
   const btn = e.target.closest('button');
   if (!btn || !current) return;
   const act = btn.dataset.act;
+  if (!act) return;
 
   if (act === 'another') await next();
   else if (act === 'prev') await prev();
@@ -1062,6 +1194,7 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
   } else if (act === 'fav') {
     await toggleFav();
   } else if (act === 'note') {
+    if (isNarrow()) return;            // 窄屏不提供赏析
     const note = card.querySelector('.note');
     if (!note) return;
     note.classList.toggle('open');
@@ -1475,6 +1608,9 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (settings?.darkMode === 'auto') applyBodySettings(settings, 'full');
 });
 
+/* 跨过 640px 这条线时决定图标留在顶栏还是收进菜单（版式本身不跟着变） */
+NARROW_MQ.addEventListener('change', () => syncMoreMenu());
+
 /* ---------- 划词搜索：选中纸面文字后浮出放大镜，点开古诗文网 ---------- */
 const selBtn = document.getElementById('sel-search');
 const hanBtn = document.getElementById('han-btn');
@@ -1641,3 +1777,4 @@ document.addEventListener('keydown', e => {
 boot().catch(err => {
   card.querySelector('.paper').innerHTML = `<div class="empty">${err.message}</div>`;
 });
+

@@ -74,6 +74,7 @@ html[data-mode="dark"][data-style="minimal"] { background-color: #17171a; }
 
 /* ---------- 卡片 ---------- */
 .card {
+  position: relative;   /* 暗角叠层（::after）靠它定位，压在纸面视野上不随列滚动 */
   display: flex;
   flex-direction: column;
   background: var(--ui-bg);
@@ -134,18 +135,20 @@ body[data-style="paper"][data-texture="lianshi"] .paper::before {
   background-size: 260px 260px, 250px 250px;
   opacity: 0.36;
 }
-body[data-style="paper"][data-vignette="1"] .paper::after {
+/* 暗角挂在卡片上而不是纸面上：纸面是横向滚动容器，挂在纸上的叠层会跟着列一起滑走，
+   滑到左边时暗角只剩右边一小块。卡片本身不滚，叠层就永远贴着当前视野 */
+body[data-style="paper"][data-vignette="1"] .card::after {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 2;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 body[data-mode="dark"][data-style="paper"] .paper::before { opacity: 0.22; mix-blend-mode: screen; }
 body[data-mode="dark"][data-style="paper"][data-texture="fiber"] .paper::before { opacity: 0.3; }
 body[data-mode="dark"][data-style="paper"][data-texture="gold"] .paper::before { opacity: 0.38; }
-body[data-mode="dark"][data-style="paper"][data-vignette="1"] .paper::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.2) 100%); }
+body[data-mode="dark"][data-style="paper"][data-vignette="1"] .card::after { background: radial-gradient(ellipse at 50% 45%, transparent 46%, rgba(0, 0, 0, 0.2) 100%); }
 
 /* 背景 */
 body[data-bg]:not([data-bg="none"]) .paper {
@@ -180,8 +183,8 @@ body[data-mode="dark"][data-bg="cool"] .paper::before {
   mix-blend-mode: multiply;
   opacity: 0.3;
 }
-body[data-mode="dark"][data-bg="warm"][data-vignette="1"] .paper::after,
-body[data-mode="dark"][data-bg="cool"][data-vignette="1"] .paper::after {
+body[data-mode="dark"][data-bg="warm"][data-vignette="1"] .card::after,
+body[data-mode="dark"][data-bg="cool"][data-vignette="1"] .card::after {
   background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(122, 98, 62, 0.05) 100%);
 }
 

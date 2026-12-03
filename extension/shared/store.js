@@ -51,13 +51,13 @@ export const DEFAULT_SETTINGS = {
   lineHeight: 0,         // 正文行高，0 = 按版式默认（竖排 2.2 / 横排 2.05）
   excludeDays: 14,      // 最近 N 天出现过的诗不再随机到，0 = 不限
   hideLong: true,       // 不随机超长诗文（正文过长时竖排会横跨很多列）
-  align: 'right',      // 'left' | 'center' | 'right'
+  align: 'center',     // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
   fallEffect: 'none',   // 展开页飘落特效：'none' | 'snow' 雪花 | 'plum' 梅花 | 'ginkgo' 银杏叶 | 'maple' 枫叶
   snowEffect: false,    // 已废弃，仅用于把旧的「雪花特效」勾选迁移成 fallEffect
   enterEffect: 'lines', // 展开页换首入场：'lines' 逐句浮现 | 'scroll' 卷轴展开 | 'off' 关闭
   shortcuts: true,      // 展开页键盘快捷键（翻页、复制、打印、收藏、历史）
-  vAlign: 'start',      // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中
+  vAlign: 'center',     // 竖排整块的垂直对齐：'start' 靠上 | 'center' 垂直居中
   // 整页（展开模式）独立的版式：留空 = 跟随上面这组全局默认
   fullFontBody: '',
   fullFontTitle: '',
@@ -73,7 +73,7 @@ export const DEFAULT_SETTINGS = {
   printViaShijian: true, // 打印时优先交给「时见」排版；关闭则直接用浏览器打印纸面
   shijianExtId: 'abcmjmfokohgnminmnpjndfkmngmkkol', // 「时见」扩展 ID：不同机器加载未打包扩展时 ID 可能不同
   yajiExtId: '', // 「雅集」扩展 ID：留空则摘录功能提示先填写
-  showNote: true,
+  showNote: false,      // 赏析默认关闭；窄屏（手机）下始终不显示
   showGloss: true,      // 生僻字注音（《说文》反切），正文后单独一块
   glossClick: true,     // 点正文单字把反切追加到注音区；注音关闭时无从生效
   showMeta: true,
