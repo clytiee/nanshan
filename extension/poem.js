@@ -584,6 +584,24 @@ function openPage(page) {
   else chrome.tabs.create({ url });
 }
 
+/* 网页版没法调用别的扩展，这两个按钮改成引导去仓库 */
+const EXT_REPO = {
+  shijian: 'https://github.com/clytiee/shijian',
+  yaji: 'https://github.com/clytiee/yaji',
+};
+
+const EXT_TIP = {
+  shijian: '网页版无法直接调用浏览器扩展，请安装「时见」扩展后，返回本页，使用扩展进行打印。\n\n现在跳转到扩展主页吗？',
+  yaji: '网页版无法直接调用浏览器扩展，请安装「雅集」扩展后，返回本页，使用扩展进行摘录。\n\n现在跳转到扩展主页吗？',
+};
+
+/** 网页版时拦下按钮并给出仓库入口；扩展里返回 false 走原逻辑 */
+function askRepoIfWeb(name) {
+  if (!location.protocol.startsWith('http')) return false;
+  if (confirm(EXT_TIP[name])) window.open(EXT_REPO[name], '_blank', 'noopener');
+  return true;
+}
+
 function syncNoteBtn() {
   const noteBtn = document.querySelector('[data-act="note"]');
   const noteEl = card.querySelector('.note');
@@ -1056,8 +1074,10 @@ document.querySelector('.top-actions').addEventListener('click', async (e) => {
       toast(`截图失败：${String(err?.message || err).slice(0, 40)}`);
     }
   } else if (act === 'print') {
+    if (askRepoIfWeb('shijian')) return;
     await printCurrent();
   } else if (act === 'yaji') {
+    if (askRepoIfWeb('yaji')) return;
     await excerptToYaji();
   } else if (act === 'history') {
     openPage('history.html');
