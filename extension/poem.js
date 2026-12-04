@@ -1025,6 +1025,8 @@ function fillPanel() {
   // 水平对齐、垂直对齐留空即「默认」，跟随设置页的全局值
   lp('lp-gloss').checked = settings.showGloss !== false;
   lp('lp-gloss-click').checked = settings.glossClick !== false;
+  // 老设置里没这个键就是开启，不必往 DEFAULT_SETTINGS 里补默认值
+  lp('lp-hover-search').checked = settings.hoverSearch !== false;
   syncGlossClickRow();
 }
 
@@ -1152,6 +1154,12 @@ lp('lp-gloss').addEventListener('change', e => {
 });
 /* 点击单字注音：只切「点正文加反切」这个交互，注音块本身照旧显示 */
 lp('lp-gloss-click').addEventListener('change', e => applyLayout('glossClick', e.target.checked, 'bool'));
+/* 快捷搜索：关掉后标题/作者/首句不再挂悬浮按钮，划词浮层也不再出现。
+   正在显示的划词按钮先收掉，applyLayout 重绘时 render.js 会按 body 标记跳过创建 */
+lp('lp-hover-search').addEventListener('change', e => {
+  if (!e.target.checked) hideSelSearch();
+  applyLayout('hoverSearch', e.target.checked, 'bool');
+});
 
 document.addEventListener('click', e => {
   if (panel.hidden) return;
@@ -1687,6 +1695,8 @@ function hideSelSearch() {
 }
 
 function placeSelSearch() {
+  // 快捷搜索关掉后，划词浮层（古诗文网 / 汉典 / 本地）不再出现
+  if (settings?.hoverSearch === false) return hideSelSearch();
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount) return hideSelSearch();
   const text = String(sel).trim();

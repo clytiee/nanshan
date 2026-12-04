@@ -33,6 +33,8 @@ export function applyBodySettings(settings, surface = 'global') {
   body.dataset.gloss = settings.showGloss === false ? '0' : '1';
   // 注音在、但不许点字查：字上没有可做的事，光标与底纹同样退回
   body.dataset.glossClick = settings.glossClick === false ? '0' : '1';
+  // 快捷搜索关掉后不创建任何悬浮搜索按钮；没这个键（老设置）一律按开启处理
+  body.dataset.quickSearch = settings.hoverSearch === false ? '0' : '1';
   body.dataset.orient = settings.orient || 'v';
   body.dataset.bg = settings.bg || 'none';
   body.dataset.vAlign = settings.vAlign === 'center' ? 'center' : 'start';
@@ -264,6 +266,14 @@ function build(card, item, settings, cap, opts = {}) {
 function noHoverSurface() {
   const s = document.body && document.body.dataset.surface;
   return s === 'popup' || s === 'print';
+}
+
+/** 快捷搜索层（标题/作者/首句）：除上述场合，展开页里关掉「快捷搜索」也不创建。
+ *  单字注音的悬浮底纹走 noCharHover，不受这个开关影响。 */
+function noQuickSearch() {
+  if (noHoverSurface()) return true;
+  const d = document.body && document.body.dataset;
+  return Boolean(d && d.quickSearch === '0');
 }
 
 /** 单字悬浮底纹只在「能点字看注音」时才有意义：注音关掉就该干净，光标也由 CSS 一并退回 */
@@ -676,7 +686,7 @@ function textRect(root, from, to) {
 
 /** 首句上悬停时浮出搜索按钮，点击拿这句去古诗文网查 */
 function wireSearchFirstLine(paper, body, item) {
-  if (noHoverSurface()) return;
+  if (noQuickSearch()) return;
   const first = splitSentences((item.lines || []).join(''))[0] || '';
   const query = first.replace(/[，。；：！？、…·\s“”"'‘’「」『』《》〈〉（）()]/g, '');
   const anchor = body.querySelector('.clause');
@@ -753,7 +763,7 @@ function wireSearchFirstLine(paper, body, item) {
 
 /** 标题上悬停时，在来源诗库标签前浮出搜索按钮，点击拿标题去古诗文网查 */
 function wireTitleSearch(title, item) {
-  if (noHoverSurface()) return;
+  if (noQuickSearch()) return;
   const query = String(item.title || '').trim();
   if (!query) return;
 
@@ -791,7 +801,7 @@ function wireTitleSearch(title, item) {
 
 /** 作者上悬停时浮出搜索按钮，点击打开古诗文网作者页 */
 function wireAuthorSearch(paper, head, item) {
-  if (noHoverSurface()) return;
+  if (noQuickSearch()) return;
   const author = String(item.author || '').trim();
   const byline = head.querySelector('.byline');
   if (!author || !byline) return;
