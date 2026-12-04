@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "随机诗词",
+  "name": "元素图文·南山（随机诗词）",
   "version": "0.1.1",
   "description": "点一下图标，随机读一首古诗词。",
   "permissions": ["storage", "unlimitedStorage", "downloads", "clipboardWrite"],
