@@ -1203,16 +1203,40 @@ export function stripBracketText(text) {
     .replace(/\([^()]*\)/g, '');
 }
 
+/** 清理正文，允许括号跨行：整段配对后再按行拆回（被清掉的换行会消失，相邻句并成一行） */
+function stripBracketLines(lines) {
+  if (!Array.isArray(lines) || !lines.length) return lines;
+  const raw = lines.join('\n');
+  const clean = stripBracketText(raw);
+  if (clean === raw) return lines;
+  return clean.split('\n').filter(l => l !== '');
+}
+
 /** 只清理正文（lines / stanzas），标题、作者、赏析保持原样 */
 function withoutBrackets(item) {
-  const lines = Array.isArray(item.lines) ? item.lines.map(stripBracketText) : item.lines;
+  const lines = stripBracketLines(item.lines);
   const stanzas = Array.isArray(item.stanzas) && item.stanzas.length
-    ? item.stanzas.map(group => group.map(stripBracketText))
+    ? item.stanzas.map(stripBracketLines)
+    : item.stanzas;
+  return { ...item, lines, stanzas };
+}
+
+/** 一个汉字都没有、却含拉丁字母的行：多为源数据尾巴上的英文提要/赏析，正文不显示 */
+const CJK_ANY = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF\u{20000}-\u{2FFFF}]/u;
+const LATIN_ANY = /[A-Za-z]/;
+function stripForeignLines(item) {
+  const keep = lines => (Array.isArray(lines) ? lines : []).filter(l =>
+    CJK_ANY.test(l) || !LATIN_ANY.test(l));
+  if (!Array.isArray(item.lines) && !Array.isArray(item.stanzas)) return item;
+  const lines = keep(item.lines);
+  const stanzas = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.map(keep).filter(g => g.length)
     : item.stanzas;
   return { ...item, lines, stanzas };
 }
 
 export function renderPoem(card, item, settings, opts = {}) {
+  item = stripForeignLines(item);
   if (settings.cleanBrackets) item = withoutBrackets(item);
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
@@ -1292,6 +1316,7 @@ export function renderPoem(card, item, settings, opts = {}) {
 }
 
 export function plainText(item) {
+  item = stripForeignLines(item);
   const head = [item.title, [item.author, item.dynasty].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
   return `${head}\n\n${item.lines.join('\n')}\n\n—— ${item.collection || ''}`.trim();
 }

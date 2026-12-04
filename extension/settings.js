@@ -121,6 +121,7 @@ function paint() {
     $('excludeDays').value = String(Number(settings.excludeDays) || 0);
   }
   $('hideLong').checked = settings.hideLong !== false;
+  $('skipMissing').checked = settings.skipMissing !== false;
   document.querySelectorAll('.bg-item').forEach(el => {
     el.dataset.on = String((el.dataset.bg || 'none') === (settings.bg || 'none'));
   });
@@ -803,6 +804,7 @@ async function boot() {
     update({ excludeDays: v });
   });
   $('hideLong').addEventListener('change', e => update({ hideLong: e.target.checked }));
+  $('skipMissing').addEventListener('change', e => update({ skipMissing: e.target.checked }));
 
   $('scan-fonts').addEventListener('click', scanFonts);
   {

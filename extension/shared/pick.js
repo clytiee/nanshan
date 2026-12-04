@@ -7,6 +7,34 @@ let customPools = [];
 const shardCache = new Map();
 // 条目 id → 所在分片：上网时把「这首诗在哪一片」报给定位服务，自己回看时也能少扫
 const shardOf = new Map();
+// 数据待修的条目（data/blocklist.json）：随机时跳过
+let blockedIds = new Set();
+// 附属文字（序之外的赏析/注释/校记）放在 data/meta/<同分片名>，按 id 命中；
+// metaShards 记录哪些分片有，没记录的分片一次请求都不用发。
+let metaShards = new Set();
+const metaCache = new Map();
+
+async function attachMeta(item) {
+  if (!item || !item.id) return item;
+  if (item.note !== undefined) return item;          // 已经带上或确认没有
+  const rel = shardOf.get(item.id);
+  if (!rel || !metaShards.has(rel)) { item.note = null; return item; }
+  let map = metaCache.get(rel);
+  if (!map) {
+    try {
+      const res = await fetch(chrome.runtime.getURL('data/meta/' + rel));
+      const text = res.ok ? await res.text() : '';
+      map = new Map(text.split('\n').filter(Boolean).map(l => JSON.parse(l)).map(e => [e.id, e]));
+    } catch {
+      map = new Map();
+    }
+    metaCache.set(rel, map);
+  }
+  const e = map.get(item.id);
+  if (e && e.appreciation) item.note = e.appreciation;   // render.js 认 note 字段
+  else item.note = null;
+  return item;
+}
 
 /** 条目落在哪个分片（未加载过的分片没有记录，返回空串） */
 export function shardFor(id) {
@@ -25,10 +53,15 @@ async function loadIndexFile(name) {
 
 export async function loadIndex() {
   if (indexCache) return indexCache;
-  const [main, offline] = await Promise.all([
+  const [main, offline, block, metaIdx] = await Promise.all([
     loadIndexFile('index.json'),
     loadIndexFile('index.offline.json'),
+    loadIndexFile('blocklist.json'),
+    loadIndexFile('meta/index.json'),
   ]);
+  // 黑名单：数据待修的条目，随机时跳过（深链/搜索仍可直达）
+  blockedIds = new Set((block?.items || []).map(x => x.id).filter(Boolean));
+  metaShards = new Set(Object.keys(metaIdx?.shards || {}));
   // 离线索引不存在（未安装离线库）时等同于只有常规库，行为与原来一致
   const pools = [...(main?.pools || []), ...(offline?.pools || [])];
   // 仅覆盖页面显示名，不改 key / 数据文件路径 / 设置里的开关
@@ -234,9 +267,19 @@ function tooLong(item) {
   return textChars(item) > LONG_TEXT_LIMIT;
 }
 
-/** 一项是否可进入随机：子项开关 + 超长过滤 */
+/** 缺字占位：□（U+25A1）。源数据残缺，默认跳过 */
+function hasMissingGlyph(item) {
+  const text = Array.isArray(item.stanzas) && item.stanzas.length
+    ? item.stanzas.flat().join('')
+    : (item.lines || []).join('');
+  return text.includes('\u25A1');
+}
+
+/** 一项是否可进入随机：黑名单 + 子项开关 + 缺字 + 超长过滤 */
 function accept(item, pool, settings) {
+  if (item && item.id && blockedIds.has(item.id)) return false;
   if (!itemAllowed(item, pool, settings)) return false;
+  if (settings && settings.skipMissing !== false && hasMissingGlyph(item)) return false;
   if (settings && settings.hideLong !== false && tooLong(item)) return false;
   return true;
 }
@@ -290,7 +333,7 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
       const ok = items.filter(it => !(settings.hideLong !== false && tooLong(it)));
       if (!ok.length) continue;
       const item = ok[Math.floor(Math.random() * ok.length)];
-      if (!excludeIds.has(item.id)) return withPool(item, pool);
+      if (!excludeIds.has(item.id)) return withPool(await attachMeta(item), pool);
       continue;
     }
     const list = await usableShards(pool, settings);
@@ -299,19 +342,19 @@ export async function pickPoem(index, settings, excludeIds = new Set()) {
     const items = (await loadShard(shardPath)).filter(it => accept(it, pool, settings));
     if (!items.length) continue;
     const item = items[Math.floor(Math.random() * items.length)];
-    if (!excludeIds.has(item.id)) return withPool(item, pool);
+    if (!excludeIds.has(item.id)) return withPool(await attachMeta(item), pool);
   }
   // 兜底：忽略去重，跨所有启用池逐片找第一条可取的（池内按单本关掉的书目也要跳过）
   for (const pool of core ? [core, ...others] : others) {
     if (pool.custom) {
       const items = await getCustomPool(pool.key);
       const ok = items.filter(it => !(settings.hideLong !== false && tooLong(it)));
-      if (ok.length) return withPool(ok[0], pool);
+      if (ok.length) return withPool(await attachMeta(ok[0]), pool);
       continue;
     }
     for (const shard of pool.shards || []) {
       const hit = (await loadShard(shard)).find(it => accept(it, pool, settings));
-      if (hit) return withPool(hit, pool);
+      if (hit) return withPool(await attachMeta(hit), pool);
     }
   }
   return null;
@@ -348,7 +391,7 @@ export async function quickFetch(id, timeout = 800) {
   const pool = pools.find(p => p.key === remote.poolKey) || { key: remote.poolKey, label: remote.poolKey };
   const item = withPool(remote.item, pool);
   if (remote.shard) shardOf.set(item.id, remote.shard);
-  return item;
+  return attachMeta(item);
 }
 
 /**
@@ -373,7 +416,7 @@ export async function findById(index, id, { recent = [], timeout = 8000 } = {}) 
     const pool = poolByKey.get(remote.poolKey) || { key: remote.poolKey, label: remote.poolKey };
     const item = withPool(remote.item, pool);
     if (remote.shard) shardOf.set(item.id, remote.shard);
-    return item;
+    return attachMeta(item);
   }
 
   // 2) 服务端只知道位置，分片仍要自己拉
@@ -383,7 +426,7 @@ export async function findById(index, id, { recent = [], timeout = 8000 } = {}) 
     const hit = items.find(x => x.id === id);
     if (hit) {
       const pool = poolByKey.get(hint.poolKey) || { key: hint.poolKey, label: hint.poolKey };
-      return withPool(hit, pool);
+      return attachMeta(withPool(hit, pool));
     }
   }
 
@@ -409,7 +452,7 @@ export async function findById(index, id, { recent = [], timeout = 8000 } = {}) 
     }
   };
   await Promise.all(Array.from({ length: Math.min(16, jobs.length) }, worker));
-  if (found) return found;
+  if (found) return attachMeta(found);
 
   // 3) 自定义作者池没有分片，直接查本地库
   for (const p of customPools) {
