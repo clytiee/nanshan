@@ -6,7 +6,7 @@ import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadShuowen } from './shared/gloss.js';
-import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady } from './shared/search.js';
+import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady, parseQuery } from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
 import { startSnow } from './shared/snow.js';
@@ -447,31 +447,48 @@ document.addEventListener('keyup', e => {
 }, true);
 window.addEventListener('blur', () => showWordCount(false));
 
-/** 全屏时纸面铺满整屏，书签钉在纸角会离正文很远：贴着正文块外侧 10px 放。
-    其余模式仍按 CSS 钉在纸面右上角 */
+/** 书签定位：
+ *  宽屏时优先对齐顶栏那颗收藏星的中心，让书签看起来是从按钮垂下来的；
+ *  纸比按钮位置窄（贴不到）、或手机上按钮收进「更多」时，退回 CSS 的纸面右上角；
+ *  全屏且对不上时沿用老规则——纸铺满整屏，书签贴着正文块外侧放，免得孤零零钉在纸角。 */
 function placeFavMark() {
   const mark = document.getElementById('paper-fav');
   const zone = document.querySelector('.fav-hotzone');
   const card = document.getElementById('card');
   if (!mark || !card) return;
+  const c = card.getBoundingClientRect();
+  const w = mark.offsetWidth || 24;
+  const put = left => {
+    mark.style.left = Math.round(left) + 'px';
+    mark.style.right = 'auto';
+    if (zone) {
+      const zw = zone.offsetWidth || 46;
+      zone.style.left = Math.round(left - (zw - w) / 2) + 'px';   // 热区比书签宽，居中罩住它
+      zone.style.right = 'auto';
+    }
+  };
+
+  const favBtn = document.querySelector('.top-actions [data-act="fav"]');
+  const fr = favBtn && !favBtn.hidden ? favBtn.getBoundingClientRect() : null;
+  if (!isNarrow() && fr && fr.width) {
+    const center = fr.left + fr.width / 2 - c.left;
+    // 两端各留 6px：.card 有 overflow:hidden，书签越出纸边会被裁掉
+    if (center >= 6 + w / 2 && center <= c.width - 6 - w / 2) {
+      put(center - w / 2);
+      return;
+    }
+  }
+
   const piece = card.querySelector('.paper .piece');
-  if (document.body.dataset.wmode !== 'full' || !piece) {
-    mark.style.left = '';
-    mark.style.right = '';
-    if (zone) { zone.style.left = ''; zone.style.right = ''; }
+  if (document.body.dataset.wmode === 'full' && piece) {
+    const p = piece.getBoundingClientRect();
+    put(Math.max(6, Math.min(p.right - c.left + 80, c.width - w - 6)));
     return;
   }
-  const c = card.getBoundingClientRect();
-  const p = piece.getBoundingClientRect();
-  const w = mark.offsetWidth || 24;
-  // 正文块右侧再让出 80px；放不下就收进纸内，绝不超出
-  const left = Math.max(6, Math.min(p.right - c.left + 80, c.width - w - 6));
-  mark.style.left = Math.round(left) + 'px';
-  mark.style.right = 'auto';
-  if (zone) {
-    zone.style.left = Math.round(left - 11) + 'px';   // 热区比书签宽，居中罩住它
-    zone.style.right = 'auto';
-  }
+
+  mark.style.left = '';
+  mark.style.right = '';
+  if (zone) { zone.style.left = ''; zone.style.right = ''; }
 }
 
 /** 收藏状态同时反映在顶栏按钮和纸面右上角书签上 */
@@ -663,6 +680,8 @@ function syncNoteBtn() {
     settings = { ...settings, showNote: noteOpen };
     saveSettings({ showNote: noteOpen });
   }
+  // 「赏析」按钮在收藏星左边，显隐和「收起/赏析」字数都会把它推走，书签跟着重对齐
+  requestAnimationFrame(placeFavMark);
 }
 
 let enterHandler = null;
@@ -1260,12 +1279,12 @@ const qBox = document.getElementById('search');
 const qCountEl = document.getElementById('qcount');
 let qRows = [];       // { id, title, author, dynasty, first, hit, item? }
 let qToken = 0;
-let qKey = '';        // 上次检索用的关键字（已抽成汉字），用来判断结果能不能直接复用
+let qKey = '';        // 上次检索的关键字（分词后按空格拼回），用来判断结果能不能直接复用
 let qNote = '';       // 面板底部那行说明，重新聚焦恢复时一并带回
 let qScroll = 0;      // 关闭时的滚动位置，恢复时放回去
 let qCountText = '';  // 框内计数的最新文案，面板收起后留着，重新聚焦时原样贴回
 let qCountAt = 0;     // 上次刷计数的时刻（全文逐条命中时节流用）
-const HAN_RUN = /\p{Script=Han}+/gu;   // 抽汉字用；无汉字即不检索
+// 关键字统一由 shared/search.js 的 parseQuery 分词，这里不再自己抽汉字
 
 /** 框内右侧的结果条数；传空串收起。数字带省略号=还在扫，带 + =已达上限 */
 function setQCount(text) {
@@ -1326,16 +1345,19 @@ function firstLineOf(item) {
   return line.length > 40 ? line.slice(0, 40) + '…' : line;
 }
 
-/** 结果第二行：包含关键字的那一句（去标点后匹配，取第一处命中） */
+/** 结果第二行：包含关键字的那一句（去标点后匹配）。
+ *  多词时优先取一句里全命中的；作者名这类词只出现在标题/作者里，退一步取命中任一句的。 */
 function stripPunct(s) {
   return String(s || '').replace(/[\s，。；：？！、“”‘’（）《》〈〉·…、—,.;:?!"'()<>\[\]]/g, '');
 }
 function hitLineOf(item, key) {
-  const k = stripPunct(key);
-  if (!k) return '';
+  const keys = (Array.isArray(key) ? key : [key]).map(stripPunct).filter(Boolean);
+  if (!keys.length) return '';
   const lines = (item && item.lines) || [];
-  const hit = lines.find(l => stripPunct(l).includes(k));
-  return hit ? firstLineOf({ lines: [hit] }) : '';
+  const flat = lines.map(stripPunct);
+  let idx = flat.findIndex(l => keys.every(k => l.includes(k)));
+  if (idx < 0) idx = flat.findIndex(l => keys.some(k => l.includes(k)));
+  return idx >= 0 ? firstLineOf({ lines: [lines[idx]] }) : '';
 }
 
 /** 集子名贴在标题行右端。超过 6 字干脆不显示——下拉只有一行的宽度，
@@ -1459,9 +1481,11 @@ async function runSearch() {
   const raw = qEl.value.trim();
   const token = ++qToken;
   if (!raw) { closeQ(); return; }
-  // 只按汉字检索：拼音、英文、数字、标点一律剔除，整串无汉字就不扫库
-  const q = (raw.match(HAN_RUN) || []).join('');
-  if (!q) { setQCount(''); return; }
+  // 空格分隔成多个关键字：拼音/英文/标点剔除，整串无汉字就不扫库。
+  // 保留分隔信息当缓存键，「李白」与「李 白」算两次不同的检索
+  const parts = parseQuery(raw);
+  if (!parts.length) { setQCount(''); return; }
+  const q = parts.join(' ');
 
   // 换了关键字就是另一屏结果：面板在关闭时把上一次的 scrollTop 记在元素上，
   // 重建列表后高度够就原样停在半中间，新词的第一屏于是从旧词滚到的地方开始。
@@ -1489,23 +1513,23 @@ async function runSearch() {
   await loadSearchIndex();
   if (token !== qToken) return;
 
-  const quick = quickSearch(q);
+  const quick = quickSearch(parts);
   const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }));
   qRows = quickRows;
   qKey = q;
   const seen = new Set(qRows.map(r => r.id));
 
-  const canFull = [...q].length >= 2;
+  const canFull = parts.join('').length >= 2;
   // 索引命中先亮一次；还要扫全文就先挂省略号，表示这不是最终数
   qCountAt = 0;
   setQCount(canFull ? `${qRows.length}…` : `${qRows.length} 条`);
   paintQ(canFull ? '全文检索中…' : '再多输入一个字，可搜正文');
   // 面板隐藏着设 scrollTop 不一定落得住，显示之后（paintQ 末尾）再压一次
   if (fresh) qPanel.scrollTop = 0;
-  fillFirstLines(quickRows, token, q);
+  fillFirstLines(quickRows, token, parts);
   if (!canFull) return;
 
-  fullSearch(q, item => {
+  fullSearch(parts, item => {
     if (token !== qToken || seen.has(item.id)) return;
     seen.add(item.id);
     qRows.push({
@@ -1516,7 +1540,7 @@ async function runSearch() {
       dynasty: item.dynasty,
       collection: item.collection,
       first: firstLineOf(item),
-      hit: hitLineOf(item, q),
+      hit: hitLineOf(item, parts),
       isCi: Boolean(item.rhythmic) || item.genre === '词',
     });
     appendQ(qRows[qRows.length - 1]);
@@ -1562,7 +1586,7 @@ qClear.addEventListener('click', () => {
 });
 
 qEl.addEventListener('focus', () => {
-  const q = (qEl.value.match(HAN_RUN) || []).join('');
+  const q = parseQuery(qEl.value).join(' ');
   if (!q || q !== qKey) return;
   // 关键词还是上次那个，就把结果直接画回来，不重跑检索：
   // 重跑等于清空列表再逐条重建，滚动位置丢了，全文扫描还要白走一遍。
@@ -1613,7 +1637,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 });
 
 /* 跨过 640px 这条线时决定图标留在顶栏还是收进菜单（版式本身不跟着变） */
-NARROW_MQ.addEventListener('change', () => syncMoreMenu());
+NARROW_MQ.addEventListener('change', () => {
+  syncMoreMenu();
+  requestAnimationFrame(placeFavMark);   // 顶栏重排后收藏星换了位置
+});
+
+// 自定义字体到位后「换一首」等按钮宽度会变，收藏星跟着挪，书签再对一次
+if (document.fonts?.ready) document.fonts.ready.then(() => placeFavMark()).catch(() => {});
 
 /* ---------- 划词搜索：选中纸面文字后浮出放大镜，点开古诗文网 ---------- */
 const selBtn = document.getElementById('sel-search');

@@ -3,6 +3,25 @@ import { loadIndex } from './pick.js';
 
 const PUNCT_G = /[，。；：？！、…·—""''《》（）〈〉「」『』\s]/g;
 const strip = s => String(s || '').replace(PUNCT_G, '');
+const HAN_RUN = /\p{Script=Han}+/gu;
+
+/** 常见中文标点也当分隔符：从别处粘一句「春晓，孟浩然」进来不该被拼成一个词。
+ *  书名号/括号留在段内由 HAN_RUN 剔掉，不拆开《静夜思》这种标题。 */
+const Q_SEP = /[\s,，、;；:：?？!！。…—/\\|·]+/u;
+
+/** 查询串 → 关键字数组：按空白与标点分段，每段只留汉字（拼音/英文一律剔除），空段丢掉。
+ *  「静夜思 李白」→ ['静夜思', '李白']，两个词可以分别落在标题和作者上，不必连在一起；
+ *  「念奴娇·赤壁怀古」拆成两词，也就能对上带间隔号的词题。
+ *  去重用 Set，顺序仍按用户输入，join(' ') 后可直接当结果缓存键。 */
+export function parseQuery(raw) {
+  const parts = String(raw || '').split(Q_SEP)
+    .map(seg => (seg.match(HAN_RUN) || []).join('').toLowerCase())
+    .filter(Boolean);
+  return [...new Set(parts)];
+}
+
+/** 词少的时候按长词先判，短词命中多、放后面能少做几次 includes */
+const matchKeys = q => (Array.isArray(q) ? q : parseQuery(q)).slice().sort((a, b) => b.length - a.length);
 
 let QIDX = null;
 let qLoad = null;
@@ -38,14 +57,16 @@ export function loadSearchIndex() {
   return qLoad;
 }
 
-/** 快速匹配：标题、作者、词牌、朝代 */
+/** 快速匹配：标题、作者、词牌、朝代。多个关键字按 AND 匹配，
+ *  但不要求落在同一字段——「静夜思 李白」也能中，因为 _h 是各字段拼起来的。 */
 export function quickSearch(q, { limit = 20, exclude = new Set() } = {}) {
-  const k = q.trim().toLowerCase();
-  if (!QIDX || !k) return [];
+  const keys = matchKeys(q);
+  if (!QIDX || !keys.length) return [];
   const out = [];
   for (const e of QIDX) {
     if (exclude.has(e.i)) continue;
-    if ((e._h || withHay(e)._h).includes(k)) {
+    const hay = e._h || withHay(e)._h;
+    if (keys.every(k => hay.includes(k))) {
       out.push(e);
       exclude.add(e.i);
       if (out.length >= limit) break;
@@ -56,11 +77,12 @@ export function quickSearch(q, { limit = 20, exclude = new Set() } = {}) {
 
 /**
  * 全文扫描：逐片读 ndjson，按"去标点后包含"匹配正文。
+ * 多关键字 AND：正文、标题、作者合起来每条都得有，和索引阶段的口径一致。
  * isLive() 返回 false 时立刻停下（用户改了关键字）。
  */
 export async function fullSearch(q, onHit, isLive, { limit = 40 } = {}) {
-  const key = strip(q).toLowerCase();
-  if (!key || key.length < 2) return false;
+  const keys = matchKeys(q);
+  if (!keys.length || keys.join('').length < 2) return false;
   const index = await loadIndex();
   const url = rel => (globalThis.chrome?.runtime?.getURL
     ? chrome.runtime.getURL('data/' + rel)
@@ -75,12 +97,12 @@ export async function fullSearch(q, onHit, isLive, { limit = 40 } = {}) {
       for (const line of text.split('\n')) {
         if (!line.trim()) continue;
         if (!isLive()) return false;
-        if (!strip(line).toLowerCase().includes(key)) continue;
+        if (!keys.every(k => strip(line).toLowerCase().includes(k))) continue;
         let item;
         try { item = JSON.parse(line); } catch { continue; }
         // 粗筛后再精确比对正文，避免跨字段误配
         const body = strip((item.lines || []).join('') + item.title + item.author).toLowerCase();
-        if (!body.includes(key)) continue;
+        if (!keys.every(k => body.includes(k))) continue;
         hits++;
         onHit(item);
         if (hits >= limit) return false;
