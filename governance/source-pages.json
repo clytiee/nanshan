@@ -1,0 +1,76 @@
+{
+  "songmingjiaci": {
+    "东坡词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r23nj23p55?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-dongpoci.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r23nj23p55",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "山谷词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r23re7d9gl?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-shangucí.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r23re7d9gl",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "珠玉词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r23tu0s1sa?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-zhuyuci.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r23tu0s1sa",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "乐章集": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r23xiq0ffq?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-lezhangji.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r23xiq0ffq",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "六一词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r23zohdouz?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-liuyici.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r23zohdouz",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "东堂词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r242p8vd3u?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-dongtangci.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r242p8vd3u",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "放翁词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1k0r2456l6v5e?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-fangwengci.html",
+      "book": "SDZJ0286",
+      "chapter": "1k0r2456l6v5e",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    },
+    "稼轩词": {
+      "site": "识典古籍",
+      "page": "https://www.shidianguji.com/book/SDZJ0286/chapter/1mdn8o0kpggff?version=17",
+      "raw": "sources/shidianguji/raw/SDZJ0286-jiaxuanci-02.html",
+      "book": "SDZJ0286",
+      "chapter": "1mdn8o0kpggff",
+      "version": "17",
+      "fetchedAt": "2026-12-04"
+    }
+  }
+}

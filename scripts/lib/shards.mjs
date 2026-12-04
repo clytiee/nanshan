@@ -22,8 +22,10 @@ export function collectionSlug(name) {
  * 切成 [{ name, items }]：
  * - 每个集子按 size 切整片，命名 <slug>-001 <slug>-002 …
  * - 各集子不足一片的余数汇总，按 size 填满，命名 _tail-01 _tail-02 …
+ * - perCollection=true 时不汇总余数：每本集子自己的末片就是短片（如 181 首 → <slug>-001），
+ *   一本书的增删只动它自己的片；片长不齐的抽样偏置由 pick.js 按 shardCounts 加权抵消。
  */
-export function packPool(items, size = SHARD_SIZE) {
+export function packPool(items, size = SHARD_SIZE, { perCollection = false } = {}) {
   const byCollection = new Map();
   for (const it of items) {
     const key = it.collection || '未分类';
@@ -34,16 +36,16 @@ export function packPool(items, size = SHARD_SIZE) {
   const tails = [];
   for (const [collection, list] of byCollection) {
     const slug = collectionSlug(collection);
-    let i = 0;
     let n = 0;
-    for (; i + size <= list.length; i += size) {
+    for (let i = 0; i < list.length; i += size) {
+      const chunk = list.slice(i, i + size);
+      if (!perCollection && chunk.length < size) { tails.push(...chunk); continue; }
       groups.push({
         name: `${slug}-${String(++n).padStart(3, '0')}`,
-        items: list.slice(i, i + size),
+        items: chunk,
         collections: [collection],
       });
     }
-    if (i < list.length) tails.push(...list.slice(i));
   }
   let buf = [];
   let t = 0;
@@ -104,13 +106,14 @@ export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
  *  collectionDirs：{ 集子名: 子目录 }，让某本的分片落到独立的 data/<子目录>/ 下；
  *  余数尾片若只含这一个集子，也跟着走；剩下的一律放 data/<poolKey>/。
  */
-export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE, collectionDirs = {} } = {}) {
-  const groups = packPool(items, size);
+export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE, collectionDirs = {}, perCollection = false } = {}) {
+  const groups = packPool(items, size, { perCollection });
   for (const g of groups) {
     const dirs = new Set((g.collections || []).map(c => collectionDirs[c]).filter(Boolean));
     g.dir = dirs.size === 1 ? [...dirs][0] : poolKey;
   }
-  const writeDirs = new Set(groups.map(g => g.dir));
+  // 清理范围要覆盖池目录与所有登记过的集子目录，否则集子变少后旧分片残留会被 readPool 读进来
+  const writeDirs = new Set([poolKey, ...Object.values(collectionDirs).filter(Boolean), ...groups.map(g => g.dir)]);
   for (const d of writeDirs) {
     const dir = path.join(dataDir, d);
     fs.mkdirSync(dir, { recursive: true });
@@ -134,11 +137,15 @@ export function applyPool(index, dataDir, poolKey, items, options) {
   const { shards, groups } = writePoolPack(dataDir, poolKey, items, options);
   const collections = {};
   for (const it of items) if (it.collection) collections[it.collection] = (collections[it.collection] || 0) + 1;
+  // 每片的首数：pick.js 用它把「随机片」改成按片内首数加权，片长不齐也不会偏置
+  const shardCounts = {};
+  for (const g of groups) shardCounts[`${g.dir}/${g.name}.ndjson`] = g.items.length;
   meta.count = items.length;
   meta.shards = shards;
+  meta.shardCounts = shardCounts;
   meta.collections = collections;
   meta.collectionShards = mapCollectionShards(groups, poolKey);
-  return { count: items.length, shards, collections };
+  return { count: items.length, shards, collections, shardCounts };
 }
 
 /** 重算 total 并写回 index.json */

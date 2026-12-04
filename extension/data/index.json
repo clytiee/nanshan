@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-12-03T15:37:33.125Z",
+  "builtAt": "2026-12-04T18:10:31.389Z",
   "shardSize": 200,
-  "total": 178123,
+  "total": 179793,
   "groups": [
     {
       "key": "selected",
@@ -38,7 +38,8 @@
       "label": "词集",
       "mode": "books",
       "pools": [
-        "ciji"
+        "ciji",
+        "songmingjiaci"
       ]
     },
     {
@@ -1582,6 +1583,74 @@
       }
     },
     {
+      "key": "songmingjiaci",
+      "label": "宋名家词",
+      "enabled": true,
+      "count": 1671,
+      "shards": [
+        "songmingjiaci/dongpoci-001.ndjson",
+        "songmingjiaci/dongpoci-002.ndjson",
+        "songmingjiaci/shanguci-001.ndjson",
+        "songmingjiaci/zhuyuci-001.ndjson",
+        "songmingjiaci/liuyici-001.ndjson",
+        "songmingjiaci/dongtangci-001.ndjson",
+        "songmingjiaci/fangwengci-001.ndjson",
+        "songmingjiaci/jiaxuanci-001.ndjson",
+        "songmingjiaci/jiaxuanci-002.ndjson",
+        "songmingjiaci/yuezhangji-001.ndjson"
+      ],
+      "collections": {
+        "东坡词": 329,
+        "山谷词": 181,
+        "珠玉词": 131,
+        "六一词": 123,
+        "东堂词": 200,
+        "放翁词": 131,
+        "稼轩词": 384,
+        "乐章集": 192
+      },
+      "collectionShards": {
+        "东坡词": [
+          "songmingjiaci/dongpoci-001.ndjson",
+          "songmingjiaci/dongpoci-002.ndjson"
+        ],
+        "山谷词": [
+          "songmingjiaci/shanguci-001.ndjson"
+        ],
+        "珠玉词": [
+          "songmingjiaci/zhuyuci-001.ndjson"
+        ],
+        "六一词": [
+          "songmingjiaci/liuyici-001.ndjson"
+        ],
+        "东堂词": [
+          "songmingjiaci/dongtangci-001.ndjson"
+        ],
+        "放翁词": [
+          "songmingjiaci/fangwengci-001.ndjson"
+        ],
+        "稼轩词": [
+          "songmingjiaci/jiaxuanci-001.ndjson",
+          "songmingjiaci/jiaxuanci-002.ndjson"
+        ],
+        "乐章集": [
+          "songmingjiaci/yuezhangji-001.ndjson"
+        ]
+      },
+      "shardCounts": {
+        "songmingjiaci/dongpoci-001.ndjson": 200,
+        "songmingjiaci/dongpoci-002.ndjson": 129,
+        "songmingjiaci/shanguci-001.ndjson": 181,
+        "songmingjiaci/zhuyuci-001.ndjson": 131,
+        "songmingjiaci/liuyici-001.ndjson": 123,
+        "songmingjiaci/dongtangci-001.ndjson": 200,
+        "songmingjiaci/fangwengci-001.ndjson": 131,
+        "songmingjiaci/jiaxuanci-001.ndjson": 200,
+        "songmingjiaci/jiaxuanci-002.ndjson": 184,
+        "songmingjiaci/yuezhangji-001.ndjson": 192
+      }
+    },
+    {
       "key": "guwendao",
       "label": "古文岛",
       "enabled": true,
@@ -1603,7 +1672,7 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 60795,
+      "count": 60794,
       "shards": [
         "shiji/baijuyishiquanji-001.ndjson",
         "shiji/baijuyishiquanji-002.ndjson",
@@ -1932,7 +2001,7 @@
         "山谷诗集": 2196,
         "十八家诗抄": 632,
         "石湖诗集": 1946,
-        "诗 (历代诸家)": 2509,
+        "诗 (历代诸家)": 2508,
         "蘇東坡全集": 4617,
         "王冕诗文集": 714,
         "王右丞集笺注": 480,

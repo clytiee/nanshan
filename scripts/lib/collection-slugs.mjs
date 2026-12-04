@@ -2,6 +2,7 @@
 // 新增集子时补一行；缺省回退成 c+名称哈希，不会冲突但不好读
 export const COLLECTION_SLUGS = {
   "东坡词": "dongpoci",
+  "放翁词": "fangwengci",
   "东堂词": "dongtangci",
   "东山词": "dongshanci",
   "东浦词": "dongpuci",
