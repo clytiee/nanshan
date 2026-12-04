@@ -1,0 +1,19 @@
+[Unit]
+Description=Nanshan locate API
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/nanshan/server.py
+Restart=always
+RestartSec=3
+User=www-data
+Group=www-data
+StateDirectory=nanshan
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
