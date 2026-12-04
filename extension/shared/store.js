@@ -85,7 +85,7 @@ export const HISTORY_LIMIT = Infinity;
 import {
   saveFull, readFull, saveSettingsBoth, readSettingsBoth, clearSyncIds, flushSync,
 } from './sync-store.js';
-import { queuePush, setLocalTs, queueLibrary, pullLibrary, getSyncKey } from './cloud-settings.js';
+import { queuePush, queueLibrary, pullLibrary, getSyncKey } from './cloud-settings.js';
 
 const KEYS = { settings: 'settings', history: 'history', favorites: 'favorites' };
 
@@ -133,10 +133,10 @@ export async function saveSettings(patch) {
   const current = await getSettings();
   const next = { ...current, ...patch, pools: { ...current.pools, ...(patch.pools || {}) } };
   await saveSettingsBoth(next);
-  // 网站版：改完顺手同步到云端（没设同步码或离线时什么都不做）
-  const ts = Date.now();
-  await setLocalTs(ts);
-  queuePush(next, ts);
+  // 网站版：改完顺手同步到云端（没设同步码或离线时什么都不做）。
+  // 云端的对齐水位由 queuePush 自己在推送成功后维护，这里不碰：
+  // 扩展版也走 saveSettings，共用时间戳会污染网页版「云端是否比本地新」的判断。
+  queuePush(next);
   return next;
 }
 

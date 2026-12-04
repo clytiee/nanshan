@@ -1,4 +1,5 @@
 import { getHistory, getFavorites, getSettings, pullIds, fillMissing, consumeIds, isSyncKeyChange, syncLibraryOnBoot } from './shared/store.js';
+import { canSync } from './shared/cloud-settings.js';
 import { applyBodySettings, layoutFor } from './shared/render.js';
 import { printPoems } from './shared/print.js';
 import { loadIndex, findById } from './shared/pick.js';
@@ -189,11 +190,15 @@ async function boot() {
     location.href = chrome.runtime.getURL('poem.html');
   });
 
-  // 跨设备同步：后台补齐本地缺失的历史/收藏条目，完成后刷新列表
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (isSyncKeyChange(area, changes)) reconcileFromSync();
-  });
-  reconcileFromSync();
+  // 跨设备同步（仅扩展版）：后台补齐本地缺失的历史/收藏条目，完成后刷新列表。
+  // 网页版 shim 的 storage.sync 等同本机 localStorage、onChanged 是空实现，
+  // 跑这套只是把本机 outbox 读回来合并；历史/收藏由 boot 里的 syncLibraryOnBoot 走云端
+  if (!canSync) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (isSyncKeyChange(area, changes)) reconcileFromSync();
+    });
+    reconcileFromSync();
+  }
 }
 
 /** 拉取 sync 的 ID，用本地诗库反查补全，完成后刷新当前列表 */

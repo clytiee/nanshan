@@ -823,6 +823,11 @@ async function boot() {
     $('font-status').textContent = '字体缓存已清空，下次扫描会重新读取本机字体';
     toast('字体缓存已清空');
   });
+  // 网页版没有浏览器账号的 sync 区，历史/收藏走同步码云端（queueLibrary）。
+  // 下面这个按钮推的是 chrome.storage.sync 的 outbox，另一台设备拉不到；
+  // shim 若把 sync 模拟成本地存储，还会谎报「已推送 N 首」，所以直接不显示
+  if (canSync) $('seed-history').hidden = true;
+
   $('clear-history').addEventListener('click', async () => {
     await clearHistory();
     $('history-count').textContent = '已记录 0 首';
@@ -851,7 +856,8 @@ async function boot() {
       $('sync-gen').disabled = true;
       $('sync-copy').disabled = true;
       $('sync-apply').disabled = true;
-      statusEl.textContent = '仅在网页版可用（扩展版设置本来就跟着浏览器走）';
+      $('sync-block').classList.add('sync-off');
+      statusEl.textContent = '仅适用于网页版，包括设置、历史、收藏（扩展版设置自动跟随浏览器账号，历史和收藏请使用“推送到其他设备”）';
     } else {
       (async () => {
         const key = await getSyncKey();
@@ -873,8 +879,8 @@ async function boot() {
         keyEl.value = key;
         const settings = await getSettings();
         const ts = Date.now();
-        await setLocalTs(ts);
         const ok = await pushCloud(key, settings, ts);
+        if (ok) await setLocalTs(ts);   // 只有真的传上去了才算与云端对齐
         statusEl.textContent = ok ? '已生成并上传当前设置' : '已生成，但上传失败（检查网络）';
         toast(ok ? '同步码已生成' : '已生成，上传失败');
       });

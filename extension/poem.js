@@ -1,5 +1,5 @@
 import { getSettings, getHistory, getFavorites, pushHistory, isFavorite, toggleFavorite, saveSettings, pullIds, fillMissing, consumeIds, flushSync, seedHistoryOnce, getRecentPools, rememberPool, applyRemoteSettings, syncLibraryOnBoot } from './shared/store.js';
-import { syncOnBoot } from './shared/cloud-settings.js';
+import { syncOnBoot, canSync } from './shared/cloud-settings.js';
 import { loadIndex, pickPoem, findById, registerCustomPools, emptyReason, shardFor, quickFetch } from './shared/pick.js';
 import { reportHit, locate } from './shared/locate.js';
 import { listCustomPools } from './shared/custom-pools.js';
@@ -944,13 +944,17 @@ async function boot() {
   history.slice(0, 30).forEach(h => seen.add(h.id));
   await next();
 
-  // 跨设备同步：先一次性把本机已有历史种子推进 outbox（仅首次），
+  // 跨设备同步（仅扩展版）：先一次性把本机已有历史种子推进 outbox（仅首次），
   // 再拉取对方 sync 上的 ID 列表，本地缺正文的条目后台补全。
+  // 网页版 shim 的 storage.sync 就是本机 localStorage，跑这套等于自己写自己读；
+  // 历史/收藏改由 boot 开头的 syncLibraryOnBoot 走同步码云端。
   // 不 await——首屏已经画出来了，同步慢慢跑，不挡读诗。
-  (async () => {
-    await seedHistoryOnce().catch(() => {});
-    await reconcileFromSync().catch(() => {});
-  })();
+  if (!canSync) {
+    (async () => {
+      await seedHistoryOnce().catch(() => {});
+      await reconcileFromSync().catch(() => {});
+    })();
+  }
 }
 
 /** 从 sync 拉取精简 ID，用本地诗库反查补全缺失的历史/收藏。 */
@@ -1158,13 +1162,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
     settings = { ...settings, ...next };
     syncFall(fallOf(settings));
   }
-  // 另一台设备更新了历史/收藏 → 后台补齐本地缺失的条目
-  if (area === 'sync' && index) reconcileFromSync().catch(() => {});
+  // 另一台设备更新了历史/收藏 → 后台补齐本地缺失的条目（仅扩展版有跨设备 sync 区）
+  if (!canSync && area === 'sync' && index) reconcileFromSync().catch(() => {});
 });
 
-// 页面隐藏时把待写的 sync 数据刷出去（关标签页/切后台时保底）
+// 页面隐藏时把待写的 sync 数据刷出去（仅扩展版；网页版 shim 的 sync 就是本机 localStorage）
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushSync().catch(() => {});
+  if (!canSync && document.visibilityState === 'hidden') flushSync().catch(() => {});
 });
 
 // 窗口变化时重新把赏析贴回按钮下方

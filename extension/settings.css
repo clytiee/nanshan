@@ -137,7 +137,8 @@ select, input[type="text"], input[list], input[type="number"], input:not([type])
   outline: none;
 }
 select:focus, input:focus { border-color: var(--accent); }
-select:disabled {
+/* 复选框另有 .pool.missing 整行淡出，别在这里叠第二层 */
+select:disabled, input:not([type="checkbox"]):disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -165,8 +166,19 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
   padding: 8px 14px;
   cursor: pointer;
 }
-.btn:hover { background: var(--ui-hover); color: var(--ink); }
+/* :where 不抬高特异度，否则会压过下面 .btn.danger 的颜色 */
+.btn:hover:where(:not(:disabled)) { background: var(--ui-hover); color: var(--ink); }
+/* 禁用必须看得出来：否则 cursor: pointer + hover 高亮会让人以为能点 */
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .btn.danger { color: #b4462f; border-color: color-mix(in srgb, #b4462f 30%, transparent); }
+
+/* 扩展版没有云同步通道：整块淡出，只让状态行说明原因 */
+#sync-block.sync-off > h2,
+#sync-block.sync-off > p.hint { opacity: 0.5; }
+#sync-block.sync-off #sync-status { color: var(--ink); opacity: 1; }
 
 /* 诗库 */
 .pool-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }

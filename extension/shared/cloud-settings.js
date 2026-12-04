@@ -9,7 +9,14 @@
  */
 
 const KEY_STORE = 'syncKey';
-const TS_STORE = 'settingsUpdatedAt';
+/*
+ * 云通道专用的对齐水位，只归同步码这套机制所有。
+ * 扩展版走 chrome.storage.sync（跟随浏览器账号），它自己按 sync 区的新旧决胜，
+ * 不读也不写这个键——两边共用同一个时间戳的话，扩展里改一次设置就会把
+ * 网页版「云端是否比本地新」的判断顶到当下。
+ */
+const TS_STORE = 'cloudSettingsAt';
+const TS_LEGACY = 'settingsUpdatedAt';  // 旧键：只作一次性兼容读取，之后不再写入
 
 const API = (() => {
   try {
@@ -66,10 +73,13 @@ export async function setSyncKey(key) {
   return isValidKey(k) ? k : '';
 }
 
-/** 本地设置最后一次修改的时间（毫秒） */
+/** 云通道水位：最后一次与云端成功对齐的设置版本时间（毫秒） */
 export async function getLocalTs() {
   const ts = await getLocal(TS_STORE);
-  return Number(ts) || 0;
+  if (Number(ts)) return Number(ts);
+  // 换键名时老用户的值还留在旧键里：读一次当起点，免得水位被判成 0，
+  // 启动时把云端那份整体盖回本地再白刷一次页面。旧键此后只读不写。
+  return Number(await getLocal(TS_LEGACY)) || 0;
 }
 
 export async function setLocalTs(ts) {
@@ -110,9 +120,14 @@ export async function pushCloud(key, settings, updatedAt) {
 let pushTimer = 0;
 let pending = null;
 
-export function queuePush(settings, updatedAt) {
+/**
+ * 排队推一次设置。版本号和水位都由云通道自己生成与维护：
+ * 只有推送成功才算「与云端对齐」，失败时水位不动，下次启动仍会按云端的新旧判断。
+ * 调用方只管把设置交过来，不要碰时间戳——通用写函数（saveSettings）也属于另一条通道。
+ */
+export function queuePush(settings) {
   if (!canSync) return;
-  pending = { settings, updatedAt };
+  pending = { settings, updatedAt: Date.now() };
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(async () => {
     pushTimer = 0;
@@ -121,7 +136,8 @@ export function queuePush(settings, updatedAt) {
     if (!job) return;
     const key = await getSyncKey();
     if (!key) return;
-    await pushCloud(key, job.settings, job.updatedAt);
+    const ok = await pushCloud(key, job.settings, job.updatedAt);
+    if (ok) await setLocalTs(job.updatedAt);
   }, 600);
 }
 
