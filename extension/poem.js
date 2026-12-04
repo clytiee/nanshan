@@ -6,7 +6,10 @@ import { listCustomPools } from './shared/custom-pools.js';
 import { applyBodySettings, renderPoem, plainText, layoutFor } from './shared/render.js';
 import { loadTunePatterns } from './shared/tune-lines.js';
 import { loadShuowen } from './shared/gloss.js';
-import { loadSearchIndex, quickSearch, fullSearch, searchIndexReady, parseQuery } from './shared/search.js';
+import {
+  loadSearchIndex, quickSearch, fullSearch, searchIndexReady,
+  parseQuery, parsePoemId, findIndexById,
+} from './shared/search.js';
 import { shootPaper } from './shared/shot.js';
 import { printPoems, rowsFromCard } from './shared/print.js';
 import { startSnow } from './shared/snow.js';
@@ -1286,6 +1289,13 @@ let qCountText = '';  // 框内计数的最新文案，面板收起后留着，�
 let qCountAt = 0;     // 上次刷计数的时刻（全文逐条命中时节流用）
 // 关键字统一由 shared/search.js 的 parseQuery 分词，这里不再自己抽汉字
 
+/** 检索缓存键：id 单列一个命名空间（# 开头），汉字词按分词结果拼回。
+ *  聚焦时能不能直接复用上次结果、换了关键字要不要重置滚动，都靠它判断。 */
+function queryKeyOf(raw) {
+  const pid = parsePoemId(raw);
+  return pid ? '#' + pid : parseQuery(raw).join(' ');
+}
+
 /** 框内右侧的结果条数；传空串收起。数字带省略号=还在扫，带 + =已达上限 */
 function setQCount(text) {
   qCountText = text || '';
@@ -1481,11 +1491,13 @@ async function runSearch() {
   const raw = qEl.value.trim();
   const token = ++qToken;
   if (!raw) { closeQ(); return; }
-  // 空格分隔成多个关键字：拼音/英文/标点剔除，整串无汉字就不扫库。
+  // 只有整串长得像诗 id（定长 10 位十六进制）才按 id 精确查；
+  // 其余按空格/标点分词成汉字关键字，拼音、英文、标点一律剔除，无汉字就不扫库。
   // 保留分隔信息当缓存键，「李白」与「李 白」算两次不同的检索
-  const parts = parseQuery(raw);
-  if (!parts.length) { setQCount(''); return; }
-  const q = parts.join(' ');
+  const pid = parsePoemId(raw);
+  const parts = pid ? [] : parseQuery(raw);
+  if (!pid && !parts.length) { setQCount(''); return; }
+  const q = queryKeyOf(raw);
 
   // 换了关键字就是另一屏结果：面板在关闭时把上一次的 scrollTop 记在元素上，
   // 重建列表后高度够就原样停在半中间，新词的第一屏于是从旧词滚到的地方开始。
@@ -1512,6 +1524,22 @@ async function runSearch() {
 
   await loadSearchIndex();
   if (token !== qToken) return;
+
+  // id 只可能命中一条：索引里就有标题/作者，先出面板，再异步回查分片补首句和集子名。
+  // 不扫全文，也不把 id 当汉字词去碰正文——只有 id 才走这条精确匹配
+  if (pid) {
+    const e = findIndexById(pid);
+    const rows = e
+      ? [{ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }]
+      : [];
+    qRows = rows;
+    qKey = q;
+    setQCount(rows.length ? '1 条' : '0 条');
+    paintQ(rows.length ? '按 ID 精确匹配' : '没有这个 ID');
+    if (fresh) qPanel.scrollTop = 0;
+    if (rows.length) fillFirstLines(rows, token, []);
+    return;
+  }
 
   const quick = quickSearch(parts);
   const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }));
@@ -1586,7 +1614,7 @@ qClear.addEventListener('click', () => {
 });
 
 qEl.addEventListener('focus', () => {
-  const q = parseQuery(qEl.value).join(' ');
+  const q = queryKeyOf(qEl.value);
   if (!q || q !== qKey) return;
   // 关键词还是上次那个，就把结果直接画回来，不重跑检索：
   // 重跑等于清空列表再逐条重建，滚动位置丢了，全文扫描还要白走一遍。

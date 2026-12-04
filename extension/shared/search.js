@@ -20,6 +20,15 @@ export function parseQuery(raw) {
   return [...new Set(parts)];
 }
 
+/** 诗 id 是 sha1(集子|标题|作者|首句) 的前 10 位十六进制：定长 10，只含 0-9a-f。
+ *  只有整串完全长这样才认作 id；带汉字、长度不对或出现 g 之后的字母，一律仍走普通检索。
+ *  大小写都收，统一转小写（库里全是小写）。 */
+const ID_RE = /^[0-9a-f]{10}$/i;
+export function parsePoemId(raw) {
+  const s = String(raw || '').trim();
+  return ID_RE.test(s) ? s.toLowerCase() : '';
+}
+
 /** 词少的时候按长词先判，短词命中多、放后面能少做几次 includes */
 const matchKeys = q => (Array.isArray(q) ? q : parseQuery(q)).slice().sort((a, b) => b.length - a.length);
 
@@ -55,6 +64,14 @@ export function loadSearchIndex() {
       return QIDX;
     });
   return qLoad;
+}
+
+/** 按 id 精确取索引条目（索引的 i 就是 id）。命中至多一条：
+ *  只比对 id 字段，不做文本匹配，也不扫全文。调用前需先 loadSearchIndex()。 */
+export function findIndexById(id) {
+  const key = parsePoemId(id);
+  if (!QIDX || !key) return null;
+  return QIDX.find(e => e.i === key) || null;
 }
 
 /** 快速匹配：标题、作者、词牌、朝代。多个关键字按 AND 匹配，
