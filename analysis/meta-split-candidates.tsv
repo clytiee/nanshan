@@ -1,0 +1,129 @@
+pool	collection	id	title	kind	file	prefaceLines	prefaceChars	cut	headLines	headChars	tailChars	ctxBefore	ctxAfter
+ciji	全金元词	348dd4d2cf	鹦鹉曲	preface-only	ciji/quanjinyuanci-004.ndjson	28	204		8	62	0	指门前万叠云山，／是不费青蚨买处。	
+ciji	全金元词	43a1057895	摸鱼子	preface-only	ciji/quanjinyuanci-011.ndjson	19	129		23	139	0	新堂醉白，／香满菊花谱。	
+ciji	全金元词	c88062ac9a	春从天上来	preface-only	ciji/quanjinyuanci-018.ndjson	5	41		22	128	0	料梅边倾倒，／回拜天恩。	
+ciji	全金元词	b221fc09ee	风流子	preface-only	ciji/quanjinyuanci-019.ndjson	12	97		25	135	0	剩费通家小字，／衮衮公侯。	
+ciji	全金元词	6e473f7d91	摸鱼子	preface-only	ciji/quanjinyuanci-019.ndjson	6	49		22	140	0	狂歌凄晚，／和者应无数。	
+ciji	全金元词	b5260b4cfc	水龙吟	preface-only	ciji/quanjinyuanci-023.ndjson	14	100		23	126	0	东州回望，／恨高城隔。	
+ciji	全金元词	5baba33850	水龙吟	preface-only	ciji/quanjinyuanci-023.ndjson	18	123		23	126	0	元和贺例，／拜明光殿。	
+ciji	全金元词	f72c211ac1	满江红	preface-only	ciji/quanjinyuanci-023.ndjson	20	138		18	115	0	尽花边、高冢卧麒麟，／终潇洒。	
+ciji	全金元词	514398b23a	满江红	preface-only	ciji/quanjinyuanci-023.ndjson	3	29		18	115	0	对夕阳、淡处最关情，／河梁别。	
+ciji	全金元词	b21906c195	木兰花慢	preface-only	ciji/quanjinyuanci-023.ndjson	4	45		19	122	0	自信苍颜如铁，／不堪双鬓如丝。	
+ciji	全金元词	aa8aa4e4ca	木兰花慢	preface-only	ciji/quanjinyuanci-023.ndjson	3	28		19	122	0	记得醉时笑语，／梦回枕上犹香。	
+ciji	全金元词	ac70303250	感皇恩	preface-only	ciji/quanjinyuanci-023.ndjson	6	54		12	81	0	凉人露盘仙酎。／一杯先领取、乔松寿。	
+ciji	全金元词	1c5cab4114	浣溪沙	preface-only	ciji/quanjinyuanci-024.ndjson	3	23		6	48	0	天心不负老农勤。／夜窗孤客尽先闻。	
+ciji	全金元词	f701207012	感皇恩	preface-only	ciji/quanjinyuanci-024.ndjson	4	30		15	83	0	恁时传说下。／些儿话。	
+ciji	全金元词	3ac478c797	行香子	appreciation	ciji/quanjinyuanci-028.ndjson	0	0	16	16	98	54	醉时讴。／词综卷二十四作北宋于真人词，	历代诗余卷一百十九及词林纪事卷二十二作元僧明本词。／案词综谓
+ciji	全金元词	4806dfcafd	西江月	preface-only	ciji/quanjinyuanci-029.ndjson	3	23		12	98	0	而陶宗仪记之如此，／未如孰是。	
+ciji	全金元词	d29cbf541e	水调歌头	preface-only	ciji/quanjinyuanci-029.ndjson	9	58		19	114	0	无酒不须虑，／解我破貂裘。	
+ciji	全金元词	2ab16df0c5	江城子	preface-only	ciji/quanjinyuanci-032.ndjson	4	25		16	86	0	无可欲，／列仙班。	
+feng_yan_si	全唐诗	322c10c035	玉楼春	source	feng_yan_si/_tail-01.ndjson	0	0	8	8	64	32	尊前百计得春归，／莫为伤春眉黛蹙。	（《尊前集》）（〖1〗此词又见《欧阳文忠公近体乐府》卷二。／
+shiji	蘇東坡全集	77f9cd1fa0	赠杜介〈并叙〉	preface-only	shiji/sudongpoquanji-002.ndjson	6	53		20	120	0	过此感我言，／长篇发春荣。	
+shiji	蘇東坡全集	e225624b66	石芝〈并叙〉	preface-only	shiji/sudongpoquanji-013.ndjson	29	242		12	94	0	黄发相㸔万事休。／〉	
+tang	全唐诗	3c93c2d477	冬日到泉郡次九龙江与诸公唱和[十三韵]	source	tang/quantangshi-232.ndjson	0	0	26	26	161	40	但思乡国迥，／薄暮起心[忡]（冲）。	（以上二诗见《漳州府志》引《白石丁氏谱》。／二诗据清刻《白石
+tang	全唐诗	b8965d6040	早春泛镜湖	source	tang/quantangshi-232.ndjson	0	0	20	20	120	39	为客顿逢此，／于思柰若何？	（此诗见《永乐大典》卷二二六七「六模」「湖」字「镜湖」条。／
+tang	全唐诗	6a64ae1d50	题谢处士山斋	source	tang/quantangshi-232.ndjson	0	0	8	8	48	39	不知幽谷草，／何意老王孙？	（此诗见《永乐大典》卷二五三九「七皆」「斋」字「山斋」条。／
+tang	全唐诗	3363e374f2	嵩南山九里旧鹊村作	source	tang/quantangshi-232.ndjson	0	0	24	24	145	40	饮惠可冥分，／归事烧金𬬻。	（此诗见《永乐大典》卷三五八○「九真」「村」字「旧鹊村」条。
+tang	全唐诗	6d3f51fa11	敬和吏部韦郎中庭前朱槿之作	source	tang/quantangshi-232.ndjson	0	0	8	8	48	31	徒闻赋君子，／无以和神仙。	（此诗见《分门纂类唐歌诗》残本第六册《草木虫鱼类》卷五。／）
+tang	全唐诗	66c2b4c607	游石门洞（题拟）	source	tang/quantangshi-233.ndjson	0	0	20	20	121	43	谢公镌旧词，／安得寝章句？	（见《永乐大典》卷一三○七四「一送」「洞」字「石门洞」条〖十
+tang	全唐诗	5df108be17	翻经台	source	tang/quantangshi-233.ndjson	0	0	12	12	72	98	真门兼逸韵，／两欲慕相如。	（见《永乐大典》卷二六○三「七皆」「台」迈「翻经台」条〖三函
+tang	全唐诗	88ee67497c	秋斋（题拟）	source	tang/quantangshi-233.ndjson	0	0	4	4	24	41	夜半鸟惊栖，／窗间人独宿。	（见《永乐大典》卷二五三九「七皆」「秋斋」条〖三函三十册〗《
+tang	全唐诗	527f5a987e	厅事之西因依墉壑为山数仞有悬水焉予理戎之暇聊以息䜩此相国张公之所作也缅怀高致时濯尘缨即事寄言而赋斯什	source	tang/quantangshi-233.ndjson	0	0	18	18	111	31	多慙受成者，／得此聊自娱。	（见《分门纂类唐歌诗》残本第三册《天地山川类》卷三十二。／）
+tang	全唐诗	6368d8671e	杪春再游庐山（吴汝煜、胡可先云此诗为涉兄李渤作，见《唐才子传校笺》卷五。）	source	tang/quantangshi-233.ndjson	0	0	36	36	225	31	无令诮余者，／更效《北山移》。	（见《分门纂类唐歌诗》残本第二册《天地山川类》卷二十二。／）
+tang	全唐诗	0bd5ede712	劝酒行	source	tang/quantangshi-233.ndjson	0	0	16	16	96	43	那令酒生尘，／虚见红貌秋。	（见《永乐大典》卷一二○四三「二十有」「酒」字「劝酒」条〖十
+tang	全唐诗	e00ff7ad9d	浣花亭陪川主王播相公暨寮同赋早菊	source	tang/quantangshi-233.ndjson	0	0	8	8	48	33	献酬樽俎外，／宁有惧豺狼。	（以上二诗见《分门纂类唐歌诗》残本第六册《草木虫鱼类》卷五。
+tang	全唐诗	59c1259c6d	访白云山人	source	tang/quantangshi-234.ndjson	0	0	8	8	48	61	煮茶归未去，／刻竹为题名。	（见《永乐大典》卷三○○四「九真」「人」字〖五函四十一册〗。
+tang	全唐诗	509aa618e1	览卷赠张山人	source	tang/quantangshi-234.ndjson	0	0	8	8	48	33	如何恃高节，／垂老住云间。	（见《永乐大典》卷三○○四「九真」「人」字〖五函四十一册〗。
+tang	全唐诗	0a2720d8d8	戏宜春李令求厅前杜鹃	source	tang/quantangshi-234.ndjson	0	0	8	8	71	33	为问河阳妖艳主，／聘财却（一作「都」）要几多钱？	（以上四诗均见《豫章丛书》《袁州二唐人集》中《文标集》卷下。
+tang	全唐诗	2c8d4d4354	览陈拾遗文集（按题下原署名曰「东川观察判官长沙刘蜕」。）	source	tang/quantangshi-234.ndjson	0	0	36	36	218	45	悲君泪垂颐，／云山空蜀国。	（见《永乐大典》卷三一三四「九真」「陈」字「阳子昂」条引《潼
+tang	全唐诗	247e504230	登陈拾遗书台览杜工部留题慨然成咏（原署：「前权知尚书刑部郎中牛峤。」）	source	tang/quantangshi-234.ndjson	0	0	32	32	193	71	袁安忧国心，／谁怜鬓双白？	（见《永乐大典》卷三一三四「九真」「陈」字「陈子昂」条引《潼
+tang	全唐诗	e50afa086c	献淮南崔相公	source	tang/quantangshi-234.ndjson	0	0	8	8	64	45	见说蓬莱百王发，／玉皇吟出广陵城。	（此见《永乐大典》卷二七四四「八灰」「崔」字「崔某」条引《维
+tang	全唐诗	75db45e4d0	旅夜怀故人	source	tang/quantangshi-234.ndjson	0	0	8	8	48	33	故友谁相忆？／年来入梦频。	（见《永乐大典》卷三○○五「九真」「人」字〖五函四十二册〗。
+tang	全唐诗	5eb6e2abfb	赠刘台处士	source	tang/quantangshi-234.ndjson	0	0	8	8	65	39	寻址朝有诏征遗逸，／莫挂头冠著涧松。	（以上见《永乐大典》卷一三四五○「二寘」「处士」〖十四函一百
+tang	全唐诗	4771851a43	戏赠乡人	source	tang/quantangshi-234.ndjson	0	0	8	8	65	34	明日春风动行色，／惟愁重别故林花。	（此见《永乐大典》卷三○○四「九真」「人」字〖五函四十一册〗
+tang	全唐诗	bce125e999	昭阳落花	source	tang/quantangshi-234.ndjson	0	0	8	8	48	41	无言属青鸟，／青鸟自衔飞。	（以上见《永乐大典》卷五八三九「十六麻」「花」字「落花」条〖
+tang	全唐诗	4337bff4e5	重台芙蓉	source	tang/quantangshi-234.ndjson	0	0	8	8	48	37	日暮寒阶畔，／轻红拂浅莎。	（见《永乐大典》卷五四○「一东」「蓉」字「重台芙蓉」条〖一函
+tang	全唐诗	fe3264dea5	贺知章官至秘书监镜湖山水上疏明皇放归乡土仍赐镜湖山河五百里曹松题镜湖诗曰	source	tang/quantangshi-234.ndjson	0	0	4	4	32	37	裹许云山更孤峭，／一时宣赐贺知章。	（见《永乐大典》卷二二六七「六模」「湖」字「镜湖」条〖二函二
+tang	全唐诗	3e5611beef	望山	source	tang/quantangshi-234.ndjson	0	0	8	8	48	31	待取科名了，／终期隐此身。	（见《分门纂类唐歌诗》残本第二册《天地山川类》卷二十二。／）
+tang	全唐诗	addf001128	谢进士张翼投诗两轴	source	tang/quantangshi-235.ndjson	0	0	8	8	64	51	好去蟾宫是归路，／明年应折桂枝香。	（见《宋诗纪事》引宋张齐贤《洛阳搢绅旧闻记》。／）（见《洛阳
+tang	全唐诗	e49a81bb4a	又一首（用前韵）	source	tang/quantangshi-235.ndjson	0	0	4	4	32	43	豕鱼未识应多愧，／尤恐在人成蠹书。	（以上二诗见《永乐大典》卷一九七八二「一屋」。／「局」字〖十
+tang	全唐诗	b0f0bbc40b	看南山	source	tang/quantangshi-235.ndjson	0	0	8	8	48	31	爱山兼恋此，／偏柰与谁隣？	（见《分门纂类唐歌诗》残本第二册《天地山川类》卷二十二。／）
+tang	全唐诗	593006e6f9	闲居	appreciation	tang/quantangshi-235.ndjson	0	0	9	9	61	47	疏窗入薜萝。／（见《宋诗纪事》卷九十一。	）（张靖龙云此诗见《读画斋丛书》本《南宋群贤小集》收陈起辑《
+tang	全唐诗	863f5d4580	杂诗	appreciation	tang/quantangshi-236.ndjson	0	0	4	4	24	41	我性与汝合，／一切法无差。	（《万首唐人绝句补》十）（《宗镜镜》卷二四、《五灯会元》卷二
+tang	全唐诗	9eeb941d6f	竹枝词 二	source	tang/quantangshi-236.ndjson	0	0	4	4	32	63	吴越溪山寻已遍，／却回烟棹上瞿塘。	（《岁时广纪》三三《中秋》引《甘泽谣》）（见《太平广记》卷三
+tang	全唐诗	32a2a09971	句 一	source	tang/quantangshi-236.ndjson	0	0	2	2	12	34	野禽啼杜宇，／山蝶舞庄周。	（《苕溪渔隐丛话后集》四引《法藏碎金》）（见《法藏碎金》卷六
+tang	全唐诗	16fdcd9e54	桐柏观	source	tang/quantangshi-237.ndjson	0	0	8	8	49	60	明日出云去，／吹笙不可闻。	（《古今图书集成·山川典》一二六《桐柏山部》（见《嘉定赤城志
+tang	全唐诗	196de1fb0b	石榴歌	appreciation	tang/quantangshi-237.ndjson	0	0	8	8	64	64	满口含尝琼液甘，／一堂齿冷敲寒玉。	（《古今图书集成·草木典》二八二《石榴部》〖1〗）（〖1〗此
+tang	全唐诗	1cf1fb1c59	永和县上巳	appreciation	tang/quantangshi-237.ndjson	0	0	4	4	32	41	一觞一咏无诗侣，／病倚山窗忆故人。	（桑世昌《兰亭考》十二（陆心源《宋诗纪事补遗》卷八八收此诗于
+tang	全唐诗	91f886f225	上张相（石晋时，张相从恩自南院宣徽使官才检校司徒权西京留守。到洛阳后未久，少师自东京得假，往洛阳数日，寄上张相云云。张公知世其贫，赠遗甚厚。）	source	tang/quantangshi-238.ndjson	0	0	4	4	32	44	四方群后皆如此，／端坐庸夫见太平。	（《全五代诗·补遗》引《洛阳缙绅旧闻记》）（见《洛阳缙绅旧闻
+tang	全唐诗	322c10c035	玉楼春	source	tang/quantangshi-238.ndjson	0	0	8	8	64	32	尊前百计得春归，／莫为伤春眉黛蹙。	（《尊前集》）（〖1〗此词又见《欧阳文忠公近体乐府》卷二。／
+tang	全唐诗	69b3d11b2d	题画	source	tang/quantangshi-238.ndjson	0	0	4	4	32	34	十年来往吴淞口，／错认溪南旧板桥。	（《全五代诗》三六引《槜李诗系》）（〖1〗见《槜李诗系》卷一
+tang	全唐诗	f3d7d122af	追鲍约（侍郎鲍约，颇从臾忠懿王纳土。及王归宋，约窜处海上，王以诗追之曰〖见下〗。迄今有遐追庙焉。）	source	tang/quantangshi-238.ndjson	0	0	2	2	16	41	东遐追兮西遐追，／鲍约何如罢钓归。	（《五代诗话》六引《十国春秋》）（〖1〗见《十国春秋》卷八七
+tang	全唐诗	657ba8d717	题天坛	appreciation	tang/quantangshi-238.ndjson	0	0	8	8	48	87	洞天人迹少，／鹤宿万年枝。	（《古今图书集成·山川典》四六《王屋山部》）（〖1〗《正统道
+tang	全唐诗	6eea4f78a5	洪州西山（句）	source	tang/quantangshi-239.ndjson	0	0	2	2	16	42	林泉空有东西路，／风月难寻十二家。	（以上《全五代诗》六二引《诗话总龟》）（〖1〗见《诗话总龟》
+tang	全唐诗	91ea4d0501	经罗大夫故居（句）	appreciation	tang/quantangshi-239.ndjson	0	0	4	4	77	36	〖2〗（以上《诗话总龟》十四《警句门》引《雅言系述》）（〖1	〖2〗《全唐诗》卷七一七据《锦绣万花谷》误收此诗于舒州人曹松
+tang	全唐诗	ca4124b240	句	source	tang/quantangshi-239.ndjson	0	0	2	2	16	35	瓮中每酝逍遥药，／笔下闲偷造化功。	（《五代诗话》六引《图画见闻志》）（〖1〗见《图画见闻志》卷
+tang	全唐诗	13ad485257	五言春日侍宴望海应诏	appreciation	tang/quantangshi-240.ndjson	0	0	21	21	134	45	极望恧成章。／（《翰林学士集》）（按：	此诗原署「中书令江陵县开国子弘文馆学士臣岑文本上」。／张步云
+tang	全唐诗	a2bd4ab5b9	五言奉和行经破薛举战地应诏	appreciation	tang/quantangshi-240.ndjson	0	0	21	21	127	45	导礼翠华前。／（同前）（按：	此诗原署「太常卿驸马都尉安德郡开国公臣杨师道上」。／张步云《
+tang	全唐诗	8d78a458d2	缺题赞	source	tang/quantangshi-240.ndjson	0	0	8	8	64	79	定果薰修真秘密，／信心莫作等闲看。	（见《大正新修大藏经》第五十二册元释详迈撰《辨伪录》卷五，／
+tang	全唐诗	c98ecd0b15	因致酒欢会述志为诗	source	tang/quantangshi-240.ndjson	0	0	12	12	72	40	寄语绳床执，／辞君匡坐威。	（见《卍续藏经》本唐释怀信撰《释门自镜录》卷中。／《续高僧传
+tang	全唐诗	8d5c79cbe6	修西方十劝 十	source	tang/quantangshi-242.ndjson	0	0	4	4	28	47	思量业海苦轮深，／生死忙忙悔难及。	（以上二十二首均见《大正新修大藏经》第四十七册唐道镜、善导共
+tang	全唐诗	a8950f4de1	歌	source	tang/quantangshi-243.ndjson	0	0	6	6	48	31	圣智本来成佛道，／寂光非照自圆通。	（见《大正新修大藏经》第四十八册吴越释延寿《宗镜录》卷十八）
+tang	全唐诗	d9e9780aaa	缺题	source	tang/quantangshi-243.ndjson	0	0	4	4	29	40	不畏罗衣湿，／折花风雨中。	（见《四部丛刊》本《后邨先生大全集》卷一七七《诗话续集》引李
+tang	全唐诗	e1c4be3bf0	游洞门题陈氏丹台诗	source	tang/quantangshi-243.ndjson	0	0	4	4	45	47	𩳛鬼（《体道通鉴》作「鬽」）昔年诚誓否？／至今犹说鬼肩栽。	（见《宛委别藏》本宋陈田夫《南岳总胜集》卷中「洞门观」条。／
+tang	全唐诗	7395edaa29	独坐敬亭山（其二）	source	tang/quantangshi-244.ndjson	0	0	4	4	24	34	中间最高顶，／髣髴接天语。	（见《宛陵郡志备要》。／又见嘉庆廿年刊洪亮吉纂《宁国府志》卷
+tang	全唐诗	8a0ed51a84	句	source	tang/quantangshi-244.ndjson	0	0	2	2	16	37	眼前有景道不得，／崔颢题诗在上头。	（见《苕溪渔隐丛话前集》卷五引李畋《该闻录》、《后村诗话前集
+tang	全唐诗	b84be0ab80	诗 一	source	tang/quantangshi-244.ndjson	0	0	6	6	63	64	一称南无佛，／皆以成佛道。	（见《续藏经》本五代风穴延沼禅师《风穴语录》、《天圣广灯录》
+tang	全唐诗	e07ec201ec	沙门崇惠登刀梯歌（并序○题拟）	source	tang/quantangshi-244.ndjson	0	0	37	37	312	75	[蹈白刃兮]光翡翠，／黯黯精光和能利。	（见《大正新修大藏经》第五十二册释圆照集《代宗朝赠司空大辨正
+tang	全唐诗	6d4fa5d056	咏怀	source	tang/quantangshi-244.ndjson	0	0	2	2	12	33	论成方辩命，／赋罢即归田。	（见《白氏长庆集》卷四十一《唐赠尚书工部侍郎吴郡张公神道碑铭
+tang	全唐诗	29edf078a1	偈	source	tang/quantangshi-245.ndjson	0	0	5	5	32	69	无影树下合同船，／琉璃殿上无知识。	（见《景德传灯录》卷六，／、《五灯会元》卷二、《佛祖历代通载
+tang	全唐诗	48b55f19f0	故功德使凉国公李将军挽歌词二首 二	source	tang/quantangshi-245.ndjson	0	0	8	8	48	126	更闻歌伴哭，／触物尽成哀。	（见《大正新修大藏经》第五十二册释圆照集《代宗朝赠司空大辨正
+tang	全唐诗	f956e247e9	望归舟	source	tang/quantangshi-245.ndjson	0	0	4	4	44	33	潮落犹有信，／去楫未知旋。	（见《后邨先生大全集》卷一七七《诗话续集》引李康成《玉台后集
+tang	全唐诗	7bc7f49099	赠王叔雅兄弟（题拟）	source	tang/quantangshi-245.ndjson	0	0	2	2	12	42	万里天连水，／孤舟弟与兄。	（见《古刻丛抄》收唐许志雍撰《唐故江南西道观察判官监察御史里
+tang	全唐诗	16edd2b6ad	谪汀州	source	tang/quantangshi-247.ndjson	0	0	2	2	23	32	青蝇为吊客，／黄耳（《纪事》作「黄犬」）寄家书。	（见《刘宾客文集》卷十九《澈上人文集纪》、《唐诗纪事》卷七二
+tang	全唐诗	7bb5e6e734	催妆诗	source	tang/quantangshi-247.ndjson	0	0	2	2	12	53	舜耕余草木，／禹凿旧山川。	（见《说郛》卷三二高怿《群居解颐》、卷六五宋无和子《善谑集》
+tang	全唐诗	a3e5f5f880	题西白涧	source	tang/quantangshi-247.ndjson	0	0	32	32	256	45	闭门下马一衾寒，／梦想魂驰在何处。	（见《古今图书集成·山川典》卷四八《太行山部》、乾隆廿四年刊
+tang	全唐诗	334d1797a6	同乐天登青龙寺上方望蓝田山绝句（题拟）	source	tang/quantangshi-247.ndjson	0	0	2	2	16	32	偶来上寺因高望，／松雪分明见旧山。	（见《白氏长庆集》卷十一《登龙昌上寺望江南山怀钱舍人》自注引
+tang	全唐诗	7f6dc5d5fb	石榴花	source	tang/quantangshi-247.ndjson	0	0	4	4	32	64	曲尘枝下年年见，／别似衣裳不似裙。	（《永乐大典》卷八二一引《瓮牖闲评》引）（〖1〗以上二诗据《
+tang	全唐诗	5bb11a1003	赠杜𫖮	source	tang/quantangshi-248.ndjson	0	0	2	2	17	35	贾马死来生杜𫖮，／中间寥落一千年。	（见《樊川文集》卷九《唐故淮南支使试大理评事兼监察御史杜君墓
+tang	全唐诗	c18aac3dcc	赠元微之（题拟）	source	tang/quantangshi-248.ndjson	0	0	2	2	12	32	永惭沾药犬，／多谢出囊锥。	（见《元氏长庆集》卷十《开元观闲居酬吴士矩侍御三十韵》自注引
+tang	全唐诗	9c825cc1d9	歌	source	tang/quantangshi-248.ndjson	0	0	8	8	73	34	松阴忽听双鸣（《中国医籍考》卷七十引作「鸠」）鹤，／起来日出	（见《道藏·太平部》收《急救仙方》卷六十《仙授理伤续断仙方序
+tang	全唐诗	16d0b91048	戏酬皇甫十再劝酒	source	tang/quantangshi-249.ndjson	0	0	4	4	40	36	手把屈巵未（疑应作「来」）劝我，／世间何处觅波旬？	（前二句见《千载佳句》卷上《人事部·闲放》后二句见卷下《宴喜
+tang	全唐诗	f168dbdda6	颂黄陵断际禅师（题拟）	source	tang/quantangshi-249.ndjson	0	0	4	4	32	31	不是一番寒彻骨，／争得梅花扑鼻香。	（见《大正新修大藏经》第四八册裴休撰《黄陵断际禅师宛陵录》）
+tang	全唐诗	02f978b929	离别难	source	tang/quantangshi-250.ndjson	0	0	4	4	24	38	今朝虽送别，／会却有明年。	（均见《增修诗话总龟》卷二三引江邻几《杂志》。／今本《江邻几
+tang	全唐诗	9dc8e8c8ad	将示灭说传法偈	source	tang/quantangshi-250.ndjson	0	0	4	4	68	31	离相离名人不禀，／吹毛用了急还（《林间录》、《五灯会元》作「	（见《天圣广灯录》卷十、《五灯会元》卷十一、《林间录》卷下）
+tang	全唐诗	a0dcf9b978	赵州和尚将游五台作偈留之（题拟）	source	tang/quantangshi-250.ndjson	0	0	4	4	44	41	云中纵有金毛现，／正眼观时非吉祥。	（见《景德传灯录》卷十、《五灯会元》卷四。／《石仓历代诗选》
+tang	全唐诗	2225f875a4	临寂示颂（题拟）	source	tang/quantangshi-250.ndjson	0	0	4	4	32	32	欲得忘形泯踪迹，／努力慇懃空里步。	（以上均见《大正新修大藏经》第四七册《筠州洞山悟本禅师语录》
+tang	全唐诗	15d6a28d6f	心丹诀 一	source	tang/quantangshi-250.ndjson	0	0	31	31	185	30	莫将一物制伏他，／体合真空非锻炼。	（见《大正新修大藏经》第四八册吴越释延寿《宗镜录》卷九八）。
+tang	全唐诗	e79f1265f3	五位君臣颂 五	source	tang/quantangshi-250.ndjson	0	0	4	4	28	37	人人尽欲出常流，／折合还归炭里坐。	（见《五灯会元》卷十三，／注「一作」者为《抚州曹山元证禅师语
+tang	全唐诗	2737d47a19	将归寂有偈	source	tang/quantangshi-250.ndjson	0	0	4	4	32	35	有人问我西来意，／展似眉毛作么生。	（见《大正藏》本《景德传灯录》卷十一〖影宋本无〗、《五灯会元
+tang	全唐诗	3ea54abe7f	送张晔赴举 二	source	tang/quantangshi-250.ndjson	0	0	2	2	12	41	乃知诗日月，／曈曈出平地。	（见《千唐志斋藏志》咸通十一年李夷遇撰《唐故乡贡进士南阳郡张
+tang	全唐诗	14bd7139c2	和舍弟寄题东林寺	source	tang/quantangshi-250.ndjson	0	0	8	8	72	41	今日香炉峰下过，／方欣物外有遗民。	（见《吉石盦丛书》本《庐山记》卷四，／缺讹据罗振玉《殷礼在斯
+tang	全唐诗	1b2cb666cc	送友人北游	source	tang/quantangshi-250.ndjson	0	0	8	8	56	31	想见连天雪，／安知（一作「长安」）是积霖。	（见《文苑英华》卷二八三、《唐音统签》卷六四九《戊签》六四）
+tang	全唐诗	6d98391527	岩嵌绿玉	source	tang/quantangshi-251.ndjson	0	0	4	4	32	32	一朝骑凤上丹霄，／翠翘花钿留空谷。	（见《明滇南诗略》卷首、民国五年周宗麟纂《大理县志稿》卷三一
+tang	全唐诗	f4d7cf84a6	读傅大士法身偈后作偈	source	tang/quantangshi-251.ndjson	0	0	12	12	142	41	（不与尔相似）乍如谣《白雪》，／（将谓是《白雪》）犹恐是巴歌	（传此句无注）（以上十首均见《大正新修大藏经》第四七册《抚州
+tang	全唐诗	6cbba4c782	自遣	source	tang/quantangshi-252.ndjson	0	0	4	4	32	35	深感下峰颜色好，／晚云才散又当门。	（见《竹庄诗话》卷十五引郭思《瑶溪集》、《能改斋漫录》卷八录
+tang	全唐诗	411dcc3df2	临迁化时偈（《江西诗徴》题作《诗》）	source	tang/quantangshi-256.ndjson	0	0	5	5	59	44	黄叶送风（《景德传灯录》、《五灯会元》作「风送」，／《江西诗	（见《祖堂集》卷八、《景德传灯录》卷十七、《五灯会元》卷十三
+tang	全唐诗	d6878df919	和吕知柔终南山诗（题拟）	source	tang/quantangshi-256.ndjson	0	0	2	2	16	31	料伊直拟冲霄汉，／赖有青天压着头。	（见《册府元龟》卷九三九、卷九五四、《旧五代史》卷六五。／）
+tang	全唐诗	ba3a92ca57	山北东林诗	source	tang/quantangshi-256.ndjson	0	0	21	21	126	67	早晚携瓶入，／孤吟猨鸟情。	（见《永乐大典》卷八七八二引《九江府志》。／二诗皆据《古籍整
+tang	全唐诗	da16da3e83	简寂观	source	tang/quantangshi-256.ndjson	0	0	8	8	53	39	未能长息去，／岂便是前缘！	（见《吉石盦丛书》本《庐山记》卷四。／「廊」字从《殷礼在斯堂
+tang	全唐诗	9d1f7584c8	罗刹石（题拟）	source	tang/quantangshi-256.ndjson	0	0	2	2	12	39	何年遗禹凿，／半里大江中。	（见《盛淳临安志》卷二十三、明田汝成《西湖游览志》卷二十四《
+tang	全唐诗	a9b4bcc313	咏马（题拟）	source	tang/quantangshi-257.ndjson	0	0	4	4	32	64	四蹄蹀躞天阶下，／乍对龙颜不敢行。	（见《永乐大典》卷六八五一引《建安志》。／据《古籍整理出版情
+tang	全唐诗	651a719405	题常州忠烈王庙	source	tang/quantangshi-257.ndjson	0	0	4	4	32	36	前山月夜阴风起，／神去神来人不知。	（见《增修诗话总龟》卷十五引《郡阁雅谈》、《咸淳毗陵志》卷二
+tang	全唐诗	c9371629ca	偈 四	source	tang/quantangshi-257.ndjson	0	0	12	12	104	51	虽然是一躯，／分身千百亿。	（以上四首均见《五灯会元》卷二、《明州定应大师布袋和尚传》、
+tang	全唐诗	aa20441506	题僧堂前梁	source	tang/quantangshi-258.ndjson	0	0	2	2	14	43	今朝不保明朝，／常作千载遮头。	（以上均见《卍续藏经》本《雪峰真觉禅师语录》卷下。／是书附北
+tang	全唐诗	2ca70e0f5b	十八郎殿下又送偈上国师兼请和师乃答之	source	tang/quantangshi-259.ndjson	0	0	8	8	64	38	黄卷暂诠呼作性，／教外须参有别行。	（以上八首均见《古尊宿语录》卷三七《鼓山先兴圣国师和尚法堂玄
+tang	全唐诗	93e2af876b	清源山（题拟）	source	tang/quantangshi-259.ndjson	0	0	4	4	44	46	翠影倒时吞半郭，／岚光凝处滴疎林。	（见《古今图书集成·山川典》卷一八五《泉山部》、同治庚午年刊
+tang	全唐诗	7a5a2d1b92	送史长沙	source	tang/quantangshi-260.ndjson	0	0	3	3	54	64	使君自有，／（《广东通志》、《南汉书》作「身是」）济川舟。	（见《小草斋诗话》卷四、《粤诗搜逸》卷一引《连州志》、郑方坤
+tang	全唐诗	7fe9babe97	寄南平王	source	tang/quantangshi-260.ndjson	0	0	2	2	16	40	马头渐入扬州路，／亲眷应须洗眼看。	（见《太平广记》卷九十八引《北梦琐言》、《宋高僧传》卷二十二
+tang	全唐诗	d1f7ef9e60	赠还俗女真（题拟）	source	tang/quantangshi-261.ndjson	0	0	8	8	92	32	屏帏乍得萧郎爱，／更没心情忆老君。	（见《类说》卷十二《纪异记》《绿窗新话》卷下引《纪异录》。／
+tang	全唐诗	5a6a184152	答姬寄诗	source	tang/quantangshi-261.ndjson	0	0	4	4	33	57	尘侵宝镜虽相待，／长短归时上面及瓜。	（见《增修诗话总龟前集》卷二十三引《南部新书》。／）（按：
+tang	全唐诗	9912845afb	咏屏风	source	tang/quantangshi-261.ndjson	0	0	2	2	13	33	映花谢上辨色，／隔树不分香。	（见《后村大全集》卷一七七《诗话续集》引李康成《玉台后集》。
+tang	全唐诗	5298b23b0d	句	source	tang/quantangshi-262.ndjson	0	0	2	2	12	33	成童片子时，／变老须臾事。	（见《后村大全集》卷一七七《诗话续集》引李康成《玉台后集》。
+tang	全唐诗	18cd1ab250	有神降于郑绎（《说郛》作「浠」、《古今说海》作「洚」）家吟诗	source	tang/quantangshi-263.ndjson	0	0	4	4	32	32	折得莲花浑忘却，／空将荷叶盖头归。	（见《类说》卷八、《说郛》卷四及《古今说海》本戴孚《广异记》
+tang	全唐诗	7b8e9b9085	滕庭俊遇麻大和且耶作诗（题拟）	source	tang/quantangshi-263.ndjson	0	0	4	4	24	69	如欠冯谖在，／今希厕下宾。	（以上二题见《太平广记》卷四七四引牛僧孺《玄怪录》）（按：／
+tang	全唐诗	882f61dcf2	率题两章 二	source	tang/quantangshi-265.ndjson	0	0	4	4	24	31	逍遥空寂苑，／悦竟境忘依。	（以上均见《傅大士语录》〖复日大学图书馆藏清佚名校本〗卷三）
+tang	全唐诗	ce7e01b9b2	隔句对诗	source	tang/quantangshi-267.ndjson	0	0	4	4	24	66	空叹复空泣，／朝朝君未归。	（以上五题均见《诗人玉屑》卷七引李淑《诗苑类格》引上官仪语引
+tang	全唐诗	9163872192	丛木病诗	source	tang/quantangshi-267.ndjson	0	0	4	4	24	38	櫂唱喧难辨，／樵歌近易闻。	（以上三题均见《文镜秘府论》西卷《文二十八种病》引崔融《唐朝
+tang	全唐诗	d8235e0787	叠韵侧对诗 二	source	tang/quantangshi-267.ndjson	0	0	2	2	12	36	自得优游趣，／宁知圣政隆。	（以上三题均见《文镜秘腐论》东卷《二十九种对》引崔融《唐朝新
+xue_tao	全唐诗	e00ff7ad9d	浣花亭陪川主王播相公暨寮同赋早菊	source	xue_tao/_tail-01.ndjson	0	0	8	8	48	33	献酬樽俎外，／宁有惧豺狼。	（以上二诗见《分门纂类唐歌诗》残本第六册《草木虫鱼类》卷五。

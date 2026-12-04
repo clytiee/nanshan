@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字频解剖 · v3</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+:root{
+  --paper:#f6f1e7; --card:#fffdf8; --ink:#2b2620; --ink-2:#6b6155; --ink-3:#9b9184;
+  --line:#e2d9c9; --seal:#a8483a; --moss:#5c6b53; --gold:#b08a44;
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC",system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-size:14px; line-height:1.7;
+  background-image:radial-gradient(circle at 20% 10%,#fffdf8 0%,transparent 45%),radial-gradient(circle at 80% 90%,#f2ead9 0%,transparent 40%);
+}
+header{
+  position:sticky; top:0; z-index:20;
+  background:rgba(246,241,231,.92); backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.wrap{max-width:1120px; margin:0 auto; padding:0 24px}
+.hd{display:flex; align-items:baseline; gap:14px; padding:14px 0}
+.hd h1{font-family:var(--serif); font-size:22px; font-weight:700; margin:0; letter-spacing:.06em}
+.hd .sub{color:var(--ink-3); font-size:12.5px}
+main{padding:28px 0 60px}
+.cards{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:6px; padding:14px 16px}
+.card .k{color:var(--ink-3); font-size:12px; letter-spacing:.04em}
+.card .v{font-family:var(--serif); font-size:26px; font-weight:700; line-height:1.2; margin-top:2px}
+.card .v small{font-size:13px; font-weight:400; color:var(--ink-2); margin-left:4px}
+section{background:var(--card); border:1px solid var(--line); border-radius:6px; padding:18px 20px 22px; margin-bottom:22px}
+h2{font-family:var(--serif); font-size:16px; font-weight:600; margin:0 0 4px; letter-spacing:.04em}
+.note{color:var(--ink-2); font-size:12.5px; margin:0 0 14px}
+.note b{color:var(--ink); font-weight:600}
+#scatter{width:100%; height:340px; display:block; cursor:crosshair}
+.legend{display:flex; gap:18px; flex-wrap:wrap; color:var(--ink-3); font-size:12px; margin-top:6px}
+.legend i{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:1px}
+.tools{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
+input[type=search]{
+  flex:1 1 220px; min-width:180px; padding:7px 11px; font:inherit; color:var(--ink);
+  background:#fdfbf5; border:1px solid var(--line); border-radius:4px; outline:none;
+}
+input[type=search]:focus{border-color:var(--gold); box-shadow:0 0 0 2px rgba(176,138,68,.12)}
+.seg{display:flex; border:1px solid var(--line); border-radius:4px; overflow:hidden}
+.seg button{
+  font:inherit; font-size:12.5px; padding:6px 11px; border:0; background:#fdfbf5;
+  color:var(--ink-2); cursor:pointer; border-right:1px solid var(--line);
+}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink); color:#fdf8ee}
+table{width:100%; border-collapse:collapse; font-size:13px}
+thead th{
+  position:sticky; top:57px; background:var(--card); z-index:5;
+  text-align:left; font-weight:500; color:var(--ink-3); font-size:12px;
+  padding:8px 8px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none;
+}
+thead th.num{text-align:right}
+thead th.on{color:var(--ink); font-weight:600}
+tbody td{padding:7px 8px; border-bottom:1px solid #f0e9dc}
+tbody tr:hover{background:#fbf6ec}
+td.num{text-align:right; font-variant-numeric:tabular-nums; color:var(--ink-2)}
+td.ch{font-family:var(--serif); font-size:20px; line-height:1.2; width:44px}
+td.src{color:var(--ink-3); font-size:12px; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bar{display:inline-block; height:4px; border-radius:2px; background:var(--gold); opacity:.55; vertical-align:2px; margin-right:6px}
+.pager{display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:12px; color:var(--ink-3); font-size:12.5px}
+.pager button{font:inherit; padding:4px 10px; border:1px solid var(--line); background:#fdfbf5; border-radius:4px; cursor:pointer; color:var(--ink-2)}
+.pager button:disabled{opacity:.4; cursor:default}
+.tip{
+  position:fixed; pointer-events:none; z-index:50; background:#2b2620; color:#fdf8ee;
+  font-size:12px; padding:7px 10px; border-radius:4px; transform:translate(-50%,-130%); opacity:0; transition:opacity .12s;
+  white-space:nowrap;
+}
+footer{color:var(--ink-3); font-size:12px; line-height:1.9}
+footer code{font-family:ui-monospace,monospace; font-size:11.5px; background:#f1eade; padding:1px 4px; border-radius:3px}
+mark{background:rgba(176,138,68,.22); color:inherit; padding:0 1px; border-radius:2px}
+#hist{width:100%; height:230px; display:block}
+.clist{display:grid; grid-template-columns:repeat(auto-fit,minmax(196px,1fr)); gap:10px; margin-top:16px}
+.cl{background:#fbf6ec; border:1px solid var(--line); border-left:3px solid var(--c); border-radius:4px; padding:10px 12px}
+.cl .r{font-family:var(--serif); font-size:15px; font-weight:600}
+.cl .m{color:var(--ink-3); font-size:12px; margin-top:1px}
+.cl .f{color:var(--ink-2); font-size:12px; margin-top:6px; line-height:1.6}
+.bars{display:flex; flex-direction:column; gap:7px}
+.bar-row{display:grid; grid-template-columns:86px 1fr 104px; gap:10px; align-items:center; font-size:13px}
+.bar-row .n{color:var(--ink-2); white-space:nowrap}
+.bar-row .t{height:13px; background:#efe7d8; border-radius:3px; overflow:hidden}
+.bar-row .t i{display:block; height:100%; background:linear-gradient(90deg,#d2b57c,#a8483a)}
+.bar-row .v{text-align:right; color:var(--ink-3); font-size:12px; font-variant-numeric:tabular-nums}
+@media (max-width:820px){
+  .cards{grid-template-columns:repeat(2,1fr)}
+  .wrap{padding:0 16px}
+  thead th{top:53px}
+  td.src{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap hd">
+  <h1>字频解剖</h1>
+  <span class="sub">南山语料 · 已剔除文章、夹带赏析的条目、曲中套数 · 附篇幅分档</span>
+</div></header>
+
+<main class="wrap">
+  <div class="cards" id="cards"></div>
+
+  <section>
+    <h2>篇幅分档：诗库其实只有五档</h2>
+    <p class="note">按每首的字数取对数，做一维 k-means（k=5）。横轴每格是等对数宽度，颜色即所属档位。
+      分位：<span id="quant"></span></p>
+    <canvas id="hist"></canvas>
+    <div class="clist" id="clusters"></div>
+  </section>
+
+  <section>
+    <h2>体裁结构</h2>
+    <p class="note">诗按「每句字数 × 句数」分体，乐府优先；曲只留小令（>30 行判套数，已剔除）。</p>
+    <div class="bars" id="forms"></div>
+  </section>
+
+  <section>
+    <h2>两个维度：铺得有多广，扎得有多深</h2>
+    <p class="note">横轴是<b>覆盖率</b>（出现在多少比例的作品里，对数刻度），纵轴是<b>篇内重复度</b>（出现时平均每首几次）。
+      左上角是「小众但黏」的字：<span id="dupEx">…</span>；右下角是「到处都有、但每首只出现一次」的常用字。</p>
+    <canvas id="scatter"></canvas>
+    <div class="legend">
+      <span><i style="background:#a8483a"></i>篇内重复度前 12</span>
+      <span><i style="background:#5c6b53"></i>覆盖率前 12</span>
+      <span><i style="background:#c9bfa9"></i>其余字（悬停看详情，点击定位到下表）</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>全字表</h2>
+    <p class="note">收录在 <b id="minDocs">2</b> 篇及以上作品里出现过的全部汉字；点表头可换排序，搜索框支持单字或多字（任一命中）。</p>
+    <div class="tools">
+      <input type="search" id="q" placeholder="搜字，如 兮 / 月 / 风">
+      <div class="seg" id="sortSeg">
+        <button data-sort="total" aria-pressed="true">总次数</button>
+        <button data-sort="docs" aria-pressed="false">覆盖篇数</button>
+        <button data-sort="dup" aria-pressed="false">篇内重复度</button>
+        <button data-sort="max" aria-pressed="false">单篇极值</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-sort="ch" style="width:44px">字</th>
+        <th class="num" data-sort="docs">覆盖篇数</th>
+        <th class="num" data-sort="rate">覆盖率</th>
+        <th class="num" data-sort="total">总次数</th>
+        <th class="num" data-sort="dup">篇内重复度</th>
+        <th class="num" data-sort="max">单篇最多</th>
+        <th>最多出现于</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="pager">
+      <span id="pageInfo"></span>
+      <button id="prev">上一页</button>
+      <button id="next">下一页</button>
+    </div>
+  </section>
+
+  <footer>
+    数据：南山本地语料中<b>体裁为诗、词、曲、楚辞、赋的 <span id="fPoems"></span> 首</b>（<code>extension/data/**/*.ndjson</code>），只统计正文与序，不含标题、作者、注释；
+    字种 <span id="fKinds"></span>，总字数 <span id="fChars"></span>。<br>
+    剔除口径：非诗词体裁 <span id="fDropGenre"></span> 条；单行超 60 字的文章/夹带校记 <span id="fDropProse"></span> 条；夹带赏析注释的条目 <span id="fDropAnno"></span> 条；标题以 <code>&gt;&gt;</code> 开头的非作品条目 <span id="fDropMark"></span> 条；曲中超过 30 行的套数 <span id="fDropTao"></span> 条。<br>
+    指标口径：覆盖率 = 覆盖篇数 ÷ 作品总数；篇内重复度 = 总次数 ÷ 覆盖篇数；单篇最多取该字在某一首里的最高出现次数。<br>
+    生成脚本 <code>scripts/analyze-char-frequency-v3.mjs</code> → <code>analysis/char-frequency-poetry.v3.json</code>，页面数据即内联于此文件。v2（含文章、未分体）与 v1 均保留未动。
+  </footer>
+</main>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const POEMS = DATA.poems;
+// rows: [char, docs, total, max, sourceTitle]
+const ROWS = DATA.rows.map(r => ({ ch: r[0], docs: r[1], total: r[2], max: r[3], src: r[4],
+  rate: r[1] / POEMS, dup: r[2] / r[1] }));
+const fmt = n => n.toLocaleString('zh-CN');
+const pct = v => (v * 100).toFixed(v < 0.001 ? 3 : v < 0.01 ? 2 : 1) + '%';
+const L = DATA.length;
+const CL_COLOR = ['#e0d3b8', '#c9a86a', '#a8483a', '#6d7f63', '#3f4a3a'];
+
+// ---------- 概览卡 ----------
+document.getElementById('cards').innerHTML = [
+  ['作品', fmt(POEMS), '首'],
+  ['字数', (DATA.totalChars / 1e4).toFixed(0) + ' 万', ''],
+  ['字种', fmt(DATA.charKinds), '字'],
+  ['中位篇幅', L.p50, '字（平均 ' + L.mean + '）']
+].map(([k, v, s]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}<small>${s}</small></div></div>`).join('');
+
+// ---------- 篇幅分档 ----------
+document.getElementById('quant').textContent =
+  `最小 ${L.min} · p25 ${L.p25} · p50 ${L.p50} · p75 ${L.p75} · p90 ${L.p90} · p99 ${L.p99} · 最长 ${fmt(L.max)} 字`;
+
+function drawHist() {
+  const cv = document.getElementById('hist');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const pad = { l: 40, r: 10, t: 14, b: 26 };
+  const bins = L.hist;
+  const max = Math.max(...bins.map(b => b.count));
+  const bw = (w - pad.l - pad.r) / bins.length;
+  ctx.font = '11px sans-serif';
+  // 轴线
+  ctx.strokeStyle = '#e8dfcd'; ctx.beginPath();
+  ctx.moveTo(pad.l, h - pad.b + .5); ctx.lineTo(w - pad.r, h - pad.b + .5); ctx.stroke();
+  for (let i = 0; i <= 3; i++) {
+    const y = h - pad.b - (h - pad.t - pad.b) * i / 3;
+    ctx.fillStyle = '#b3a897'; ctx.textAlign = 'right';
+    ctx.fillText(fmt(Math.round(max * i / 3)), pad.l - 6, y + 4);
+  }
+  bins.forEach((b, i) => {
+    const mid = Math.sqrt(b.from * b.to);
+    const ci = L.clusters.findIndex(c => mid >= c.min * 0.97 && mid <= c.max * 1.03);
+    const x = pad.l + i * bw + 1;
+    const bh = (h - pad.t - pad.b) * b.count / max;
+    ctx.fillStyle = CL_COLOR[ci < 0 ? 0 : ci];
+    ctx.globalAlpha = .85;
+    ctx.fillRect(x, h - pad.b - bh, Math.max(1, bw - 2), bh);
+    ctx.globalAlpha = 1;
+  });
+  // 档位分界与刻度
+  ctx.fillStyle = '#9b9184'; ctx.textAlign = 'center';
+  const toX = v => pad.l + (Math.log10(v) - Math.log10(bins[0].from)) /
+    (Math.log10(bins[bins.length - 1].to) - Math.log10(bins[0].from)) * (w - pad.l - pad.r);
+  for (const v of [10, 20, 50, 100, 200, 500, 1000, 3000]) {
+    const x = toX(v);
+    ctx.fillText(v, x, h - 8);
+    ctx.strokeStyle = '#f0e9dc'; ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#b3a897';
+  ctx.fillText('字数（对数轴）', pad.l, 12);
+}
+
+document.getElementById('clusters').innerHTML = L.clusters.map((c, i) => `
+  <div class="cl" style="--c:${CL_COLOR[i]}">
+    <div class="r">${c.min}–${c.max} 字</div>
+    <div class="m">${fmt(c.count)} 首 · ${(c.share * 100).toFixed(1)}% · 中位 ${c.linesMedian} 句</div>
+    <div class="f">${c.forms.map(([k, v]) => `${k} ${(v / c.count * 100).toFixed(0)}%`).join(' · ')}</div>
+  </div>`).join('');
+
+// ---------- 体裁结构 ----------
+(() => {
+  const total = DATA.forms.reduce((a, [, v]) => a + v, 0);
+  const top = DATA.forms;
+  const maxV = top[0][1];
+  document.getElementById('forms').innerHTML = top.map(([k, v]) => `
+    <div class="bar-row">
+      <span class="n">${k}</span>
+      <span class="t"><i style="width:${v / maxV * 100}%"></i></span>
+      <span class="v">${fmt(v)} · ${(v / total * 100).toFixed(1)}%</span>
+    </div>`).join('');
+})();
+
+
+document.getElementById('fPoems').textContent = fmt(POEMS);
+document.getElementById('fKinds').textContent = fmt(DATA.charKinds);
+document.getElementById('fDropGenre').textContent = fmt(DATA.dropped.genre);
+document.getElementById('fDropAnno').textContent = fmt(DATA.dropped.annotation);
+document.getElementById('fDropMark').textContent = fmt(DATA.dropped.mark);
+document.getElementById('fDropTao').textContent = fmt(DATA.dropped.taoqu);
+document.getElementById('fDropProse').textContent = fmt(DATA.dropped.longline);
+// 左上角示例：重复度高、覆盖率不高不低的几个字，动态生成，换语料也不失效
+(() => {
+  const ex = ROWS.filter(r => r.docs >= 300 && r.docs <= POEMS * 0.05).sort((a, b) => b.dup - a.dup).slice(0, 4);
+  document.getElementById('dupEx').innerHTML = ex.length
+    ? ex.map(r => `<b>${r.ch}</b>（${fmt(r.docs)} 篇里平均 ${r.dup.toFixed(1)} 次）`).join('、')
+    : '—';
+})();
+document.getElementById('fChars').textContent = fmt(DATA.totalChars);
+document.getElementById('minDocs').textContent = ROWS.length ? '2' : '—';
+
+// ---------- 散点图 ----------
+const cv = document.getElementById('scatter');
+const tip = document.getElementById('tip');
+let pts = [];
+function drawScatter() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const pad = { l: 52, r: 18, t: 14, b: 34 };
+  const plot = ROWS.filter(r => r.docs >= 2);
+  const x0 = Math.log10(2), x1 = Math.log10(POEMS);
+  const yMax = Math.max(...plot.map(r => r.dup));
+  const y0 = 1;                                   // 重复度下限恒为 1
+  const X = d => pad.l + (Math.log10(d) - x0) / (x1 - x0) * (w - pad.l - pad.r);
+  // 纵轴也用对数：绝大多数字挤在 1.0–1.2，线性刻度会把它们压成一条线
+  const Y = v => h - pad.b - (Math.log10(Math.max(v, y0)) - Math.log10(y0)) /
+    (Math.log10(yMax) - Math.log10(y0)) * (h - pad.t - pad.b);
+
+  // 网格
+  ctx.strokeStyle = '#eee6d6'; ctx.lineWidth = 1; ctx.font = '11px ' + getComputedStyle(document.body).fontFamily;
+  ctx.fillStyle = '#a49a8b';
+  for (const d of [2, 10, 100, 1000, 10000, POEMS]) {
+    if (d > POEMS) continue;
+    const x = X(d);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillText(d >= 10000 ? (d / 10000) + '万' : d, x, h - pad.b + 16);
+  }
+  for (const v of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 7]) {
+    if (v > yMax + 0.01) break;
+    const y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillText(v + '×', pad.l - 8, y + 4);
+  }
+  // 轴名
+  ctx.fillStyle = '#9b9184'; ctx.textAlign = 'center';
+  ctx.fillText('覆盖篇数（对数）', (pad.l + w - pad.r) / 2, h - 6);
+  ctx.save(); ctx.translate(14, (pad.t + h - pad.b) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('篇内重复度（对数）', 0, 0); ctx.restore();
+
+  const topDup = new Set([...plot].sort((a, b) => b.dup - a.dup).slice(0, 10).map(r => r.ch));
+  const topCov = new Set([...plot].sort((a, b) => b.docs - a.docs).slice(0, 10).map(r => r.ch));
+
+  // 同值很多（大量字重复度恰好 1.0），加一点确定性抖动，才看得出密度
+  const jitter = ch => {
+    let h = 0;
+    for (const c of ch) h = (h * 31 + c.codePointAt(0)) % 997;
+    return (h / 997 - 0.5) * 4;
+  };
+  ctx.globalAlpha = .45;
+  const dotR = plot.length > 4000 ? 1.9 : 2.4;
+  for (const r of plot) {
+    ctx.fillStyle = topDup.has(r.ch) ? '#a8483a' : topCov.has(r.ch) ? '#5c6b53' : '#c2b7a1';
+    ctx.beginPath(); ctx.arc(X(r.docs), Y(r.dup) + jitter(r.ch), dotR, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  for (const r of plot) {
+    const isDup = topDup.has(r.ch), isCov = topCov.has(r.ch);
+    if (!isDup && !isCov) continue;
+    const x = X(r.docs), y = Y(r.dup);
+    ctx.fillStyle = isDup ? '#a8483a' : '#5c6b53';
+    ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill();
+    ctx.font = '13px "Noto Serif SC","Songti SC",serif';
+    const right = x < w * 0.72;
+    ctx.textAlign = right ? 'left' : 'right';
+    ctx.fillText(r.ch, x + (right ? 6 : -6), y + 4);
+  }
+  pts = plot.map(r => ({ r, x: X(r.docs), y: Y(r.dup) }));
+}
+function hit(px, py) {
+  let best = null, bd = 100;
+  for (const p of pts) {
+    const d = (p.x - px) ** 2 + (p.y - py) ** 2;
+    if (d < bd) { bd = d; best = p; }
+  }
+  return bd < 64 ? best : null;
+}
+cv.addEventListener('mousemove', e => {
+  const rect = cv.getBoundingClientRect();
+  const p = hit(e.clientX - rect.left, e.clientY - rect.top);
+  if (!p) { tip.style.opacity = 0; return; }
+  const r = p.r;
+  tip.innerHTML = `<b style="font-size:15px;font-family:serif">${r.ch}</b> · ${fmt(r.docs)} 篇 · ${fmt(r.total)} 次 · 篇内 ${r.dup.toFixed(2)}×`;
+  tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.opacity = 1;
+});
+cv.addEventListener('mouseleave', () => { tip.style.opacity = 0; });
+cv.addEventListener('click', e => {
+  const rect = cv.getBoundingClientRect();
+  const p = hit(e.clientX - rect.left, e.clientY - rect.top);
+  if (!p) return;
+  q.value = p.r.ch; page = 0; render();
+  document.querySelector('#sortSeg').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// ---------- 表格 ----------
+const q = document.getElementById('q');
+const tbody = document.getElementById('tbody');
+let sortKey = 'total', page = 0;
+const PAGE = 100;
+let view = ROWS;
+
+function applyFilter() {
+  const kw = q.value.trim();
+  view = kw ? ROWS.filter(r => [...kw].some(c => r.ch === c)) : ROWS;
+  if (kw && view.length === 0) view = ROWS.filter(r => r.ch.includes(kw));
+  const cmp = {
+    total: (a, b) => b.total - a.total,
+    docs: (a, b) => b.docs - a.docs,
+    dup: (a, b) => b.dup - a.dup,
+    max: (a, b) => b.max - a.max || b.total - a.total,
+    ch: (a, b) => a.ch.codePointAt(0) - b.ch.codePointAt(0)
+  }[sortKey];
+  view = [...view].sort(cmp);
+  page = Math.min(page, Math.max(0, Math.ceil(view.length / PAGE) - 1));
+}
+function render() {
+  applyFilter();
+  const maxTotal = view.length ? view[0].total : 1;
+  const slice = view.slice(page * PAGE, page * PAGE + PAGE);
+  tbody.innerHTML = slice.map(r => `
+    <tr>
+      <td class="ch">${r.ch}</td>
+      <td class="num">${fmt(r.docs)}</td>
+      <td class="num">${pct(r.rate)}</td>
+      <td class="num"><span class="bar" style="width:${Math.max(2, r.total / maxTotal * 46)}px"></span>${fmt(r.total)}</td>
+      <td class="num">${r.dup.toFixed(2)}×</td>
+      <td class="num">${r.max}</td>
+      <td class="src" title="${(r.src || '').replace(/"/g, '&quot;')}">${r.src || '—'}</td>
+    </tr>`).join('');
+  const pages = Math.max(1, Math.ceil(view.length / PAGE));
+  document.getElementById('pageInfo').textContent = `${page + 1} / ${pages} 页 · 共 ${fmt(view.length)} 字`;
+  document.getElementById('prev').disabled = page === 0;
+  document.getElementById('next').disabled = page >= pages - 1;
+  document.querySelectorAll('#sortSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === sortKey));
+  document.querySelectorAll('thead th').forEach(th => th.classList.toggle('on', th.dataset.sort === sortKey));
+}
+q.addEventListener('input', () => { page = 0; render(); });
+document.querySelectorAll('#sortSeg button').forEach(b => b.addEventListener('click', () => { sortKey = b.dataset.sort; page = 0; render(); }));
+document.querySelectorAll('thead th').forEach(th => th.addEventListener('click', () => { sortKey = th.dataset.sort; page = 0; render(); }));
+document.getElementById('prev').addEventListener('click', () => { if (page > 0) { page--; render(); } });
+document.getElementById('next').addEventListener('click', () => { page++; render(); });
+
+drawHist();
+drawScatter();
+render();
+let rt = 0;
+window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawHist(); drawScatter(); }, 150); });
+</script>
+</body>
+</html>

@@ -18,3 +18,11 @@ scripts/fetch-quansongshi.mjs
 scripts/parse-quansongshi.mjs
 /.probe
 .cache/
+
+# 报表的大体积 payload JSON：页面已内联同一份数据，可从脚本重生成，不入库
+analysis/quality-report*.json
+
+
+# 正文质量报表页面：本地生成留档，不入库
+analysis/quality-report*.html
+

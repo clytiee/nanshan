@@ -1,0 +1,420 @@
+{
+ "stat": {
+  "cao_cao": {
+   "poems": 26,
+   "chars": 3379,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "cao_pi": {
+   "poems": 59,
+   "chars": 4625,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "cao_zhi": {
+   "poems": 156,
+   "chars": 12657,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 2,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "cen_shen": {
+   "poems": 401,
+   "chars": 28573,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "ciji": {
+   "poems": 19629,
+   "chars": 1518974,
+   "numHit": 0,
+   "kwHit": 1,
+   "cycHit": 20,
+   "tailHit": 1,
+   "tailChars": 79,
+   "cross": 1
+  },
+  "core": {
+   "poems": 1299,
+   "chars": 113863,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "fan_zhong_yan": {
+   "poems": 3,
+   "chars": 241,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "feng_yan_si": {
+   "poems": 84,
+   "chars": 4638,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "gao_shi": {
+   "poems": 263,
+   "chars": 24179,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "guoxuehuicui": {
+   "poems": 400,
+   "chars": 36571,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "guwendao": {
+   "poems": 250,
+   "chars": 38073,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "jiang_jie": {
+   "poems": 96,
+   "chars": 9254,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "jiang_kui": {
+   "poems": 67,
+   "chars": 5605,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "liu_yong": {
+   "poems": 200,
+   "chars": 20334,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "li_jing": {
+   "poems": 1,
+   "chars": 1,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "li_qing_zhao": {
+   "poems": 46,
+   "chars": 3014,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "li_yu": {
+   "poems": 16,
+   "chars": 1031,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "ouyang_xiu": {
+   "poems": 231,
+   "chars": 15536,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "selected": {
+   "poems": 208,
+   "chars": 17313,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "shiji": {
+   "poems": 60795,
+   "chars": 4536046,
+   "numHit": 0,
+   "kwHit": 1,
+   "cycHit": 96,
+   "tailHit": 1,
+   "tailChars": 70,
+   "cross": 1
+  },
+  "songci": {
+   "poems": 20889,
+   "chars": 1696877,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "su_shi": {
+   "poems": 350,
+   "chars": 23019,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "tang": {
+   "poems": 57410,
+   "chars": 3522473,
+   "numHit": 0,
+   "kwHit": 1,
+   "cycHit": 0,
+   "tailHit": 1,
+   "tailChars": 36,
+   "cross": 1
+  },
+  "tao_yuan_ming": {
+   "poems": 123,
+   "chars": 12223,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "wang_wei": {
+   "poems": 374,
+   "chars": 23157,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "wei_zhuang": {
+   "poems": 376,
+   "chars": 21024,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "wen_tian_xiang": {
+   "poems": 8,
+   "chars": 975,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "wen_ting_yun": {
+   "poems": 424,
+   "chars": 26564,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "wu_wenying": {
+   "poems": 309,
+   "chars": 31770,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "xie_dao_yun": {
+   "poems": 3,
+   "chars": 116,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "xin_qiji": {
+   "poems": 615,
+   "chars": 51877,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "xue_tao": {
+   "poems": 94,
+   "chars": 3165,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "yan_jidao": {
+   "poems": 243,
+   "chars": 14703,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "yan_shu": {
+   "poems": 131,
+   "chars": 8288,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "yuanqu300": {
+   "poems": 274,
+   "chars": 25359,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "yue_fei": {
+   "poems": 2,
+   "chars": 185,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "zdic": {
+   "poems": 11277,
+   "chars": 915565,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "zhang_ke_jiu": {
+   "poems": 825,
+   "chars": 51652,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  },
+  "zhou_bang_yan": {
+   "poems": 165,
+   "chars": 13698,
+   "numHit": 0,
+   "kwHit": 0,
+   "cycHit": 0,
+   "tailHit": 0,
+   "tailChars": 0,
+   "cross": 0
+  }
+ },
+ "sample": [
+  {
+   "pool": "ciji",
+   "id": "e0d27ec9f1",
+   "t": "黑漆弩·次韵冯海粟二首·其二",
+   "cut": 11,
+   "tailLen": 79,
+   "first": "鉴赏到、"
+  },
+  {
+   "pool": "shiji",
+   "id": "2381c8e13b",
+   "t": "王郎一曲",
+   "cut": 2,
+   "tailLen": 70,
+   "first": "【注释】"
+  },
+  {
+   "pool": "tang",
+   "id": "84d9b403b6",
+   "t": "送延陵陈法师赴上元",
+   "cut": 2,
+   "tailLen": 36,
+   "first": "翻译推多学，"
+  }
+ ]
+}
