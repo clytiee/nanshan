@@ -16,7 +16,9 @@ const META = {
   // 早年误把全书作者写成辑校者「逯钦立」，为让历史/收藏的 id 在重建后不变，
   // idAuthor 固定为旧值参与 id 计算，author 仍用真实作者显示。
   1218: { author: '', dynasty: '历代', genre: '诗', idAuthor: '逯钦立' },
-  1215: { author: '', dynasty: '历代', genre: '诗' },
+  // 1215 为多作者总集，作者由卷首小传/姓名行解析（p.author）；早期入库时作者为空，
+  // idAuthor 固定为空串，保证补上作者后历史 id 不变。
+  1215: { author: '', dynasty: '历代', genre: '诗', idAuthor: '' },
   1212: { author: '', dynasty: '历代', genre: '词' },
   1206: { author: '杜文澜', dynasty: '历代', genre: '诗' },
   1203: { author: '谢朓', dynasty: '南朝', genre: '诗' },

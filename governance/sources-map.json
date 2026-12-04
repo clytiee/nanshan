@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-04T15:41:03.961Z",
+  "generatedAt": "2026-12-04T16:25:04.298Z",
   "note": "自动生成，勿手改。池清单取自 extension/data/index.json；源文件优先取 profiles.json 的 collections[].file，其余由 scripts/*.mjs 的路径常量与 KEY 常量反推，标 inferred 的需要人工复核。",
   "totals": {
-    "pools": 38,
+    "pools": 39,
     "poolsDeclared": 2,
-    "poolsInferred": 34,
+    "poolsInferred": 35,
     "poolsUnknown": 0,
-    "scripts": 53,
-    "sourceDirs": 13,
+    "scripts": 55,
+    "sourceDirs": 14,
     "orphanSourceDirs": 1
   },
   "externalSources": {
@@ -1217,6 +1217,20 @@
         {
           "origin": "script",
           "collection": null,
+          "path": "sources/shidianguji",
+          "exists": true,
+          "script": "scripts/build-songmingjiaci.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/shidianguji/raw",
+          "exists": true,
+          "script": "scripts/build-songmingjiaci.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
           "path": "sources/zdic-shi",
           "exists": true,
           "script": "scripts/parse-zdic-shi.mjs"
@@ -1237,7 +1251,43 @@
         "scripts/build-mingcizong.mjs",
         "scripts/build-quanjinyuanci.mjs",
         "scripts/build-quantangwudaici.mjs",
+        "scripts/build-songmingjiaci.mjs",
         "scripts/parse-zdic-shi.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "songmingjiaci",
+      "label": "宋名家词",
+      "enabled": true,
+      "count": 338,
+      "collections": {
+        "东坡词": 338
+      },
+      "shards": 2,
+      "dataDir": "extension/data/songmingjiaci",
+      "primaryScript": "scripts/build-songmingjiaci.mjs",
+      "note": "识典古籍「宋名家词」→ 新池 songmingjiaci（设置页归入「词集」分类） node scripts/build-songmingjiaci.mjs            解析 + 写池",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/shidianguji",
+          "exists": true,
+          "script": "scripts/build-songmingjiaci.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/shidianguji/raw",
+          "exists": true,
+          "script": "scripts/build-songmingjiaci.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-songmingjiaci.mjs"
       ],
       "linkStrength": "strong",
       "mappingStatus": "inferred"
@@ -1274,7 +1324,7 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 60795,
+      "count": 60794,
       "collections": {
         "白居易诗全集": 588,
         "诚斋集": 4284,
@@ -1297,7 +1347,7 @@
         "山谷诗集": 2196,
         "十八家诗抄": 632,
         "石湖诗集": 1946,
-        "诗 (历代诸家)": 2509,
+        "诗 (历代诸家)": 2508,
         "蘇東坡全集": 4617,
         "王冕诗文集": 714,
         "王右丞集笺注": 480,
@@ -1693,6 +1743,28 @@
       ]
     },
     {
+      "script": "scripts/build-songmingjiaci.mjs",
+      "role": "构建",
+      "note": "识典古籍「宋名家词」→ 新池 songmingjiaci（设置页归入「词集」分类） node scripts/build-songmingjiaci.mjs            解析 + 写池",
+      "keys": [
+        "songmingjiaci"
+      ],
+      "sources": [
+        {
+          "path": "sources/shidianguji",
+          "exists": true,
+          "bytes": 1533225
+        },
+        {
+          "path": "sources/shidianguji/raw",
+          "exists": true,
+          "bytes": 1371114
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
       "script": "scripts/build-songshi-pools.mjs",
       "role": "构建",
       "note": "宋人别集五种（杨万里、范成大、黄庭坚、王安石、陈与义）→ 并入「诗集」池 来源：sources/quansongshi/poems.ndjson（chinese-poetry《全宋诗》，繁体，按作者辑出）",
@@ -1970,6 +2042,21 @@
       "outputs": []
     },
     {
+      "script": "scripts/fetch-shidianguji.mjs",
+      "role": "抓取",
+      "note": "抓取「识典古籍」（shidianguji.com）的整卷正文，存原始 HTML 供解析。 --book/--chapter 取自页面地址 /book/<book>/chapter/<chapter>?version=<n>",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/shidianguji/raw",
+          "exists": true,
+          "bytes": 1371114
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
       "script": "scripts/fetch-xgushici.mjs",
       "role": "抓取",
       "note": "抓取 xgushiciw.com 作者全集页（is_detail=true 每页 100 条）",
@@ -2038,7 +2125,7 @@
         {
           "path": "sources/zdic-shi",
           "exists": true,
-          "bytes": 82322771
+          "bytes": 82538052
         }
       ],
       "localInputs": [],
@@ -2083,7 +2170,7 @@
         {
           "path": "sources/zdic-shi",
           "exists": true,
-          "bytes": 82322771
+          "bytes": 82538052
         }
       ],
       "localInputs": [],
@@ -2249,7 +2336,7 @@
         {
           "path": "sources/zdic-shi",
           "exists": true,
-          "bytes": 82322771
+          "bytes": 82538052
         },
         {
           "path": "sources/zdic-shi/raw",
@@ -2450,6 +2537,23 @@
       "status": "referenced"
     },
     {
+      "dir": "sources/shidianguji",
+      "bytes": 1533225,
+      "topEntries": [
+        "dongpoci",
+        "raw"
+      ],
+      "scripts": [
+        "scripts/build-songmingjiaci.mjs",
+        "scripts/fetch-shidianguji.mjs"
+      ],
+      "pools": [
+        "ciji",
+        "songmingjiaci"
+      ],
+      "status": "referenced"
+    },
+    {
       "dir": "sources/yuanqu300",
       "bytes": 2507023,
       "topEntries": [
@@ -2505,7 +2609,7 @@
     },
     {
       "dir": "sources/zdic-shi",
-      "bytes": 82322771,
+      "bytes": 82538052,
       "topEntries": [
         "catalog.json",
         "meta.json",

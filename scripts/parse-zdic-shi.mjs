@@ -137,6 +137,22 @@ function parseBook(book) {
     text = text
       .replace(/[（(][^（）()]{0,400}?[）)]/g, '')
       .replace(/〖[\s\S]{0,4000}?〗/g, '');
+    // 《诗（历代诸家）》：作者不标 ☆，而是写在卷首——「唐寅　　唐寅，字伯虎…」小传行，
+    // 或「論詩三十首　金　元好問」这类题+朝代+作者行。其余卷首姓名无法与题名区分，不猜。
+    if (BM_BOOK) {
+      text = text.replace(/^[\s\u3000]+/, '');
+      const bio = text.match(/^([\u4e00-\u9fa5]{2,4})\u3000\u3000\1[，,．.：:][^\n]*(?:\n|$)/);
+      const mix = text.match(/^(.{1,30}?)[ \t\u3000]+(先秦|汉|魏|晋|宋|齐|梁|陈|北魏|北齐|北周|隋|唐|五代|金|元|明|清)[ \t\u3000]+([\u4e00-\u9fa5]{2,4})\s*(?:\n|$)/);
+      if (bio) {
+        currentAuthor = AUTHOR_FIX[bio[1]] || bio[1];
+        text = text.slice(bio[0].length);
+      } else if (mix) {
+        currentAuthor = AUTHOR_FIX[mix[3]] || mix[3];
+        currentDynasty = currentDynasty || (VOL_DYNASTY_FIX[mix[2]] || mix[2]);
+        // 题名留在正文里，只削掉「朝代 作者」
+        text = mix[1] + '\n' + text.slice(mix[0].length);
+      }
+    }
     for (const rawLine of text.split('\n')) {
       const line = rawLine.replace(/[ \t\u3000]+$/g, '').trim();
       if (!line) continue;

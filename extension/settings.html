@@ -31,15 +31,15 @@
       </div>
       <div class="row">
         <label class="check"><input type="checkbox" id="skipMissing"> 跳过缺字作品</label>
-        <span class="hint">正文含缺字占位（□ 或 \）的条目不再随机到，这类条目多为源数据残缺</span>
+        <span class="hint">正文含缺字占位（□、\、私用区字符、替换符 U+FFFD）的条目不再随机到，这类条目多为源数据残缺</span>
       </div>
       <div class="row">
-        <label class="check"><input type="checkbox" id="junkFilter"> 跳过杂字符过多的作品</label>
+        <label class="check"><input type="checkbox" id="junkFilter"> 跳过白名单外字符过多的作品</label>
         <label class="field">
           <span>阈值</span>
           <input id="junkLimit" type="number" min="0" max="99" step="1">
         </label>
-        <span class="hint">正文中书名号《》〈〉、各类括号 []【】{}()（）〔〕〖〗［］｛｝、数字（含全角、带圈、带括号）、拉丁及其他外文字母、．﹑● | / \ &amp; ─ 与空格合计超过这个数量就不随机到（默认 6，0 表示不限制）</span>
+        <span class="hint">白名单只有汉字与常用标点（，。、！？；：…—“”‘’「」『』·～）；空格、数字、书名号、各类括号、外文字母、图形符号等都算白名单外字符，合计超过这个数量就不随机到（默认 6，0 表示不限制）</span>
       </div>
       <div class="row">
         <button class="btn" id="check-files">检查数据文件</button>

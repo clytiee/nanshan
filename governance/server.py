@@ -40,6 +40,8 @@ STATE = ROOT / '.workbuddy' / 'governance'
 DB = STATE / 'catalog.sqlite3'
 DB_BUILD = STATE / 'catalog.building.sqlite3'
 AUDIT = STATE / 'edit-log.ndjson'
+BLOCKLIST = DATA / 'blocklist.json'
+BLOCK_REASON = '数据质量治理时人工拉黑'
 PORT = 8091
 
 ID_RE = re.compile(r'^[0-9a-zA-Z_-]{1,64}$')
@@ -49,6 +51,7 @@ SHARD_RE = re.compile(r'^[0-9a-zA-Z_.-]+(?:/[0-9a-zA-Z_.-]+)*\.ndjson$')
 _indexing = False
 _index_lock = threading.Lock()
 _write_lock = threading.RLock()
+_block_lock = threading.Lock()
 
 SCHEMA = """
 CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT);
@@ -110,8 +113,11 @@ POOL_RAW_DIRS = {
     'quansongshi': 'quansongshi',
 }
 SOURCES = ROOT / 'sources'
+SOURCES_MAP = ROOT / 'governance' / 'sources-map.json'
 _raw_cache = {}
 _author_index = {}
+_source_map = {}
+_source_map_mtime = None
 CJK = re.compile(r'[^\u3400-\u9fffA-Za-z0-9]')
 
 
@@ -262,15 +268,70 @@ def raw_variants(first_line):
     return exact, loose, wildcard_of(base)
 
 
+def load_sources_map():
+    """governance/sources-map.json 是生成物；mtime 变了就重新读。"""
+    global _source_map, _source_map_mtime
+    if not SOURCES_MAP.is_file():
+        return {}
+    mt = SOURCES_MAP.stat().st_mtime_ns
+    if _source_map_mtime != mt:
+        try:
+            _source_map = json.loads(SOURCES_MAP.read_text(encoding='utf-8'))
+        except Exception as e:
+            print(f'[warn] 读 sources-map.json 失败: {e}', file=sys.stderr)
+            _source_map = {}
+        _source_map_mtime = mt
+    return _source_map
+
+
+def scan_root_for(path):
+    """映射里的路径 → 真正要扫的目录：有 raw 子目录就用 raw，否则扫目录本身。"""
+    if not path or not str(path).startswith('sources/'):
+        return None
+    p = ROOT / path
+    if p.is_file():
+        p = p.parent
+    try:
+        rel = p.relative_to(SOURCES)
+    except ValueError:
+        return None
+    raw = p / 'raw'
+    if raw.is_dir():
+        p = raw
+        rel = p.relative_to(SOURCES)
+    return str(rel).replace('\\', '/')
+
+
 def raw_dirs_for(pool, all_dirs=False):
+    """返回相对 sources 的扫描根目录；优先取 sources-map.json，手写映射兜底。"""
+    m = load_sources_map()
+    roots = set()
     if all_dirs:
-        return sorted({str(p.parent.relative_to(SOURCES)) for p in SOURCES.glob('*/raw') if p.is_dir()} |
-                      {str(p.parent.relative_to(SOURCES)) for p in SOURCES.glob('*/*/raw') if p.is_dir()})
-    rel = POOL_RAW_DIRS.get(pool)
-    if not rel:
-        return []
-    d = SOURCES / rel / 'raw'
-    return [rel] if d.is_dir() else []
+        for e in m.get('sourceDirs') or []:
+            r = scan_root_for(e.get('dir'))
+            if r:
+                roots.add(r)
+        for pat in ('*/raw', '*/*/raw'):
+            for p in SOURCES.glob(pat):
+                if p.is_dir():
+                    roots.add(str(p.relative_to(SOURCES)).replace('\\', '/'))
+        return sorted(roots)
+    for entry in m.get('pools') or []:
+        if entry.get('key') != pool:
+            continue
+        for s in entry.get('sources') or []:
+            if s.get('exists') is False:
+                continue
+            r = scan_root_for(s.get('path'))
+            if r:
+                roots.add(r)
+    # sources-map.json 取自 index.json，不含离线池；手写的兜底保留
+    fallback = POOL_RAW_DIRS.get(pool)
+    if fallback:
+        r = scan_root_for('sources/' + fallback)
+        if r:
+            roots.add(r)
+    return sorted(roots)
 
 
 def file_text(fp):
@@ -285,7 +346,7 @@ def ensure_author_index(rel):
     if rel in _author_index:
         return
     idx = {}
-    d = SOURCES / rel / 'raw'
+    d = SOURCES / rel
     for fp in d.rglob('*.json'):
         for a in re.findall(r'"author"\s*:\s*"([^"]+)"', file_text(fp)):
             idx.setdefault(a, set()).add(fp)
@@ -324,13 +385,13 @@ def check_raw_file(fp, exact, loose, wildcard, author_terms, hint_pattern):
 
 
 def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
-    """在 sources/<池>/raw 里按首句找原始文件；命中返回 (相对路径, 命中串)。"""
+    """按 sources-map.json 给出的目录找原始文件。返回 (路径, 命中串, 口径, 错误, 统计)。"""
     exact, loose, wildcard = raw_variants(first_line)
     if not exact:
-        return None, None, None, '首句为空，无法定位'
+        return None, None, None, '首句为空，无法定位', None
     dirs = raw_dirs_for(pool, all_dirs)
     if not dirs:
-        return None, None, None, f'池 {pool} 没有对应的 sources/*/raw 目录'
+        return None, None, None, f'池 {pool} 在 sources-map.json 里没有对应的源目录', {'dirs': 0, 'files': 0}
     author_terms = [a for a in (author, cc(author)) if a]
     hint_pattern = wildcard_of(hint)
     key = (tuple(dirs), tuple(exact), tuple(loose), wildcard, tuple(author_terms), hint_pattern)
@@ -339,10 +400,13 @@ def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
 
     files = []
     for rel in dirs:
-        d = SOURCES / rel / 'raw'
+        d = SOURCES / rel
         all_files = [p for p in d.rglob('*') if p.is_file() and p.suffix.lower() in ('.html', '.htm', '.json')]
         picked = []
-        if author and any(p.suffix.lower() == '.json' for p in all_files):
+        has_json = any(p.suffix.lower() == '.json' for p in all_files)
+        has_html = any(p.suffix.lower() in ('.html', '.htm') for p in all_files)
+        # 同一目录既有网页又有 JSON 时别用作者索引把网页筛掉，否则该看网页的变成看 JSON
+        if author and has_json and not has_html:
             ensure_author_index(rel)
             idx = _author_index.get(rel, {})
             for a in (author, cc(author)):
@@ -359,10 +423,11 @@ def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
                 hits.append(hit)
     order = {fp: i for i, fp in enumerate(files)}
     found = max(hits, key=lambda h: (h[2], -order[h[0]])) if hits else None
+    stats = {'dirs': len(dirs), 'files': len(files)}
     result = ((str(found[0].relative_to(SOURCES)).replace('\\', '/'), found[1], found[3]) if found else (None, None, None))
     if len(_raw_cache) > 200:
         _raw_cache.clear()
-    cached = (result[0], result[1], result[2], None)
+    cached = (result[0], result[1], result[2], None, stats)
     _raw_cache[key] = cached
     return cached
 
@@ -384,11 +449,13 @@ def do_source(q):
     all_dirs = (q.get('all') or [''])[0] == '1'
     if not POOL_RE.match(pool):
         return 400, {'error': 'bad pool'}
-    rel, needle, confidence, err = search_raw(pool, first_line, all_dirs, author, hint)
+    rel, needle, confidence, err, stats = search_raw(pool, first_line, all_dirs, author, hint)
+    detail = (f"（已搜 {stats['dirs']} 个目录 / {stats['files']} 个文件）" if stats else '')
     if err:
-        return 200, {'ok': False, 'reason': err}
+        return 200, {'ok': False, 'reason': err + detail, 'searchedAll': all_dirs, 'searched': stats}
     if not rel:
-        return 200, {'ok': False, 'reason': '没有找到可靠的 raw 原始文件（可能该池没有这份语料）', 'searchedAll': all_dirs}
+        return 200, {'ok': False, 'reason': '没有找到可靠的原始文件' + detail,
+                     'searchedAll': all_dirs, 'searched': stats}
     fp = SOURCES / rel
     text = file_text(fp)
     is_html = fp.suffix.lower() in ('.html', '.htm')
@@ -399,7 +466,7 @@ def do_source(q):
     return 200, {
         'ok': True, 'file': rel, 'type': 'html' if is_html else 'json',
         'needle': needle, 'confidence': confidence, 'content': text,
-        'searchedAll': all_dirs,
+        'searchedAll': all_dirs, 'searched': stats,
     }
 
 
@@ -779,6 +846,74 @@ def append_audit(entry):
         f.write(json.dumps(entry, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
+def atomic_write_text(path, text):
+    fd, tmp = tempfile.mkstemp(prefix='.nanshan-', suffix='.tmp', dir=str(path.parent))
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
+        os.replace(tmp, str(path))
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def append_blocklist(entry):
+    """按文件原有排版追加一条，不重排整个 JSON。"""
+    with open(BLOCKLIST, 'r', encoding='utf-8', newline='') as f:
+        text = f.read()
+    data = json.loads(text)
+    items = data.get('items') or []
+    if any(str(x.get('id') or '') == entry['id'] for x in items):
+        return False, len(items)
+    lines = text.splitlines(keepends=True)
+    ends = '\r\n' if '\r\n' in text else '\n'
+    starts = [i for i, l in enumerate(lines) if '"items"' in l and '[' in l]
+    ends_at = [i for i, l in enumerate(lines) if l.strip().startswith(']')]
+    if not starts or not ends_at or ends_at[-1] <= starts[0]:
+        raise ValueError('blocklist.json 结构异常')
+    start, end = starts[0], ends_at[-1]
+    # 取最后一条 item 的收尾行（通常是 `}`），别用 `{` 找——那会找到开括号行
+    item_lines = [i for i in range(start + 1, end) if lines[i].strip()]
+    if not item_lines:
+        raise ValueError('blocklist.json 没有 items 行')
+    last = item_lines[-1]
+    body = lines[last].rstrip('\r\n')
+    if not body.rstrip().endswith(','):
+        lines[last] = body + ',' + ends
+    indent = re.match(r'\s*', lines[last]).group(0)
+    lines.insert(end, indent + json.dumps(entry, ensure_ascii=False, separators=(', ', ': ')) + ends)
+    today = time.strftime('%Y-%m-%d')
+    for i in range(start):
+        if '"updatedAt"' in lines[i] and ':' in lines[i]:
+            prefix = lines[i][:lines[i].index(':') + 1]
+            line_end = '\r\n' if lines[i].endswith('\r\n') else ('\n' if lines[i].endswith('\n') else '')
+            lines[i] = prefix + f' "{today}",' + line_end
+            break
+    atomic_write_text(BLOCKLIST, ''.join(lines))
+    return True, len(items) + 1
+
+
+def do_blocklist(payload):
+    item_id = str(payload.get('id') or '')
+    if not ID_RE.match(item_id):
+        return 400, {'error': 'bad id'}
+    entry = {
+        'id': item_id,
+        'title': str(payload.get('title') or ''),
+        'pool': str(payload.get('pool') or ''),
+        'collection': str(payload.get('collection') or ''),
+        'reason': BLOCK_REASON,
+    }
+    with _block_lock:
+        added, count = append_blocklist(entry)
+    append_audit({'ts': time.time(), 'action': 'blocklist', 'id': item_id, 'added': added})
+    return 200, {'ok': True, 'added': added, 'already': not added,
+                 'count': count, 'id': item_id, 'reason': BLOCK_REASON}
+
+
 def do_save(payload):
     with _index_lock:
         if _indexing:
@@ -940,6 +1075,15 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == '/api/reindex':
             started = start_reindex()
             return self._json(200, {'ok': True, 'started': started})
+        if u.path == '/api/blocklist':
+            payload = self._body()
+            if not isinstance(payload, dict):
+                return self._json(400, {'error': 'bad json'})
+            try:
+                code, obj = do_blocklist(payload)
+            except Exception as e:
+                code, obj = 500, {'error': str(e)}
+            return self._json(code, obj)
         return self._json(404, {'error': 'not found'})
 
     def do_PUT(self):

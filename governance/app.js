@@ -212,6 +212,7 @@
       ['id', data.id], ['分片', data.shard], ['行号', String(data.lineNo)],
     ].map(([k, v]) => `<b>${esc(k)}</b><span title="${esc(v)}">${esc(v)}</span>`).join('');
     $('d-stanza-tip').hidden = !data.item.stanzas;
+    $('d-blacklist').disabled = !data.id;
     $('d-status').classList.remove('err');
     $('d-status').textContent = '';
     ed.snapshot = readEditor();
@@ -343,6 +344,30 @@
     $('d-save').disabled = JSON.stringify(v) === JSON.stringify(ed.snapshot);
   }
 
+  async function blacklistEditor() {
+    if (!ed || !ed.data.id) return;
+    const btn = $('d-blacklist');
+    btn.disabled = true;
+    $('d-status').classList.remove('err');
+    $('d-status').textContent = '加入黑名单中…';
+    const payload = {
+      id: ed.data.id, pool: ed.data.pool,
+      title: ed.data.item.title || '', collection: ed.data.collection || '',
+    };
+    try {
+      const r = await api('/api/blocklist', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      $('d-status').textContent = r.already
+        ? '这首已在黑名单中'
+        : '已加入黑名单 · 重载扩展后生效 · ' + new Date().toLocaleTimeString('zh-CN');
+    } catch (e) {
+      $('d-status').textContent = '加入黑名单失败：' + e.message;
+      $('d-status').classList.add('err');
+    }
+    btn.disabled = false;
+  }
+
   /* ---------------- 事件 ---------------- */
 
   $('filters').addEventListener('submit', e => { e.preventDefault(); search(true); });
@@ -386,6 +411,7 @@
   $('s-global').addEventListener('click', () => loadSource(true));
   $('backdrop').addEventListener('click', closeEditor);
   $('d-save').addEventListener('click', saveEditor);
+  $('d-blacklist').addEventListener('click', blacklistEditor);
   ['d-title', 'd-author', 'd-preface', 'd-lines', 'd-note', 'd-titleNote'].forEach(id =>
     $(id).addEventListener('input', updateDirty));
   document.addEventListener('keydown', e => {
