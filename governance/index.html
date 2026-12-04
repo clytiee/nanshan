@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>南山 · 数据质量治理控台</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="seal">南山</div>
+      <div class="brand-text">
+        <h1>数据质量治理控台</h1>
+        <p id="meta-line">索引载入中…</p>
+      </div>
+    </div>
+
+    <form id="filters" autocomplete="off">
+      <section class="fsec">
+        <h2>定位 <span class="hint">按数据位置筛</span></h2>
+        <div class="field">
+          <span class="flabel">诗库类别</span>
+          <div class="checklist" id="f-group"></div>
+        </div>
+        <div class="field">
+          <span class="flabel">所属池子 <span class="hint" id="pool-summary"></span></span>
+          <input class="mini-search" id="f-pool-filter" type="search" placeholder="筛池名">
+          <div class="checklist tall" id="f-pool"></div>
+        </div>
+        <div class="field">
+          <label class="flabel" for="f-collection">集子</label>
+          <input id="f-collection" list="collection-list" placeholder="模糊匹配，可多词">
+          <datalist id="collection-list"></datalist>
+        </div>
+      </section>
+
+      <section class="fsec">
+        <h2>文本 <span class="hint">空格 / 逗号分词</span></h2>
+        <div class="field"><label class="flabel" for="f-q">任意字段</label>
+          <input id="f-q" placeholder="标题·作者·前言·正文·注释·校记·集子"></div>
+        <div class="field two"><div><label class="flabel" for="f-title">标题</label>
+          <input id="f-title"></div><div><label class="flabel" for="f-author">作者</label>
+          <input id="f-author"></div></div>
+        <div class="field"><label class="flabel" for="f-preface">前言</label><input id="f-preface"></div>
+        <div class="field"><label class="flabel" for="f-body">正文</label><input id="f-body"></div>
+        <div class="field two"><div><label class="flabel" for="f-note">注释</label>
+          <input id="f-note"></div><div><label class="flabel" for="f-titleNote">校记</label>
+          <input id="f-titleNote"></div></div>
+        <div class="seg" id="mode">
+          <button type="button" data-mode="all" class="on">全部关键词</button>
+          <button type="button" data-mode="any">任一关键词</button>
+        </div>
+        <p class="tip">同一字段内按上面的模式匹配；不同字段之间始终同时满足。</p>
+      </section>
+
+      <section class="fsec">
+        <h2>长度 <span class="hint">字符数，含端点</span></h2>
+        <div class="lenrow"><span>标题</span><input type="number" id="f-titleMin" placeholder="起"><i>—</i><input type="number" id="f-titleMax" placeholder="止"></div>
+        <div class="lenrow"><span>正文</span><input type="number" id="f-bodyMin" placeholder="起"><i>—</i><input type="number" id="f-bodyMax" placeholder="止"></div>
+        <div class="lenrow"><span>总长</span><input type="number" id="f-totalMin" placeholder="起"><i>—</i><input type="number" id="f-totalMax" placeholder="止"></div>
+        <p class="tip" id="total-tip">总长 = 标题 + 前言 + 正文</p>
+      </section>
+
+      <div class="actions">
+        <button type="submit" class="primary">检索</button>
+        <button type="button" id="reset">重置</button>
+        <button type="button" id="reindex">重建索引</button>
+      </div>
+    </form>
+
+    <div class="side-foot">
+      <p id="stale-note" hidden>数据文件有变化，建议重建索引</p>
+      <p id="audit-note">保存记录写在 .workbuddy/governance/edit-log.ndjson</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="count"><strong id="result-count">—</strong><span> 条结果</span></div>
+      <div class="top-right">
+        <span id="busy" class="busy" hidden>索引中…</span>
+        <label>排序 <select id="f-sort">
+          <option value="pool">池</option><option value="collection">集子</option>
+          <option value="title">标题</option><option value="author">作者</option>
+          <option value="id">id</option><option value="titleLen">标题长</option>
+          <option value="bodyLen">正文长</option><option value="totalLen">总长</option>
+        </select></label>
+        <button type="button" id="dir" class="mini">升序</button>
+        <label>每页 <select id="f-size">
+          <option>20</option><option selected>50</option><option>100</option><option>200</option>
+        </select></label>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="results">
+        <thead><tr>
+          <th class="c-group">诗库类别</th><th class="c-pool">池 · 集子</th>
+          <th class="c-title">标题</th><th class="c-author">作者</th>
+          <th class="num">标题长</th><th class="num">正文长</th><th class="num">总长</th>
+          <th class="c-body">正文摘句</th><th class="c-op"></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>没有命中的诗。换个条件试试。</div>
+    </div>
+    <div class="pager" id="pager"></div>
+  </main>
+</div>
+
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden>
+  <header class="drawer-head">
+    <div><span class="eyebrow">单笔编辑</span><h2 id="d-title-head">—</h2></div>
+    <button type="button" id="d-close" class="close" title="关闭（Esc）">×</button>
+  </header>
+  <div class="drawer-body" id="d-body-wrap">
+    <section class="source-pane">
+      <header class="source-head">
+        <div>
+          <span class="eyebrow">原始资料对照</span>
+          <span class="source-file" id="s-file">—</span>
+        </div>
+        <button type="button" id="s-global" class="mini">全库找一次</button>
+      </header>
+      <div class="source-view" id="s-view">
+        <p class="source-status" id="s-status">正在定位原始文件…</p>
+        <iframe id="s-frame" title="原始网页" sandbox="allow-same-origin" hidden></iframe>
+        <pre id="s-pre" hidden></pre>
+      </div>
+    </section>
+    <div class="edit-pane">
+      <div class="meta-grid" id="d-meta"></div>
+      <p class="tip" id="d-stanza-tip" hidden>原文带分段信息：行数不变时同步改写，行数变化时按 linesPerStanza 重排，否则清除分段。</p>
+      <label class="dfield"><span>标题</span><input id="d-title"></label>
+      <label class="dfield"><span>作者</span><input id="d-author"></label>
+      <label class="dfield"><span>前言 <i>留空即清除</i></span><textarea id="d-preface" rows="2"></textarea></label>
+      <label class="dfield"><span>正文 <i>每行一条 line，留空即清除</i></span>
+        <textarea id="d-lines" rows="13" spellcheck="false" class="lines"></textarea></label>
+      <div class="field two">
+        <label class="dfield"><span>注释 <i>note</i></span><textarea id="d-note" rows="3"></textarea></label>
+        <label class="dfield"><span>校记 <i>titleNote</i></span><textarea id="d-titleNote" rows="3"></textarea></label>
+      </div>
+      <div class="lens" id="d-lens"></div>
+    </div>
+  </div>
+  <footer class="drawer-foot">
+    <span id="d-status"></span>
+    <button type="button" id="d-save" class="primary" disabled>保存这一笔</button>
+  </footer>
+</aside>
+
+<script src="app.js"></script>
+</body>
+</html>

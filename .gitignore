@@ -5,6 +5,7 @@ sources/
 !.workbuddy/memory/
 *.log
 .DS_Store
+__pycache__/
 
 # 离线库：超大池只保留在本机，不进仓库。
 # 新增超大池时，在 profiles.offline.json 里定义，分片会写到 extension/data/offline/<池名>/。

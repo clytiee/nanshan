@@ -1,0 +1,976 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+南山 · 数据质量治理控台（本地服务）
+------------------------------------------------------------
+只读 extension/data 下的 ndjson，建一份 SQLite 侧索引做筛选；编辑保存时
+原子重写目标分片里的「那一行」，不动别的文件、不重建分片、不改 index.json。
+
+口径：
+- 诗库类别 = 设置页的分组：index.json / index.offline.json 的 groups；
+  没被任何组接管的池按设置页的兜底逻辑归到「按作者」。
+- 池 = 分片在索引里归属的 pool key；集子 = 诗条的 collection 字段。
+- 标题长度 = len(title)；正文长度 = 各 line 字符数之和（不含换行符）；
+  总长度 = 标题 + 前言 + 正文，注释/校记不计入。
+- 注释 = note；校记 = titleNote。这是数据里现成的两个字段，不是新增字段。
+
+启动：python governance/server.py   → http://127.0.0.1:8091/
+"""
+
+import hashlib
+import html
+import json
+import os
+import re
+import sqlite3
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / 'extension' / 'data'
+STATE = ROOT / '.workbuddy' / 'governance'
+DB = STATE / 'catalog.sqlite3'
+DB_BUILD = STATE / 'catalog.building.sqlite3'
+AUDIT = STATE / 'edit-log.ndjson'
+PORT = 8091
+
+ID_RE = re.compile(r'^[0-9a-zA-Z_-]{1,64}$')
+POOL_RE = re.compile(r'^[0-9a-zA-Z_-]{1,64}$')
+SHARD_RE = re.compile(r'^[0-9a-zA-Z_.-]+(?:/[0-9a-zA-Z_.-]+)*\.ndjson$')
+
+_indexing = False
+_index_lock = threading.Lock()
+_write_lock = threading.RLock()
+
+SCHEMA = """
+CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE poems (
+  pool TEXT NOT NULL,
+  shard TEXT NOT NULL,
+  line_no INTEGER NOT NULL,
+  id TEXT NOT NULL,
+  group_key TEXT,
+  collection TEXT,
+  author TEXT,
+  title TEXT,
+  preface TEXT,
+  body TEXT,
+  note TEXT,
+  title_note TEXT,
+  title_len INTEGER NOT NULL,
+  body_len INTEGER NOT NULL,
+  total_len INTEGER NOT NULL,
+  dynasty TEXT,
+  genre TEXT,
+  raw_sha1 TEXT NOT NULL,
+  PRIMARY KEY (pool, shard, line_no)
+);
+CREATE INDEX idx_group ON poems(group_key);
+CREATE INDEX idx_pool ON poems(pool);
+CREATE INDEX idx_coll ON poems(collection);
+CREATE INDEX idx_author ON poems(author);
+CREATE INDEX idx_tlen ON poems(title_len);
+CREATE INDEX idx_blen ON poems(body_len);
+CREATE INDEX idx_totlen ON poems(total_len);
+CREATE INDEX idx_sort ON poems(pool, collection, title);
+"""
+
+TEXT_COLS = {
+    'q': ['title', 'author', 'preface', 'body', 'note', 'title_note', 'collection'],
+    'title': ['title'],
+    'author': ['author'],
+    'preface': ['preface'],
+    'body': ['body'],
+    'note': ['note'],
+    'titleNote': ['title_note'],
+    'collection': ['collection'],
+}
+SORTS = {
+    'pool': 'pool', 'shard': 'shard', 'collection': 'collection', 'title': 'title',
+    'author': 'author', 'id': 'id', 'titleLen': 'title_len', 'bodyLen': 'body_len',
+    'totalLen': 'total_len',
+}
+
+# 池 → sources 下的抓取源目录；raw 就在该目录里
+POOL_RAW_DIRS = {
+    'selected': 'guoxue/songcisanbaishou',
+    'zdic': 'zdic-quansongci',
+    'ciji': 'zdic-ciji',
+    'shiji': 'zdic-shi',
+    'guwendao': 'guwendao-xianqin',
+    'yuanqu300': 'yuanqu300',
+    'quansongshi': 'quansongshi',
+}
+SOURCES = ROOT / 'sources'
+_raw_cache = {}
+_author_index = {}
+CJK = re.compile(r'[^\u3400-\u9fffA-Za-z0-9]')
+
+
+# ---------------------------------------------------------------- 索引元数据
+
+def read_indexes():
+    """合并常规索引和本机离线索引，形状与 pick.js 的 loadIndex 一致。"""
+    pools, groups = [], []
+    for name in ('index.json', 'index.offline.json'):
+        p = DATA / name
+        if not p.is_file():
+            continue
+        try:
+            obj = json.loads(p.read_text(encoding='utf-8'))
+        except Exception as e:
+            print(f'[warn] 读 {name} 失败: {e}', file=sys.stderr)
+            continue
+        pools.extend(obj.get('pools') or [])
+        if not groups and obj.get('groups'):
+            groups = obj['groups']
+    return pools, groups
+
+
+def group_of_pools(pools, groups):
+    """复刻 settings.js buildPoolList：显式组优先，剩下的都进「按作者」。"""
+    keys = {p.get('key') for p in pools if p.get('key')}
+    mapping, placed = {}, set()
+    for g in groups:
+        if g.get('mode') == 'authors':
+            continue
+        for k in g.get('pools') or []:
+            if k in keys:
+                mapping[k] = g.get('label') or k
+                placed.add(k)
+    authors = next((g for g in groups if g.get('mode') == 'authors'), {})
+    for k in authors.get('pools') or []:
+        if k in keys:
+            mapping[k] = authors.get('label') or '按作者'
+            placed.add(k)
+    for k in keys:
+        if k not in placed:
+            mapping[k] = authors.get('label') or '按作者'
+    return mapping
+
+
+def data_signature():
+    """目录指纹：分片增删或改动后提示重建索引，不自动重建。"""
+    h = hashlib.sha1()
+    entries = []
+    for name in ('index.json', 'index.offline.json'):
+        p = DATA / name
+        if p.is_file():
+            st = p.stat()
+            entries.append((name, st.st_mtime_ns, st.st_size))
+    for p in DATA.rglob('*.ndjson'):
+        st = p.stat()
+        entries.append((str(p.relative_to(DATA)), st.st_mtime_ns, st.st_size))
+    for rel, mt, size in sorted(entries):
+        h.update(f'{rel}\t{mt}\t{size}\n'.encode('utf-8'))
+    return h.hexdigest()
+
+
+def db_meta(conn, key, default=None):
+    row = conn.execute('SELECT v FROM meta WHERE k=?', (key,)).fetchone()
+    return row[0] if row else default
+
+
+def sha_line(text):
+    return hashlib.sha1(text.encode('utf-8')).hexdigest()
+
+
+def lengths_of(obj):
+    title = obj.get('title') or ''
+    preface = obj.get('preface') or ''
+    lines = obj.get('lines') or []
+    tl = len(title)
+    bl = sum(len(x) for x in lines)
+    return tl, bl, tl + len(preface) + bl
+
+
+# ---------------------------------------------------------------- 源数据定位
+
+def load_s2t():
+    try:
+        return json.loads((DATA / 'simp2trad.json').read_text(encoding='utf-8')).get('map') or {}
+    except Exception:
+        return {}
+
+
+S2T = load_s2t()
+
+
+def to_trad(s):
+    return ''.join(S2T.get(ch, ch) for ch in s)
+
+
+_CC_SNIPPET = (
+    "import { Converter } from 'opencc-js';"
+    "const c = Converter({ from: 'cn', to: 'tw' });"
+    "const xs = JSON.parse(process.argv[1]);"
+    "process.stdout.write(JSON.stringify(xs.map(x => c(x))));"
+)
+_cc_cache = {}
+
+
+def cc(s):
+    """词组级简繁转换。simp2trad.json 是单字反查，会把「苏轼」转成「囌軾」。"""
+    if not s:
+        return ''
+    if s in _cc_cache:
+        return _cc_cache[s]
+    try:
+        p = subprocess.run(['node', '--input-type=module', '-e', _CC_SNIPPET, json.dumps([s])],
+                           cwd=str(ROOT), capture_output=True, text=True, timeout=10)
+        out = json.loads(p.stdout)[0] if p.returncode == 0 else to_trad(s)
+    except Exception:
+        out = to_trad(s)
+    _cc_cache[s] = out
+    return out
+
+
+def cjk_only(s):
+    return CJK.sub('', s)
+
+
+def wildcard_of(text):
+    """简繁同形的字锚住，会变的字用 . 代替。
+
+    不能用 simp2trad.json 逐字转：那是单字反查表，会把「欲出」转成「慾齣」。
+    """
+    plain = cjk_only(text or '')
+    if len(plain) < 4 or sum(1 for ch in plain if ch not in S2T) < 3:
+        return None
+    return ''.join('.' if ch in S2T else re.escape(ch) for ch in plain)
+
+
+def raw_variants(first_line):
+    """首句在 raw 里可能是繁体、带实体、带括注。"""
+    base = (first_line or '').strip()
+    if not base:
+        return [], [], None
+    plain = cjk_only(base)
+    exact = list(dict.fromkeys(v for v in (base, cc(base)) if v))
+    loose = []
+    for v in (plain, cjk_only(cc(base))):
+        if len(v) >= 3 and v not in loose:
+            loose.append(v)
+    return exact, loose, wildcard_of(base)
+
+
+def raw_dirs_for(pool, all_dirs=False):
+    if all_dirs:
+        return sorted({str(p.parent.relative_to(SOURCES)) for p in SOURCES.glob('*/raw') if p.is_dir()} |
+                      {str(p.parent.relative_to(SOURCES)) for p in SOURCES.glob('*/*/raw') if p.is_dir()})
+    rel = POOL_RAW_DIRS.get(pool)
+    if not rel:
+        return []
+    d = SOURCES / rel / 'raw'
+    return [rel] if d.is_dir() else []
+
+
+def file_text(fp):
+    try:
+        return fp.read_text(encoding='utf-8', errors='ignore')
+    except Exception:
+        return ''
+
+
+def ensure_author_index(rel):
+    """JSON raw 按作者分文件；先把「作者 → 文件」记下来，之后按作者直取。"""
+    if rel in _author_index:
+        return
+    idx = {}
+    d = SOURCES / rel / 'raw'
+    for fp in d.rglob('*.json'):
+        for a in re.findall(r'"author"\s*:\s*"([^"]+)"', file_text(fp)):
+            idx.setdefault(a, set()).add(fp)
+    _author_index[rel] = idx
+
+
+def check_raw_file(fp, exact, loose, wildcard, author_terms, hint_pattern):
+    """一个文件只读一次，几种匹配口径全试完；打分让作者/次句帮忙消歧。"""
+    text = file_text(fp)
+    plain = html.unescape(re.sub(r'<[^>]+>', '', text)) if fp.suffix.lower() in ('.html', '.htm') else text
+    norm = cjk_only(plain)
+    score, needle, confidence = 0, None, ''
+    for needle0 in exact:
+        if needle0 in text:
+            score, needle, confidence = 100, needle0, 'exact'
+            break
+    if not score:
+        for needle0 in loose:
+            if needle0 in norm:
+                score, needle, confidence = 80, needle0, 'loose'
+                break
+    if not score and wildcard:
+        m = re.search(wildcard, norm)
+        if m:
+            score, needle, confidence = 30, m.group(0), 'wildcard'
+    if not score:
+        return None
+    if any(a and a in text for a in author_terms):
+        score += 20
+    if hint_pattern and re.search(hint_pattern, norm):
+        score += 25
+    # 只靠通配骨架命中太容易撞车：作者和次句得同时佐证才采信
+    if confidence == 'wildcard' and score < 75:
+        return None
+    return fp, needle, score, confidence
+
+
+def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
+    """在 sources/<池>/raw 里按首句找原始文件；命中返回 (相对路径, 命中串)。"""
+    exact, loose, wildcard = raw_variants(first_line)
+    if not exact:
+        return None, None, None, '首句为空，无法定位'
+    dirs = raw_dirs_for(pool, all_dirs)
+    if not dirs:
+        return None, None, None, f'池 {pool} 没有对应的 sources/*/raw 目录'
+    author_terms = [a for a in (author, cc(author)) if a]
+    hint_pattern = wildcard_of(hint)
+    key = (tuple(dirs), tuple(exact), tuple(loose), wildcard, tuple(author_terms), hint_pattern)
+    if key in _raw_cache:
+        return _raw_cache[key]
+
+    files = []
+    for rel in dirs:
+        d = SOURCES / rel / 'raw'
+        all_files = [p for p in d.rglob('*') if p.is_file() and p.suffix.lower() in ('.html', '.htm', '.json')]
+        picked = []
+        if author and any(p.suffix.lower() == '.json' for p in all_files):
+            ensure_author_index(rel)
+            idx = _author_index.get(rel, {})
+            for a in (author, cc(author)):
+                picked.extend(idx.get(a, ()))
+        files.extend(sorted(set(picked)) if picked else all_files)
+    files = list(dict.fromkeys(files))
+    hits = []
+    with ThreadPoolExecutor(max_workers=8) as pool_executor:
+        futures = [pool_executor.submit(check_raw_file, fp, exact, loose, wildcard, author_terms, hint_pattern)
+                   for fp in files]
+        for fut in as_completed(futures):
+            hit = fut.result()
+            if hit:
+                hits.append(hit)
+    order = {fp: i for i, fp in enumerate(files)}
+    found = max(hits, key=lambda h: (h[2], -order[h[0]])) if hits else None
+    result = ((str(found[0].relative_to(SOURCES)).replace('\\', '/'), found[1], found[3]) if found else (None, None, None))
+    if len(_raw_cache) > 200:
+        _raw_cache.clear()
+    cached = (result[0], result[1], result[2], None)
+    _raw_cache[key] = cached
+    return cached
+
+
+def sanitize_html(text):
+    """保留网页样子，但把脚本、外链样式、base 去掉；iframe 里还会再 sandbox 一层。"""
+    text = re.sub(r'(?is)<script\b[^>]*>.*?</script\s*>', '', text)
+    text = re.sub(r'(?is)<link\b[^>]*>', '', text)
+    text = re.sub(r'(?is)<base\b[^>]*>', '', text)
+    text = re.sub(r'(?is)<iframe\b[^>]*>.*?</iframe\s*>', '', text)
+    return text
+
+
+def do_source(q):
+    pool = (q.get('pool') or [''])[0]
+    first_line = (q.get('firstLine') or [''])[0]
+    author = (q.get('author') or [''])[0]
+    hint = (q.get('hint') or [''])[0]
+    all_dirs = (q.get('all') or [''])[0] == '1'
+    if not POOL_RE.match(pool):
+        return 400, {'error': 'bad pool'}
+    rel, needle, confidence, err = search_raw(pool, first_line, all_dirs, author, hint)
+    if err:
+        return 200, {'ok': False, 'reason': err}
+    if not rel:
+        return 200, {'ok': False, 'reason': '没有找到可靠的 raw 原始文件（可能该池没有这份语料）', 'searchedAll': all_dirs}
+    fp = SOURCES / rel
+    text = file_text(fp)
+    is_html = fp.suffix.lower() in ('.html', '.htm')
+    if is_html:
+        text = sanitize_html(text)
+    if len(text) > 2_000_000:
+        text = text[:2_000_000] + '\n…（文件过大，仅显示前 200 万字符）'
+    return 200, {
+        'ok': True, 'file': rel, 'type': 'html' if is_html else 'json',
+        'needle': needle, 'confidence': confidence, 'content': text,
+        'searchedAll': all_dirs,
+    }
+
+
+# ---------------------------------------------------------------- 索引构建
+
+def build_index(target):
+    pools, groups = read_indexes()
+    gmap = group_of_pools(pools, groups)
+    STATE.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        target.unlink()
+    conn = sqlite3.connect(str(target))
+    conn.execute('PRAGMA journal_mode=OFF')
+    conn.execute('PRAGMA synchronous=OFF')
+    conn.executescript(SCHEMA)
+    rows, missing = 0, 0
+    t0 = time.time()
+    for pool in pools:
+        key = pool.get('key')
+        if not key:
+            continue
+        label = pool.get('label') or key
+        for shard in pool.get('shards') or []:
+            fp = DATA / shard
+            if not fp.is_file():
+                missing += 1
+                continue
+            with open(fp, 'r', encoding='utf-8', newline='') as f:
+                content = f.read()
+            for no, line in enumerate(content.splitlines(), 1):
+                if not line.strip():
+                    continue
+                try:
+                    o = json.loads(line)
+                except Exception:
+                    continue
+                if not o.get('id'):
+                    continue
+                lines = o.get('lines') or []
+                tl, bl, total = lengths_of(o)
+                conn.execute(
+                    'INSERT OR REPLACE INTO poems VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (key, shard, no, str(o['id']), gmap.get(key, ''),
+                     o.get('collection') or None, o.get('author') or None,
+                     o.get('title') or None, o.get('preface') or None,
+                     '\n'.join(lines), o.get('note') or None, o.get('titleNote') or None,
+                     tl, bl, total, o.get('dynasty') or None, o.get('genre') or None,
+                     sha_line(line)),
+                )
+                rows += 1
+            if rows and rows % 20000 < 200:
+                print(f'[index] {rows} 首 / {time.time()-t0:.1f}s', flush=True)
+    conn.executemany('INSERT OR REPLACE INTO meta VALUES (?,?)', [
+        ('builtAt', str(int(time.time() * 1000))),
+        ('signature', data_signature()),
+        ('rows', str(rows)),
+        ('missingShards', str(missing)),
+        ('labels', json.dumps({p.get('key'): p.get('label') or p.get('key') for p in pools}, ensure_ascii=False)),
+    ])
+    conn.commit()
+    conn.close()
+    os.replace(str(target), str(DB))
+    print(f'[index] 完成：{rows} 首 / {time.time()-t0:.1f}s，缺失分片 {missing}', flush=True)
+
+
+def start_reindex():
+    global _indexing
+    with _index_lock:
+        if _indexing:
+            return False
+        _indexing = True
+
+    def run():
+        global _indexing
+        try:
+            build_index(DB_BUILD)
+        except Exception as e:
+            print(f'[error] 建索引失败: {e}', file=sys.stderr)
+        finally:
+            with _index_lock:
+                _indexing = False
+
+    threading.Thread(target=run, daemon=True).start()
+    return True
+
+
+# ---------------------------------------------------------------- 查询
+
+def split_keywords(s):
+    """空格/逗号/分号分词；双引号包住整串可保留空格。"""
+    out, buf, quoted = [], '', False
+    for ch in s or '':
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and (ch.isspace() or ch in ',，;；'):
+            if buf:
+                out.append(buf)
+                buf = ''
+        else:
+            buf += ch
+    if buf:
+        out.append(buf)
+    return out
+
+
+def like(kw):
+    return '%' + kw.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+
+
+def build_where(q):
+    clauses, params = [], []
+
+    def multi(name, table_col):
+        vals = [v for v in (q.get(name) or []) if v]
+        if not vals:
+            return
+        ph = ','.join('?' for _ in vals)
+        clauses.append(f'{table_col} IN ({ph})')
+        params.extend(vals)
+
+    multi('group', 'group_key')
+    multi('pool', 'pool')
+
+    mode = (q.get('mode') or ['all'])[0]
+    for key, cols in TEXT_COLS.items():
+        kws = split_keywords((q.get(key) or [''])[0])
+        if not kws:
+            continue
+        if mode == 'any':
+            # 同一字段里：任一关键词命中即可；不同字段之间始终 AND
+            parts = []
+            for c in cols:
+                parts.append('(' + ' OR '.join(f'{c} LIKE ? ESCAPE \'\\\'' for _ in kws) + ')')
+                params.extend(like(k) for k in kws)
+            clauses.append('(' + ' OR '.join(parts) + ')')
+        else:
+            # 每个关键词都要在该字段的某列里出现
+            parts = []
+            for k in kws:
+                parts.append('(' + ' OR '.join(f'{col} LIKE ? ESCAPE \'\\\'' for col in cols) + ')')
+                params.extend(like(k) for _ in cols)
+            clauses.append('(' + ' AND '.join(parts) + ')')
+
+    for field, col in (('titleMin', 'title_len'), ('titleMax', 'title_len'),
+                       ('bodyMin', 'body_len'), ('bodyMax', 'body_len'),
+                       ('totalMin', 'total_len'), ('totalMax', 'total_len')):
+        raw = (q.get(field) or [''])[0]
+        if raw == '':
+            continue
+        try:
+            n = int(raw)
+        except ValueError:
+            continue
+        op = '>=' if field.endswith('Min') else '<='
+        clauses.append(f'{col} {op} ?')
+        params.append(n)
+
+    where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
+    return where, params
+
+
+def connect():
+    conn = sqlite3.connect(str(DB), timeout=10)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def do_search(q):
+    where, params = build_where(q)
+    try:
+        page = max(1, int((q.get('page') or ['1'])[0]))
+    except ValueError:
+        page = 1
+    try:
+        size = min(200, max(1, int((q.get('pageSize') or ['50'])[0])))
+    except ValueError:
+        size = 50
+    sort = SORTS.get((q.get('sort') or ['pool'])[0], 'pool')
+    direction = 'DESC' if (q.get('dir') or ['asc'])[0] == 'desc' else 'ASC'
+    order = f'{sort} {direction}, pool ASC, shard ASC, line_no ASC'
+
+    conn = connect()
+    try:
+        total = conn.execute('SELECT COUNT(*) FROM poems' + where, params).fetchone()[0]
+        sql = ('SELECT pool,shard,line_no,id,group_key,collection,author,title,preface,body,'
+               'note,title_note,title_len,body_len,total_len FROM poems' + where +
+               f' ORDER BY {order} LIMIT ? OFFSET ?')
+        cur = conn.execute(sql, params + [size, (page - 1) * size])
+        rows = []
+        for r in cur:
+            body = r['body'] or ''
+            rows.append({
+                'pool': r['pool'], 'shard': r['shard'], 'lineNo': r['line_no'], 'id': r['id'],
+                'group': r['group_key'], 'collection': r['collection'] or '',
+                'author': r['author'] or '', 'title': r['title'] or '',
+                'preface': (r['preface'] or '')[:100],
+                'bodySnippet': body[:160],
+                'note': (r['note'] or '')[:80],
+                'titleNote': (r['title_note'] or '')[:80],
+                'titleLen': r['title_len'], 'bodyLen': r['body_len'], 'totalLen': r['total_len'],
+            })
+    finally:
+        conn.close()
+    return {'ok': True, 'total': total, 'page': page, 'pageSize': size, 'rows': rows}
+
+
+def do_meta():
+    conn = connect()
+    try:
+        pools = [dict(r) for r in conn.execute(
+            'SELECT pool AS key, COUNT(*) AS count FROM poems GROUP BY pool ORDER BY key')]
+        db_groups = [dict(r) for r in conn.execute(
+            'SELECT group_key AS key, COUNT(*) AS count FROM poems GROUP BY group_key')]
+        # 分组顺序照设置页：index 里声明的先后，按作者永远垫底
+        index_pools, index_groups = read_indexes()
+        order = [(g.get('label') or g.get('key') or '') for g in index_groups]
+        order = [x for x in dict.fromkeys(order) if x]
+        by_key = {g['key']: g for g in db_groups}
+        groups = [by_key[k] for k in order if k in by_key]
+        groups += [g for g in db_groups if g['key'] not in order]
+        pool_order = {p.get('key'): i for i, p in enumerate(index_pools)}
+        pools.sort(key=lambda p: (pool_order.get(p['key'], 9999), p['key']))
+        group_pools = {}
+        for r in conn.execute('SELECT DISTINCT group_key, pool FROM poems'):
+            group_pools.setdefault(r['group_key'] or '', []).append(r['pool'])
+        collections = [dict(r) for r in conn.execute(
+            'SELECT collection AS name, COUNT(*) AS count FROM poems '
+            'WHERE collection IS NOT NULL GROUP BY collection ORDER BY count DESC, name ASC')]
+        built_at = int(db_meta(conn, 'builtAt', '0') or 0)
+        signature = db_meta(conn, 'signature', '') or ''
+    finally:
+        conn.close()
+    labels = {}
+    conn = connect()
+    try:
+        labels = json.loads(db_meta(conn, 'labels', '{}') or '{}')
+    except Exception:
+        pass
+    finally:
+        conn.close()
+    for p in pools:
+        p['label'] = labels.get(p['key'], p['key'])
+    with _index_lock:
+        indexing = _indexing
+    abnormal = False
+    if STATE.is_dir() and (STATE / 'catalog.building.sqlite3').exists():
+        abnormal = True
+    return {
+        'ok': True, 'total': sum(p['count'] for p in pools),
+        'pools': pools, 'groups': groups, 'groupPools': group_pools, 'collections': collections,
+        'builtAt': built_at, 'stale': (signature != data_signature()),
+        'indexing': indexing or abnormal,
+        'abnormal': abnormal,
+        'stateDir': str(STATE),
+        'rules': {
+            'totalLen': '标题 + 前言 + 正文（正文按各 line 字符数求和，不含换行符）',
+            'annotation': '注释 = note，校记 = titleNote',
+        },
+    }
+
+
+# ---------------------------------------------------------------- 读 / 写
+
+def find_row(pool, shard, line_no):
+    conn = connect()
+    try:
+        return conn.execute(
+            'SELECT * FROM poems WHERE pool=? AND shard=? AND line_no=?',
+            (pool, shard, line_no)).fetchone()
+    finally:
+        conn.close()
+
+
+def safe_shard(shard):
+    if not shard or '..' in shard or not SHARD_RE.match(shard):
+        return None
+    p = (DATA / shard).resolve()
+    if not str(p).startswith(str(DATA.resolve()) + os.sep):
+        return None
+    return p if p.is_file() else None
+
+
+def read_lines(path):
+    with open(path, 'r', encoding='utf-8', newline='') as f:
+        return f.read().splitlines(keepends=True)
+
+
+def do_item(q):
+    pool = (q.get('pool') or [''])[0]
+    shard = (q.get('shard') or [''])[0]
+    try:
+        line_no = int((q.get('line') or ['0'])[0])
+    except ValueError:
+        line_no = 0
+    row = find_row(pool, shard, line_no)
+    if not row:
+        return None
+    fp = safe_shard(shard)
+    if not fp:
+        return None
+    lines = read_lines(fp)
+    if line_no < 1 or line_no > len(lines):
+        return None
+    raw = lines[line_no - 1].rstrip('\r\n')
+    try:
+        obj = json.loads(raw)
+    except Exception:
+        return None
+    tl, bl, total = lengths_of(obj)
+    return {
+        'ok': True, 'pool': pool, 'shard': shard, 'lineNo': line_no,
+        'id': obj.get('id'), 'group': row['group_key'],
+        'collection': obj.get('collection') or '', 'dynasty': obj.get('dynasty') or '',
+        'genre': obj.get('genre') or '',
+        'item': obj, 'expectedSha1': sha_line(raw),
+        'lengths': {'title': tl, 'body': bl, 'total': total},
+    }
+
+
+def apply_fields(obj, fields):
+    for k in ('title', 'author'):
+        if k in fields:
+            obj[k] = str(fields[k])
+    for k in ('preface', 'note', 'titleNote'):
+        if k in fields:
+            v = str(fields[k]).strip()
+            if v:
+                obj[k] = v
+            else:
+                obj.pop(k, None)
+
+    if 'body' in fields:
+        text = str(fields['body']).replace('\r\n', '\n').replace('\r', '\n')
+        parts = text.split('\n')
+        while parts and parts[-1] == '':
+            parts.pop()
+        old = obj.get('lines') or []
+        if 'stanzas' in obj and isinstance(obj['stanzas'], list):
+            if len(parts) == len(old):
+                it = iter(parts)
+                try:
+                    obj['stanzas'] = [[next(it) for _ in stanza] for stanza in obj['stanzas']]
+                except StopIteration:
+                    del obj['stanzas']
+            elif isinstance(obj.get('linesPerStanza'), int) and obj['linesPerStanza'] > 0:
+                n = obj['linesPerStanza']
+                obj['stanzas'] = [parts[i:i + n] for i in range(0, len(parts), n)]
+            else:
+                del obj['stanzas']
+        obj['lines'] = parts
+    return obj
+
+
+def atomic_replace(path, line_no, new_text):
+    lines = read_lines(path)
+    if line_no < 1 or line_no > len(lines):
+        raise ValueError('行号越界')
+    cur = lines[line_no - 1]
+    ending = '\r\n' if cur.endswith('\r\n') else ('\n' if cur.endswith('\n') else '')
+    lines[line_no - 1] = new_text + ending
+    fd, tmp = tempfile.mkstemp(prefix='.nanshan-', suffix='.tmp', dir=str(path.parent))
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
+            f.writelines(lines)
+            f.flush()
+            os.fsync(f.fileno())
+        os.chmod(tmp, stat.S_IMODE(os.stat(path).st_mode))
+        os.replace(tmp, str(path))
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def append_audit(entry):
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(AUDIT, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(entry, ensure_ascii=False, separators=(',', ':')) + '\n')
+
+
+def do_save(payload):
+    with _index_lock:
+        if _indexing:
+            return 503, {'error': '索引重建中，请稍后再保存'}
+    pool = str(payload.get('pool') or '')
+    shard = str(payload.get('shard') or '')
+    try:
+        line_no = int(payload.get('lineNo') or 0)
+    except (TypeError, ValueError):
+        line_no = 0
+    if not POOL_RE.match(pool) or not SHARD_RE.match(shard) or line_no < 1:
+        return 400, {'error': 'bad params'}
+    fields = payload.get('fields')
+    if not isinstance(fields, dict):
+        return 400, {'error': 'bad fields'}
+    allowed = {'title', 'author', 'preface', 'body', 'note', 'titleNote'}
+    if not set(fields).issubset(allowed):
+        return 400, {'error': 'unknown field'}
+
+    with _write_lock:
+        row = find_row(pool, shard, line_no)
+        if not row:
+            return 404, {'error': '记录不在索引里'}
+        fp = safe_shard(shard)
+        if not fp:
+            return 404, {'error': '分片不存在'}
+        lines = read_lines(fp)
+        if line_no > len(lines):
+            return 409, {'error': '分片行数已变，请重建索引'}
+        raw = lines[line_no - 1].rstrip('\r\n')
+        current_sha = sha_line(raw)
+        if current_sha != row['raw_sha1']:
+            return 409, {'error': '源文件已被外部改动，请重建索引后再保存'}
+        if str(payload.get('expectedSha1') or '') != current_sha:
+            return 409, {'error': '这条记录已被改过，请刷新后重试'}
+
+        try:
+            obj = json.loads(raw)
+        except Exception:
+            return 500, {'error': '原行不是合法 JSON'}
+        before = {k: obj.get(k) for k in ('title', 'author', 'preface', 'lines', 'note', 'titleNote')}
+        obj = apply_fields(obj, fields)
+        new_raw = json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+        try:
+            atomic_replace(fp, line_no, new_raw)
+        except Exception as e:
+            return 500, {'error': f'写入失败: {e}'}
+
+        tl, bl, total = lengths_of(obj)
+        conn = connect()
+        try:
+            conn.execute(
+                'UPDATE poems SET title=?,author=?,preface=?,body=?,note=?,title_note=?,'
+                'title_len=?,body_len=?,total_len=?,raw_sha1=? '
+                'WHERE pool=? AND shard=? AND line_no=?',
+                (obj.get('title') or None, obj.get('author') or None, obj.get('preface') or None,
+                 '\n'.join(obj.get('lines') or []), obj.get('note') or None, obj.get('titleNote') or None,
+                 tl, bl, total, sha_line(new_raw), pool, shard, line_no))
+            conn.commit()
+        finally:
+            conn.close()
+
+    append_audit({
+        'ts': int(time.time() * 1000), 'id': obj.get('id'),
+        'pool': pool, 'shard': shard, 'lineNo': line_no,
+        'before': before,
+        'after': {k: obj.get(k) for k in ('title', 'author', 'preface', 'lines', 'note', 'titleNote')},
+        'shaBefore': current_sha, 'shaAfter': sha_line(new_raw),
+    })
+    return 200, {
+        'ok': True, 'id': obj.get('id'), 'pool': pool, 'shard': shard, 'lineNo': line_no,
+        'item': obj, 'expectedSha1': sha_line(new_raw),
+        'lengths': {'title': tl, 'body': bl, 'total': total},
+    }
+
+
+# ---------------------------------------------------------------- HTTP
+
+STATIC = {
+    '/': ('index.html', 'text/html; charset=utf-8'),
+    '/index.html': ('index.html', 'text/html; charset=utf-8'),
+    '/app.js': ('app.js', 'application/javascript; charset=utf-8'),
+    '/app.css': ('app.css', 'text/css; charset=utf-8'),
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'nanshan-governance/1'
+    protocol_version = 'HTTP/1.1'
+
+    def log_message(self, fmt, *args):
+        if args and str(args[0]).startswith(('4', '5')):
+            super().log_message(fmt, *args)
+
+    def _json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _body(self, limit=512 * 1024):
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            n = 0
+        if n <= 0 or n > limit:
+            return None
+        try:
+            return json.loads(self.rfile.read(n).decode('utf-8'))
+        except Exception:
+            return None
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path in STATIC:
+            name, mime = STATIC[u.path]
+            fp = Path(__file__).resolve().parent / name
+            if not fp.is_file():
+                return self._json(404, {'error': 'missing static'})
+            body = fp.read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type', mime)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        q = parse_qs(u.query, keep_blank_values=True)
+        if u.path == '/api/meta':
+            return self._json(200, do_meta())
+        if u.path == '/api/search':
+            if not DB.is_file():
+                return self._json(503, {'error': '索引尚未建好'})
+            try:
+                return self._json(200, do_search(q))
+            except Exception as e:
+                return self._json(500, {'error': str(e)})
+        if u.path == '/api/item':
+            try:
+                item = do_item(q)
+            except Exception as e:
+                return self._json(500, {'error': str(e)})
+            return self._json(200, item) if item else self._json(404, {'error': 'not found'})
+        if u.path == '/api/source':
+            try:
+                code, obj = do_source(q)
+            except Exception as e:
+                code, obj = 500, {'error': str(e)}
+            return self._json(code, obj)
+        if u.path == '/api/health':
+            return self._json(200, {'ok': True, 'indexing': _indexing, 'db': DB.is_file()})
+        return self._json(404, {'error': 'not found'})
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path == '/api/reindex':
+            started = start_reindex()
+            return self._json(200, {'ok': True, 'started': started})
+        return self._json(404, {'error': 'not found'})
+
+    def do_PUT(self):
+        u = urlparse(self.path)
+        if u.path != '/api/item':
+            return self._json(404, {'error': 'not found'})
+        payload = self._body()
+        if not isinstance(payload, dict):
+            return self._json(400, {'error': 'bad json'})
+        try:
+            code, obj = do_save(payload)
+        except Exception as e:
+            code, obj = 500, {'error': str(e)}
+        return self._json(code, obj)
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    if not DB.is_file():
+        print('[init] 首次运行，正在建索引…', flush=True)
+        build_index(DB_BUILD)
+    srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    srv.daemon_threads = True
+    print(f'南山 · 数据质量治理控台  http://127.0.0.1:{PORT}/', flush=True)
+    print(f'数据目录 {DATA}', flush=True)
+    print(f'状态目录 {STATE}', flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print('\nbye', flush=True)
+
+
+if __name__ == '__main__':
+    main()
