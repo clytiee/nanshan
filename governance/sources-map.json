@@ -1,0 +1,2553 @@
+{
+  "generatedAt": "2026-12-04T15:41:03.961Z",
+  "note": "自动生成，勿手改。池清单取自 extension/data/index.json；源文件优先取 profiles.json 的 collections[].file，其余由 scripts/*.mjs 的路径常量与 KEY 常量反推，标 inferred 的需要人工复核。",
+  "totals": {
+    "pools": 38,
+    "poolsDeclared": 2,
+    "poolsInferred": 34,
+    "poolsUnknown": 0,
+    "scripts": 53,
+    "sourceDirs": 13,
+    "orphanSourceDirs": 1
+  },
+  "externalSources": {
+    "chinesePoetry": "../chinese-poetry"
+  },
+  "pools": [
+    {
+      "key": "selected",
+      "label": "精选集",
+      "enabled": true,
+      "count": 608,
+      "collections": {
+        "宋词三百首": 294,
+        "绝妙好词": 314
+      },
+      "shards": 4,
+      "dataDir": "extension/data/selected",
+      "primaryScript": "scripts/add-juemiao.mjs",
+      "note": "把《绝妙好词》收录、且能在全宋词里对上的作品并进精选集（collection = 绝妙好词）",
+      "sourceDeclared": true,
+      "sources": [
+        {
+          "origin": "profiles.json",
+          "collection": "宋词三百首",
+          "path": "sources/guoxue/songcisanbaishou/items.json",
+          "exists": true,
+          "adapter": "guoxue300"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/juemiao-matched.json",
+          "exists": true,
+          "script": "scripts/add-juemiao.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/add-juemiao.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "declared"
+    },
+    {
+      "key": "core",
+      "label": "chinese-poetry",
+      "enabled": true,
+      "count": 1299,
+      "collections": {
+        "唐诗三百首": 363,
+        "宋词三百首": 280,
+        "千家诗": 204,
+        "诗经": 293,
+        "楚辞": 53,
+        "水墨唐诗": 106
+      },
+      "shards": 7,
+      "dataDir": "extension/data/core",
+      "primaryScript": "scripts/verify-guwendao-core.mjs",
+      "note": "按作者抓古文岛作品列表（列表页自带全文），为精选集每一篇找对应版本，并生成差异表 输出：sources/guwendao-core/{pairs.json, diff.tsv, diff.html, missing.tsv}",
+      "sourceDeclared": true,
+      "sources": [
+        {
+          "origin": "profiles.json",
+          "collection": "唐诗三百首",
+          "path": "全唐诗/唐诗三百首.json",
+          "exists": false,
+          "adapter": "tang300"
+        },
+        {
+          "origin": "profiles.json",
+          "collection": "宋词三百首",
+          "path": "宋词/宋词三百首.json",
+          "exists": false,
+          "adapter": "songci300"
+        },
+        {
+          "origin": "profiles.json",
+          "collection": "千家诗",
+          "path": "蒙学/qianjiashi.json",
+          "exists": false,
+          "adapter": "qianjiashi"
+        },
+        {
+          "origin": "profiles.json",
+          "collection": "诗经",
+          "path": "诗经/shijing.json",
+          "exists": false,
+          "adapter": "shijing"
+        },
+        {
+          "origin": "profiles.json",
+          "collection": "楚辞",
+          "path": "楚辞/chuci.json",
+          "exists": false,
+          "adapter": "chuci"
+        },
+        {
+          "origin": "profiles.json",
+          "collection": "水墨唐诗",
+          "path": "水墨唐诗/shuimotangshi.json",
+          "exists": false,
+          "adapter": "shuimo"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/add-weijin-full.mjs"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/zhang-ke-jiu-raw.json",
+          "exists": true,
+          "script": "scripts/build-zhang-ke-jiu.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/guwendao-songsan",
+          "exists": false,
+          "script": "scripts/diff-songsan.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/guwendao-songsan/items",
+          "exists": false,
+          "script": "scripts/diff-songsan.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/guwendao-core",
+          "exists": false,
+          "script": "scripts/verify-guwendao-core.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/add-weijin-full.mjs",
+        "scripts/build-author-pools.mjs",
+        "scripts/build-tune-stanzas-page.mjs",
+        "scripts/build-zhang-ke-jiu.mjs",
+        "scripts/diff-songsan.mjs",
+        "scripts/verify-guwendao-core.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "declared"
+    },
+    {
+      "key": "su_shi",
+      "label": "苏轼词集",
+      "enabled": true,
+      "count": 350,
+      "collections": {
+        "全宋词": 350
+      },
+      "shards": 2,
+      "dataDir": "extension/data/su_shi",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "ouyang_xiu",
+      "label": "欧阳修词集",
+      "enabled": true,
+      "count": 231,
+      "collections": {
+        "全宋词": 231
+      },
+      "shards": 2,
+      "dataDir": "extension/data/ouyang_xiu",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "xin_qiji",
+      "label": "辛弃疾词集",
+      "enabled": true,
+      "count": 615,
+      "collections": {
+        "全宋词": 615
+      },
+      "shards": 4,
+      "dataDir": "extension/data/xin_qiji",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "yan_jidao",
+      "label": "晏几道词集",
+      "enabled": true,
+      "count": 243,
+      "collections": {
+        "全宋词": 243
+      },
+      "shards": 2,
+      "dataDir": "extension/data/yan_jidao",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "wu_wenying",
+      "label": "吴文英词集",
+      "enabled": true,
+      "count": 309,
+      "collections": {
+        "全宋词": 309
+      },
+      "shards": 2,
+      "dataDir": "extension/data/wu_wenying",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "li_qing_zhao",
+      "label": "李清照词集",
+      "enabled": true,
+      "count": 46,
+      "collections": {
+        "全宋词": 46
+      },
+      "shards": 1,
+      "dataDir": "extension/data/li_qing_zhao",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "liu_yong",
+      "label": "柳永词集",
+      "enabled": true,
+      "count": 200,
+      "collections": {
+        "全宋词": 200
+      },
+      "shards": 1,
+      "dataDir": "extension/data/liu_yong",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "fan_zhong_yan",
+      "label": "范仲淹词集",
+      "enabled": true,
+      "count": 3,
+      "collections": {
+        "全宋词": 3
+      },
+      "shards": 1,
+      "dataDir": "extension/data/fan_zhong_yan",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "yan_shu",
+      "label": "晏殊词集",
+      "enabled": true,
+      "count": 131,
+      "collections": {
+        "全宋词": 131
+      },
+      "shards": 1,
+      "dataDir": "extension/data/yan_shu",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "jiang_kui",
+      "label": "姜夔词集",
+      "enabled": true,
+      "count": 67,
+      "collections": {
+        "全宋词": 67
+      },
+      "shards": 1,
+      "dataDir": "extension/data/jiang_kui",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "zhou_bang_yan",
+      "label": "周邦彦词集",
+      "enabled": true,
+      "count": 165,
+      "collections": {
+        "全宋词": 165
+      },
+      "shards": 1,
+      "dataDir": "extension/data/zhou_bang_yan",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "yue_fei",
+      "label": "岳飞词集",
+      "enabled": true,
+      "count": 2,
+      "collections": {
+        "全宋词": 2
+      },
+      "shards": 1,
+      "dataDir": "extension/data/yue_fei",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "wen_tian_xiang",
+      "label": "文天祥词集",
+      "enabled": true,
+      "count": 8,
+      "collections": {
+        "全宋词": 8
+      },
+      "shards": 1,
+      "dataDir": "extension/data/wen_tian_xiang",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "jiang_jie",
+      "label": "蒋捷词集",
+      "enabled": true,
+      "count": 96,
+      "collections": {
+        "全宋词": 96
+      },
+      "shards": 1,
+      "dataDir": "extension/data/jiang_jie",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "li_yu",
+      "label": "李煜词集",
+      "enabled": true,
+      "count": 16,
+      "collections": {
+        "全唐诗": 16
+      },
+      "shards": 1,
+      "dataDir": "extension/data/li_yu",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "wang_wei",
+      "label": "王维诗集",
+      "enabled": true,
+      "count": 374,
+      "collections": {
+        "全唐诗": 374
+      },
+      "shards": 2,
+      "dataDir": "extension/data/wang_wei",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "wen_ting_yun",
+      "label": "温庭筠诗集",
+      "enabled": true,
+      "count": 424,
+      "collections": {
+        "全唐诗": 424
+      },
+      "shards": 3,
+      "dataDir": "extension/data/wen_ting_yun",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "cen_shen",
+      "label": "岑参诗集",
+      "enabled": true,
+      "count": 401,
+      "collections": {
+        "全唐诗": 401
+      },
+      "shards": 3,
+      "dataDir": "extension/data/cen_shen",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "gao_shi",
+      "label": "高适诗集",
+      "enabled": true,
+      "count": 263,
+      "collections": {
+        "全唐诗": 263
+      },
+      "shards": 2,
+      "dataDir": "extension/data/gao_shi",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "wei_zhuang",
+      "label": "韦庄诗集",
+      "enabled": true,
+      "count": 376,
+      "collections": {
+        "全宋词": 1,
+        "全唐诗": 375
+      },
+      "shards": 2,
+      "dataDir": "extension/data/wei_zhuang",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "xue_tao",
+      "label": "薛涛诗集",
+      "enabled": true,
+      "count": 94,
+      "collections": {
+        "全唐诗": 94
+      },
+      "shards": 1,
+      "dataDir": "extension/data/xue_tao",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "feng_yan_si",
+      "label": "冯延巳词集",
+      "enabled": true,
+      "count": 84,
+      "collections": {
+        "全唐诗": 84
+      },
+      "shards": 1,
+      "dataDir": "extension/data/feng_yan_si",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "li_jing",
+      "label": "李璟词集",
+      "enabled": true,
+      "count": 1,
+      "collections": {
+        "全唐诗": 1
+      },
+      "shards": 1,
+      "dataDir": "extension/data/li_jing",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "tao_yuan_ming",
+      "label": "陶渊明诗集",
+      "enabled": true,
+      "count": 123,
+      "collections": {
+        "陶渊明集": 123
+      },
+      "shards": 1,
+      "dataDir": "extension/data/tao_yuan_ming",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "cao_pi",
+      "label": "曹丕诗集",
+      "enabled": true,
+      "count": 59,
+      "collections": {
+        "曹丕集": 59
+      },
+      "shards": 1,
+      "dataDir": "extension/data/cao_pi",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "cao_zhi",
+      "label": "曹植诗集",
+      "enabled": true,
+      "count": 156,
+      "collections": {
+        "曹植集": 156
+      },
+      "shards": 1,
+      "dataDir": "extension/data/cao_zhi",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "xie_dao_yun",
+      "label": "谢道韫诗集",
+      "enabled": true,
+      "count": 3,
+      "collections": {
+        "谢道韫集": 3
+      },
+      "shards": 1,
+      "dataDir": "extension/data/xie_dao_yun",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/zhang-ke-jiu-raw.json",
+          "exists": true,
+          "script": "scripts/build-zhang-ke-jiu.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs",
+        "scripts/build-zhang-ke-jiu.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "zhang_ke_jiu",
+      "label": "张可久曲集",
+      "enabled": true,
+      "count": 825,
+      "collections": {
+        "张可久曲集": 825
+      },
+      "shards": 5,
+      "dataDir": "extension/data/zhang_ke_jiu",
+      "primaryScript": "scripts/build-zhang-ke-jiu.mjs",
+      "note": "由 scripts/zhang-ke-jiu-raw.json 生成「张可久曲集」作者池，并更新 index.json",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/zhang-ke-jiu-raw.json",
+          "exists": true,
+          "script": "scripts/build-zhang-ke-jiu.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-zhang-ke-jiu.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "cao_cao",
+      "label": "曹操诗集",
+      "enabled": true,
+      "count": 26,
+      "collections": {
+        "曹操诗集": 26
+      },
+      "shards": 1,
+      "dataDir": "extension/data/cao_cao",
+      "primaryScript": "scripts/build-author-pools.mjs",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "tang",
+      "label": "全唐诗",
+      "enabled": false,
+      "count": 57410,
+      "collections": {
+        "全唐诗": 57410
+      },
+      "shards": 288,
+      "dataDir": "extension/data/tang",
+      "primaryScript": "scripts/build-quantangwudaici.mjs",
+      "note": "《全唐五代词》→ 并入「词集」池 来源：sources/daizhige/全唐五代词.txt（殆知阁整理本，UTF-8）",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs",
+        "scripts/build-tune-stanzas-page.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "songci",
+      "label": "全宋词",
+      "enabled": false,
+      "count": 20889,
+      "collections": {
+        "全宋词": 20889
+      },
+      "shards": 105,
+      "dataDir": "extension/data/songci",
+      "primaryScript": "scripts/fetch-guoxue-songci300.mjs",
+      "note": null,
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "script": "scripts/build-author-pools.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/ciji-add",
+          "exists": true,
+          "script": "scripts/build-ciji-additions.mjs"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/juemiao-matched.json",
+          "exists": true,
+          "script": "scripts/match-juemiao.mjs"
+        },
+        {
+          "origin": "script-intermediate",
+          "collection": null,
+          "path": "scripts/juemiao-raw.json",
+          "exists": true,
+          "script": "scripts/match-juemiao.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-author-pools.mjs",
+        "scripts/build-ciji-additions.mjs",
+        "scripts/build-tune-patterns.mjs",
+        "scripts/build-tune-stanzas-page.mjs",
+        "scripts/match-juemiao.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "zdic",
+      "label": "汉典全宋词",
+      "enabled": true,
+      "count": 11277,
+      "collections": {
+        "全宋词（汉典）": 11277
+      },
+      "shards": 57,
+      "dataDir": "extension/data/zdic",
+      "primaryScript": "scripts/fetch-zdic-ciji.mjs",
+      "note": null,
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/zdic-shi",
+          "exists": true,
+          "script": "scripts/parse-zdic-shi.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/zdic-shi/raw",
+          "exists": true,
+          "script": "scripts/parse-zdic-shi.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-variants.mjs",
+        "scripts/parse-zdic-shi.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "ciji",
+      "label": "词集",
+      "enabled": true,
+      "count": 19630,
+      "collections": {
+        "东坡词": 312,
+        "东山词": 280,
+        "东堂词": 204,
+        "后村长短句": 268,
+        "花间集": 478,
+        "稼轩词": 215,
+        "刘基词集": 211,
+        "六一词": 226,
+        "明词综": 666,
+        "樵歌": 245,
+        "全金元词": 7304,
+        "全唐五代词": 2830,
+        "山中白云词": 323,
+        "小山词": 256,
+        "惜香乐府": 323,
+        "须溪词": 352,
+        "杨慎词集": 364,
+        "元好问词集": 351,
+        "于湖词": 222,
+        "尊前集": 286,
+        "曹组词集": 27,
+        "范成大词集": 84,
+        "断肠词": 24,
+        "梅溪词": 112,
+        "竹斋诗余": 39,
+        "竹屋痴语": 108,
+        "龙洲词": 51,
+        "姜夔词选": 17,
+        "蒲江词": 95,
+        "白石道人歌曲": 41,
+        "漱玉词": 46,
+        "知稼翁词": 15,
+        "平斋词": 43,
+        "无住词": 18,
+        "樵隐词": 42,
+        "酒边词": 177,
+        "片玉词": 154,
+        "坦菴词": 153,
+        "溪堂词": 61,
+        "归愚词": 23,
+        "审斋词": 69,
+        "筠豀乐府": 81,
+        "姑溪词": 87,
+        "丹阳词": 80,
+        "海野词": 104,
+        "逃禅词": 171,
+        "石林词": 100,
+        "淮海詞": 130,
+        "东浦词": 25,
+        "山谷词": 179,
+        "圣求词": 134,
+        "芦川词": 185,
+        "和清真词": 94,
+        "友古词": 176,
+        "柳永词全集": 118,
+        "安陆集": 116,
+        "乐章集": 97,
+        "珠玉词": 119,
+        "李煜词全集": 37,
+        "龙川词": 74,
+        "花外集": 68,
+        "草窗词": 153,
+        "张翥词全集": 111,
+        "高启词集": 33,
+        "夏完淳词集": 8,
+        "李攀龙词集": 1,
+        "李梦阳词集": 2,
+        "王世贞词集": 1,
+        "陈子龙词集": 31
+      },
+      "shards": 99,
+      "dataDir": "extension/data/ciji",
+      "primaryScript": "scripts/build-ciji-additions.mjs",
+      "note": "把新增词集（花间集、尊前集、东山词、惜香乐府、山中白云词）与「全宋词」辑出的宋人别集 追加进「词集」池（extension/data/ciji），并更新 index.json / search-index.json",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/ciji-add",
+          "exists": true,
+          "script": "scripts/build-ciji-additions.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/gushiwen",
+          "exists": true,
+          "script": "scripts/build-gushiwen-ming.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/ziyexing",
+          "exists": true,
+          "script": "scripts/build-jinyuan.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/mingcizong",
+          "exists": true,
+          "script": "scripts/build-mingcizong.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/daizhige",
+          "exists": false,
+          "script": "scripts/build-quanjinyuanci.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/zdic-shi",
+          "exists": true,
+          "script": "scripts/parse-zdic-shi.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/zdic-shi/raw",
+          "exists": true,
+          "script": "scripts/parse-zdic-shi.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-ciji-additions.mjs",
+        "scripts/build-gushiwen-ming.mjs",
+        "scripts/build-jinyuan.mjs",
+        "scripts/build-ming4.mjs",
+        "scripts/build-mingcizong.mjs",
+        "scripts/build-quanjinyuanci.mjs",
+        "scripts/build-quantangwudaici.mjs",
+        "scripts/parse-zdic-shi.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "guwendao",
+      "label": "古文岛",
+      "enabled": true,
+      "count": 250,
+      "collections": {
+        "先秦诗文": 250
+      },
+      "shards": 2,
+      "dataDir": "extension/data/guwendao",
+      "primaryScript": "scripts/fetch-guwendao-songsan.mjs",
+      "note": "抓取古文岛「宋词三百首」全部篇目的详情页原始 HTML（列表页只有标题，正文在详情页）。",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/guwendao-xianqin",
+          "exists": true,
+          "script": "scripts/parse-guwendao.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/parse-guwendao.mjs"
+      ],
+      "linkStrength": "weak",
+      "mappingStatus": "weak"
+    },
+    {
+      "key": "shiji",
+      "label": "诗集",
+      "enabled": true,
+      "count": 60795,
+      "collections": {
+        "白居易诗全集": 588,
+        "诚斋集": 4284,
+        "词曲(历代诸家)": 649,
+        "杜甫诗全集": 550,
+        "高启诗集": 833,
+        "古诗源": 402,
+        "古谣谚": 3013,
+        "简斋集": 644,
+        "李白诗全集": 1022,
+        "临川集": 1736,
+        "李太白全集三十六卷": 792,
+        "刘基诗集": 1298,
+        "刘因诗词集": 869,
+        "李义山诗集": 522,
+        "陆游诗全集": 9393,
+        "孟郊集": 604,
+        "明诗别裁集": 960,
+        "全汉诗": 578,
+        "山谷诗集": 2196,
+        "十八家诗抄": 632,
+        "石湖诗集": 1946,
+        "诗 (历代诸家)": 2509,
+        "蘇東坡全集": 4617,
+        "王冕诗文集": 714,
+        "王右丞集笺注": 480,
+        "婉约词": 487,
+        "先秦汉魏晋南北朝诗": 6790,
+        "杨基诗选集": 319,
+        "杨慎诗选集": 1039,
+        "元好问诗集": 1289,
+        "乐府诗集": 3968,
+        "玉台新咏": 685,
+        "张羽诗选集": 341,
+        "张翥诗全集": 564,
+        "阮籍诗全集": 99,
+        "谢朓全集": 186,
+        "谢灵运诗全集": 87,
+        "陶渊明诗全集": 170,
+        "岑参集": 162,
+        "陶渊明集": 119,
+        "徐贲诗选集": 143,
+        "何景明诗集": 233,
+        "唐寅诗集": 295,
+        "夏完淳诗集": 58,
+        "徐渭诗集": 276,
+        "李东阳诗集": 103,
+        "李攀龙诗集": 280,
+        "李梦阳诗集": 273,
+        "王世贞诗集": 157,
+        "袁中道诗集": 87,
+        "袁宏道诗集": 127,
+        "袁宗道诗集": 233,
+        "谢榛诗集": 274,
+        "谭元春诗集": 9,
+        "钟惺诗集": 41,
+        "陈子龙诗集": 70
+      },
+      "shards": 304,
+      "dataDir": "extension/data/shiji",
+      "primaryScript": "scripts/build-gushiwen-ming.mjs",
+      "note": "明中后期十五家（古诗文网按作者抓取的 sources/gushiwen/*.json）→ 并入「诗集」「词集」两个池 不带作者时处理 sources/gushiwen 下全部文件",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/gushiwen",
+          "exists": true,
+          "script": "scripts/build-gushiwen-ming.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/ziyexing",
+          "exists": true,
+          "script": "scripts/build-jinyuan.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/mingshi-biecai",
+          "exists": true,
+          "script": "scripts/build-mingshi-biecai.mjs"
+        },
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/quansongshi/poems",
+          "exists": false,
+          "script": "scripts/build-songshi-pools.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/build-gushiwen-ming.mjs",
+        "scripts/build-jinyuan.mjs",
+        "scripts/build-ming4.mjs",
+        "scripts/build-mingshi-biecai.mjs",
+        "scripts/build-songshi-pools.mjs"
+      ],
+      "linkStrength": "strong",
+      "mappingStatus": "inferred"
+    },
+    {
+      "key": "yuanqu300",
+      "label": "元曲三百首",
+      "enabled": true,
+      "count": 274,
+      "collections": {
+        "元曲三百首": 274
+      },
+      "shards": 2,
+      "dataDir": "extension/data/yuanqu300",
+      "primaryScript": "scripts/fetch-yuanqu300.mjs",
+      "note": "抓取古文岛（原古诗文网）「元曲三百首」分类的全部列表页原始 HTML。 该分类实测 28 页 / 274 篇，未触及站点 30 页上限，可完整抓取；列表页已含全文。",
+      "sourceDeclared": false,
+      "sources": [
+        {
+          "origin": "script",
+          "collection": null,
+          "path": "sources/yuanqu300",
+          "exists": true,
+          "script": "scripts/fetch-yuanqu300.mjs"
+        }
+      ],
+      "scripts": [
+        "scripts/fetch-yuanqu300.mjs",
+        "scripts/parse-yuanqu300.mjs"
+      ],
+      "linkStrength": "weak",
+      "mappingStatus": "weak"
+    }
+  ],
+  "scripts": [
+    {
+      "script": "scripts/add-juemiao.mjs",
+      "role": "辅助",
+      "note": "把《绝妙好词》收录、且能在全宋词里对上的作品并进精选集（collection = 绝妙好词）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/juemiao-matched.json",
+          "exists": true,
+          "bytes": 4083
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/add-weijin-full.mjs",
+      "role": "辅助",
+      "note": "用 xgushiciw.com 作者全集补齐魏晋四家（每人最多 60 首）并入精选集 依赖 scripts/fetch-xgushici.mjs 生成的 scripts/xgushici-raw.json",
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "bytes": 204031
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/apply-breaks.mjs",
+      "role": "辅助",
+      "note": "【已停用】手动换行按“当前样本的短行号”记，换样本就错位，TSV 已不再导出这一列。 现在落库的是「确认断句」（apply-wpl.mjs）。保留本脚本只为兼容旧 TSV。",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/apply-merges.mjs",
+      "role": "辅助",
+      "note": "【已停用】删除换行同样按“当前样本的短行号”记，换样本就错位，TSV 已不再导出这一列。 现在落库的是「确认断句」（apply-wpl.mjs）。保留本脚本只为兼容旧 TSV。",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/apply-stanza-lines.mjs",
+      "role": "辅助",
+      "note": "把 scripts/tune-stanzas.tsv 的分阕行数写成词牌元数据（行口径，就是标注页里看到的行） 写入字段：def.stanzas = [4,5]（各阕行数，按模板行，不含标点）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/apply-wpl.mjs",
+      "role": "辅助",
+      "note": "把标注页「确认断句」的结果（TSV 最后一列，每行字数）回写进 tune-patterns.json 语义：def.wordsPerLine 就是该词牌人工确认后的版式，build-tune-layout 会直接采用",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/build-author-pools.mjs",
+      "role": "构建",
+      "note": "把「名家名篇」从 core 拆成 23 个独立作者池（全量，不再抽样），并更新 index.json 数据来源：已构建的 tang / songci 分片 + scripts/xgushici-raw.json（魏晋四家）+ core 中原有曹操条目",
+      "keys": [
+        "cao_cao",
+        "cao_pi",
+        "cao_zhi",
+        "cen_shen",
+        "fan_zhong_yan",
+        "feng_yan_si",
+        "gao_shi",
+        "jiang_jie",
+        "jiang_kui",
+        "li_jing",
+        "li_qing_zhao",
+        "li_yu",
+        "liu_yong",
+        "ouyang_xiu",
+        "su_shi",
+        "tao_yuan_ming",
+        "wang_wei",
+        "wei_zhuang",
+        "wen_tian_xiang",
+        "wen_ting_yun",
+        "wu_wenying",
+        "xie_dao_yun",
+        "xin_qiji",
+        "xue_tao",
+        "yan_jidao",
+        "yan_shu",
+        "yue_fei",
+        "zhou_bang_yan"
+      ],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "bytes": 204031
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-ciji-additions.mjs",
+      "role": "构建",
+      "note": "把新增词集（花间集、尊前集、东山词、惜香乐府、山中白云词）与「全宋词」辑出的宋人别集 追加进「词集」池（extension/data/ciji），并更新 index.json / search-index.json",
+      "keys": [
+        "ciji"
+      ],
+      "sources": [
+        {
+          "path": "sources/ciji-add",
+          "exists": true,
+          "bytes": 1156342
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/ciji"
+      ]
+    },
+    {
+      "script": "scripts/build-gushiwen-ming.mjs",
+      "role": "构建",
+      "note": "明中后期十五家（古诗文网按作者抓取的 sources/gushiwen/*.json）→ 并入「诗集」「词集」两个池 不带作者时处理 sources/gushiwen 下全部文件",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/gushiwen",
+          "exists": true,
+          "bytes": 942417
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-jinyuan.mjs",
+      "role": "构建",
+      "note": "子夜星「金元四家」别集 → 并入「诗集」/「词集」池 依赖：sources/ziyexing/<book>/（fetch-jinyuan.mjs 抓取）",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ziyexing",
+          "exists": true,
+          "bytes": 2040224
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-ming4.mjs",
+      "role": "构建",
+      "note": "子夜星「明四杰 + 杨慎」别集 → 并入「诗集」/「词集」池 依赖：sources/ziyexing/<book>/（fetch-ming4.mjs 抓取）",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ziyexing",
+          "exists": true,
+          "bytes": 2040224
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-mingcizong.mjs",
+      "role": "构建",
+      "note": "《明词综》（清·王昶编，380 家）→ 并入「词集」池 来源：sources/mingcizong/*.htm（子夜星整理版，GB18030 已在抓取时转 UTF-8）",
+      "keys": [
+        "ciji"
+      ],
+      "sources": [
+        {
+          "path": "sources/mingcizong",
+          "exists": true,
+          "bytes": 557648
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-mingshi-biecai.mjs",
+      "role": "构建",
+      "note": "明诗别裁集（沈德潜选明诗）→ 并入「诗集」池，collection = 明诗别裁集 源：中华典藏 https://www.diancang.xyz/shicixiqu/11146/ （12 卷，有标点）",
+      "keys": [
+        "shiji"
+      ],
+      "sources": [
+        {
+          "path": "sources/mingshi-biecai",
+          "exists": true,
+          "bytes": 461451
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-quanjinyuanci.mjs",
+      "role": "构建",
+      "note": "《全金元词》（唐圭璋辑）→ 并入「词集」池 来源：sources/daizhige/全金元词.txt（殆知阁整理本，UTF-8）",
+      "keys": [
+        "ciji"
+      ],
+      "sources": [
+        {
+          "path": "sources/daizhige",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-quantangwudaici.mjs",
+      "role": "构建",
+      "note": "《全唐五代词》→ 并入「词集」池 来源：sources/daizhige/全唐五代词.txt（殆知阁整理本，UTF-8）",
+      "keys": [
+        "ciji"
+      ],
+      "sources": [
+        {
+          "path": "sources/daizhige",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-search-index.mjs",
+      "role": "构建",
+      "note": "生成全屏页搜索用的轻量索引：只含 id / 标题 / 作者 / 朝代 / 词牌，供输入即时匹配 输出 extension/data/search-index.json（常规库）与 search-index.offline.json（离线库）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/search-index"
+      ]
+    },
+    {
+      "script": "scripts/build-shuowen.mjs",
+      "role": "构建",
+      "note": "生成《说文解字》大徐本反切表：extension/data/shuowen.json 数据源：https://github.com/shuowenjiezi/shuowen （shuowen.org 的检索数据，Apache-2.0）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/shuowen"
+      ]
+    },
+    {
+      "script": "scripts/build-simp2trad.mjs",
+      "role": "构建",
+      "note": "生成「简 → 繁」单字对照表：OpenCC 的 TSCharacters.txt 反过来用 用途：查《说文》反切时，简体字先转成繁体再查（《说文》只有繁体/古字字头）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/simp2trad"
+      ]
+    },
+    {
+      "script": "scripts/build-songshi-pools.mjs",
+      "role": "构建",
+      "note": "宋人别集五种（杨万里、范成大、黄庭坚、王安石、陈与义）→ 并入「诗集」池 来源：sources/quansongshi/poems.ndjson（chinese-poetry《全宋诗》，繁体，按作者辑出）",
+      "keys": [
+        "shiji"
+      ],
+      "sources": [
+        {
+          "path": "sources/quansongshi/poems",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/build-tune-layout.mjs",
+      "role": "构建",
+      "note": "给 tune-patterns.json 的每个词牌补 layout（按\"行\"计，即人工断句后的行）： layout = {",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/build-tune-patterns.mjs",
+      "role": "构建",
+      "note": "从全宋词语料统计词牌句读模板，产出 extension/data/tune-patterns.json 与回测报告 阕边界靠 scripts/tune-stanzas.tsv 手工填（词牌<TAB>各阕行数，如 \"4,5\"），本脚本只做行数校验",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/songci",
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/build-tune-stanzas-page.mjs",
+      "role": "构建",
+      "note": "生成手工分阕页面：每个词牌附一首与主模板一致的样本，点行间隙标分阕，导出 TSV 样本来源：精选集 + 全部作者池（不读全唐诗/全宋词）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/index",
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/build-variants.mjs",
+      "role": "构建",
+      "note": "生成 extension/data/variants.json：今字 → 《说文》字头（借汉典「异体字」栏） node scripts/build-variants.mjs --chars=辉春明   只跑这几个字，调试用",
+      "keys": [],
+      "sources": [],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/variants"
+      ]
+    },
+    {
+      "script": "scripts/build-zhang-ke-jiu.mjs",
+      "role": "构建",
+      "note": "由 scripts/zhang-ke-jiu-raw.json 生成「张可久曲集」作者池，并更新 index.json",
+      "keys": [
+        "zhang_ke_jiu"
+      ],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/zhang-ke-jiu-raw.json",
+          "exists": true,
+          "bytes": 213350
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/diff-songsan.mjs",
+      "role": "辅助",
+      "note": "精选集「宋词三百首」 vs 古文岛版 差异表",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-songsan",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/guwendao-songsan/items",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/core"
+      ]
+    },
+    {
+      "script": "scripts/fetch-ciji-additions.mjs",
+      "role": "抓取",
+      "note": "抓取新增词集原文（典藏网 / 古诗文网）到 sources/ciji-add/",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ciji-add",
+          "exists": true,
+          "bytes": 1156342
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-daizhige.mjs",
+      "role": "抓取",
+      "note": "抓「殆知阁古代文献·诗藏/词集」里的整本词总集（UTF-8 纯文本）到 sources/daizhige/*.txt 仓库：https://github.com/garychowcmu/daizhigev20",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/daizhige",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-guoxue-songci300.mjs",
+      "role": "抓取",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guoxue/songcisanbaishou/items",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/guoxue/songcisanbaishou/raw/ci-",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/guoxue/songcisanbaishou/raw/list-001",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-gushiwen-author.mjs",
+      "role": "抓取",
+      "note": "按作者抓取古诗文网（古文岛）作品：标题 + 正文（div.contson，无赏析块） node scripts/fetch-gushiwen-author.mjs --count 高启 ...  # 只统计每人的作品数",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/gushiwen",
+          "exists": true,
+          "bytes": 942417
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-guwendao-songsan.mjs",
+      "role": "抓取",
+      "note": "抓取古文岛「宋词三百首」全部篇目的详情页原始 HTML（列表页只有标题，正文在详情页）。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-songsan",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-guwendao.mjs",
+      "role": "抓取",
+      "note": "抓取古文岛（原古诗文网）「先秦」分类的全部列表页原始 HTML。 列表页已含每篇全文，无需再逐篇请求详情页。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-xianqin",
+          "exists": true,
+          "bytes": 3349411
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-jinyuan.mjs",
+      "role": "抓取",
+      "note": "抓取子夜星「金元四家」别集（元好问、王冕、张翥、刘因）到 sources/ziyexing/",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ziyexing",
+          "exists": true,
+          "bytes": 2040224
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-juemiao.mjs",
+      "role": "抓取",
+      "note": "1) 词牌集合（来自全宋词）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/juemiao-raw.json",
+          "exists": true,
+          "bytes": 140456
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-ming4.mjs",
+      "role": "抓取",
+      "note": "抓取子夜星「明四杰 + 杨慎」别集（刘基、高启、杨基、徐贲、张羽、杨慎）到 sources/ziyexing/",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ziyexing",
+          "exists": true,
+          "bytes": 2040224
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-mingcizong.mjs",
+      "role": "抓取",
+      "note": "抓取子夜星《明词综》全 27 页（GB18030 编码）到 sources/mingcizong/*.htm",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/mingcizong",
+          "exists": true,
+          "bytes": 557648
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-quansongshi.mjs",
+      "role": "抓取",
+      "note": "下载 chinese-poetry 仓库中的《全宋诗》数据（poet.song.*.json）。 原始文件位于仓库的「全唐诗」目录下，每文件约 1000 首，共 255 个文件。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/quansongshi/raw",
+          "exists": true,
+          "bytes": 109125088
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-xgushici.mjs",
+      "role": "抓取",
+      "note": "抓取 xgushiciw.com 作者全集页（is_detail=true 每页 100 条）",
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/xgushici-raw.json",
+          "exists": true,
+          "bytes": 204031
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-yuanqu300.mjs",
+      "role": "抓取",
+      "note": "抓取古文岛（原古诗文网）「元曲三百首」分类的全部列表页原始 HTML。 该分类实测 28 页 / 274 篇，未触及站点 30 页上限，可完整抓取；列表页已含全文。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/yuanqu300",
+          "exists": true,
+          "bytes": 2507023
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-zdic-ciji.mjs",
+      "role": "抓取",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-ciji",
+          "exists": true,
+          "bytes": 6733237
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-zdic-quansongci.mjs",
+      "role": "抓取",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-quansongci",
+          "exists": true,
+          "bytes": 19138895
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-zdic-shi.mjs",
+      "role": "抓取",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-shi",
+          "exists": true,
+          "bytes": 82322771
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fetch-zhang-ke-jiu.mjs",
+      "role": "抓取",
+      "note": "抓取古诗文网（现古文岛）张可久的全部作品，输出 scripts/zhang-ke-jiu-raw.json",
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/zhang-ke-jiu-raw.json",
+          "exists": true,
+          "bytes": 213350
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "script": "scripts/fix-stanzas.mjs",
+      "role": "辅助",
+      "note": "一次性清洗：把 stanzas 里能用更小的信息表达的分片压掉（规则见 scripts/lib/stanzas.mjs）。 词   2–4 片（最多四阕）保留；单片、片数 > 4、以及 PATTERN_BUILT 里那几本按谱切的，删字段。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/ziyexing",
+          "exists": true,
+          "bytes": 2040224
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/make-shi-ndjson.mjs",
+      "role": "辅助",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-shi",
+          "exists": true,
+          "bytes": 82322771
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/match-juemiao.mjs",
+      "role": "辅助",
+      "note": null,
+      "keys": [],
+      "sources": [],
+      "localInputs": [
+        {
+          "path": "scripts/juemiao-matched.json",
+          "exists": true,
+          "bytes": 4083
+        },
+        {
+          "path": "scripts/juemiao-raw.json",
+          "exists": true,
+          "bytes": 140456
+        }
+      ],
+      "outputs": [
+        "extension/data/songci"
+      ]
+    },
+    {
+      "script": "scripts/parse-guwendao-songsan.mjs",
+      "role": "解析",
+      "note": "解析 fetch-guwendao-songsan.mjs 抓下的详情页 → sources/guwendao-songsan/items.json",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-songsan/items",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/guwendao-songsan/raw",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/parse-guwendao.mjs",
+      "role": "解析",
+      "note": "解析 fetch-guwendao.mjs 抓到的列表页，输出统一 NDJSON 源数据。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-xianqin",
+          "exists": true,
+          "bytes": 3349411
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/parse-quansongshi.mjs",
+      "role": "解析",
+      "note": "把下载的全宋诗 JSON（每文件 1000 首）合并为统一的 NDJSON 源数据。 字段保持 chinese-poetry 原名（paragraphs），以便 build.mjs 的 poet adapter 直接复用。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/quansongshi/poems",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/quansongshi/raw",
+          "exists": true,
+          "bytes": 109125088
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/parse-yuanqu300.mjs",
+      "role": "解析",
+      "note": "解析 fetch-yuanqu300.mjs 抓到的列表页，输出统一 NDJSON 源数据。",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/yuanqu300",
+          "exists": true,
+          "bytes": 2507023
+        }
+      ],
+      "localInputs": [],
+      "outputs": []
+    },
+    {
+      "script": "scripts/parse-zdic-ciji.mjs",
+      "role": "解析",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-ciji/catalog",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/zdic-ciji/pages",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/zdic-ciji/poems",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/zdic-ciji/raw",
+          "exists": true,
+          "bytes": 2852736
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/parse-zdic-quansongci.mjs",
+      "role": "解析",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-quansongci/pages",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/zdic-quansongci/poems",
+          "exists": false,
+          "bytes": 0
+        },
+        {
+          "path": "sources/zdic-quansongci/raw",
+          "exists": true,
+          "bytes": 7507907
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/tune-patterns"
+      ]
+    },
+    {
+      "script": "scripts/parse-zdic-shi.mjs",
+      "role": "解析",
+      "note": null,
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/zdic-shi",
+          "exists": true,
+          "bytes": 82322771
+        },
+        {
+          "path": "sources/zdic-shi/raw",
+          "exists": true,
+          "bytes": 41196367
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/ciji",
+        "extension/data/tune-patterns",
+        "extension/data/zdic"
+      ]
+    },
+    {
+      "script": "scripts/verify-guwendao-core.mjs",
+      "role": "辅助",
+      "note": "按作者抓古文岛作品列表（列表页自带全文），为精选集每一篇找对应版本，并生成差异表 输出：sources/guwendao-core/{pairs.json, diff.tsv, diff.html, missing.tsv}",
+      "keys": [],
+      "sources": [
+        {
+          "path": "sources/guwendao-core",
+          "exists": false,
+          "bytes": 0
+        }
+      ],
+      "localInputs": [],
+      "outputs": [
+        "extension/data/core"
+      ]
+    }
+  ],
+  "sourceDirs": [
+    {
+      "dir": "sources/ciji-add",
+      "bytes": 1156342,
+      "topEntries": [
+        "dongshan",
+        "huajianji",
+        "shanzhong",
+        "xishang",
+        "zunqianji"
+      ],
+      "scripts": [
+        "scripts/build-ciji-additions.mjs",
+        "scripts/fetch-ciji-additions.mjs"
+      ],
+      "pools": [
+        "ciji",
+        "songci"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/diancang-catalog",
+      "bytes": 45988,
+      "topEntries": [
+        "books.json"
+      ],
+      "scripts": [],
+      "pools": [],
+      "status": "orphan"
+    },
+    {
+      "dir": "sources/guoxue",
+      "bytes": 16617975,
+      "topEntries": [
+        "songcisanbaishou"
+      ],
+      "scripts": [
+        "scripts/fetch-guoxue-songci300.mjs"
+      ],
+      "pools": [
+        "selected"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/gushiwen",
+      "bytes": 942417,
+      "topEntries": [
+        "何景明.json",
+        "唐寅.json",
+        "夏完淳.json",
+        "徐渭.json",
+        "李东阳.json",
+        "李攀龙.json",
+        "李梦阳.json",
+        "王世贞.json",
+        "袁中道.json",
+        "袁宏道.json",
+        "袁宗道.json",
+        "谢榛.json",
+        "谭元春.json",
+        "钟惺.json",
+        "陈子龙.json"
+      ],
+      "scripts": [
+        "scripts/build-gushiwen-ming.mjs",
+        "scripts/fetch-gushiwen-author.mjs"
+      ],
+      "pools": [
+        "ciji",
+        "shiji"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/guwendao-xianqin",
+      "bytes": 3349411,
+      "topEntries": [
+        "poems.ndjson",
+        "raw"
+      ],
+      "scripts": [
+        "scripts/fetch-guwendao.mjs",
+        "scripts/parse-guwendao.mjs"
+      ],
+      "pools": [
+        "guwendao"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/mingcizong",
+      "bytes": 557648,
+      "topEntries": [
+        "mingcizong_01.htm",
+        "mingcizong_02.htm",
+        "mingcizong_03.htm",
+        "mingcizong_04.htm",
+        "mingcizong_05.htm",
+        "mingcizong_06.htm",
+        "mingcizong_07.htm",
+        "mingcizong_08.htm",
+        "mingcizong_09.htm",
+        "mingcizong_10.htm",
+        "mingcizong_11.htm",
+        "mingcizong_12.htm",
+        "mingcizong_13.htm",
+        "mingcizong_14.htm",
+        "mingcizong_15.htm",
+        "mingcizong_16.htm",
+        "mingcizong_17.htm",
+        "mingcizong_18.htm",
+        "mingcizong_19.htm",
+        "mingcizong_20.htm"
+      ],
+      "scripts": [
+        "scripts/build-mingcizong.mjs",
+        "scripts/fetch-mingcizong.mjs"
+      ],
+      "pools": [
+        "ciji"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/mingshi-biecai",
+      "bytes": 461451,
+      "topEntries": [
+        "219245.html",
+        "219246.html",
+        "219247.html",
+        "219248.html",
+        "219249.html",
+        "219250.html",
+        "219251.html",
+        "219252.html",
+        "219253.html",
+        "219254.html",
+        "219255.html",
+        "219256.html"
+      ],
+      "scripts": [
+        "scripts/build-mingshi-biecai.mjs"
+      ],
+      "pools": [
+        "shiji"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/quansongshi",
+      "bytes": 177388357,
+      "topEntries": [
+        "poems.ndjson",
+        "raw"
+      ],
+      "scripts": [
+        "scripts/build-songshi-pools.mjs",
+        "scripts/fetch-quansongshi.mjs",
+        "scripts/parse-quansongshi.mjs"
+      ],
+      "pools": [
+        "shiji"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/yuanqu300",
+      "bytes": 2507023,
+      "topEntries": [
+        "poems.ndjson",
+        "raw"
+      ],
+      "scripts": [
+        "scripts/fetch-yuanqu300.mjs",
+        "scripts/parse-yuanqu300.mjs"
+      ],
+      "pools": [
+        "yuanqu300"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/zdic-ciji",
+      "bytes": 6733237,
+      "topEntries": [
+        "catalog.json",
+        "pages.ndjson",
+        "poems.ndjson",
+        "raw",
+        "tag-page-1.html",
+        "tag-page-2.html",
+        "tag-page-3.html",
+        "tag-page-4.html"
+      ],
+      "scripts": [
+        "scripts/fetch-zdic-ciji.mjs",
+        "scripts/parse-zdic-ciji.mjs"
+      ],
+      "pools": [],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/zdic-quansongci",
+      "bytes": 19138895,
+      "topEntries": [
+        "catalog.html",
+        "pages.ndjson",
+        "poems.ndjson",
+        "raw",
+        "README.md",
+        "unmatched-tunes.tsv"
+      ],
+      "scripts": [
+        "scripts/fetch-zdic-quansongci.mjs",
+        "scripts/parse-zdic-quansongci.mjs"
+      ],
+      "pools": [],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/zdic-shi",
+      "bytes": 82322771,
+      "topEntries": [
+        "catalog.json",
+        "meta.json",
+        "poems",
+        "poems.ndjson",
+        "raw",
+        "stat.json"
+      ],
+      "scripts": [
+        "scripts/fetch-zdic-shi.mjs",
+        "scripts/make-shi-ndjson.mjs",
+        "scripts/parse-zdic-shi.mjs"
+      ],
+      "pools": [
+        "ciji",
+        "zdic"
+      ],
+      "status": "referenced"
+    },
+    {
+      "dir": "sources/ziyexing",
+      "bytes": 2040224,
+      "topEntries": [
+        "liuyin",
+        "wangmian",
+        "yuanhaowen-ci",
+        "yuanhaowen-shi",
+        "zhangzhu-ci",
+        "zhangzhu-shi"
+      ],
+      "scripts": [
+        "scripts/build-jinyuan.mjs",
+        "scripts/build-ming4.mjs",
+        "scripts/fetch-jinyuan.mjs",
+        "scripts/fetch-ming4.mjs",
+        "scripts/fix-stanzas.mjs"
+      ],
+      "pools": [
+        "ciji",
+        "shiji"
+      ],
+      "status": "referenced"
+    }
+  ]
+}

@@ -267,20 +267,53 @@ function tooLong(item) {
   return textChars(item) > LONG_TEXT_LIMIT;
 }
 
-/** 缺字占位：□（U+25A1）。源数据残缺，默认跳过 */
-function hasMissingGlyph(item) {
-  const text = Array.isArray(item.stanzas) && item.stanzas.length
+/** 缺字占位：□（U+25A1）与反斜杠（源数据里也有用它顶替缺字的）。默认跳过 */
+const MISSING_GLYPHS = ['\u25A1', '\\'];
+
+function rawText(item) {
+  return Array.isArray(item.stanzas) && item.stanzas.length
     ? item.stanzas.flat().join('')
     : (item.lines || []).join('');
-  return text.includes('\u25A1');
 }
 
-/** 一项是否可进入随机：黑名单 + 子项开关 + 缺字 + 超长过滤 */
+function hasMissingGlyph(item) {
+  const text = rawText(item);
+  return MISSING_GLYPHS.some(g => text.includes(g));
+}
+
+/** 杂字符：书名号/各类括号、《》〈〉[]【】{}()（）〔〕〖〗［］｛｝、数字（含全角、带圈、带括号）、
+ *  拉丁与其他外文字母（汉字不算），以及 ．﹑●|/\&─ 与空白 */
+const JUNK_PUNCT = new Set('《》〈〉[]【】{}()（）〔〕〖〗［］｛｝．﹑●|/\\&─');
+const JUNK_DIGIT = /[0-9０-９\u2460-\u2473\u24EA\u2474-\u2487\u3251-\u325F\u32B1-\u32BF]/;
+/** 私用区（U+E000–F8FF）与替换符 U+FFFD：字体里没有字形，浏览器画成方框（有的带 ×） */
+const JUNK_UNENCODED = /[\uE000-\uF8FF\uFFFD]/;
+const HAN_CHAR = /^\p{Script=Han}$/u;
+const LETTER_CHAR = /^\p{L}$/u;
+
+function junkCharCount(item) {
+  let n = 0;
+  for (const ch of rawText(item)) {
+    if (JUNK_PUNCT.has(ch) || JUNK_DIGIT.test(ch) || JUNK_UNENCODED.test(ch) || /\s/.test(ch)) { n++; continue; }
+    if (LETTER_CHAR.test(ch) && !HAN_CHAR.test(ch)) n++;
+  }
+  return n;
+}
+
+/** 杂字符超过阈值（默认 6，阈值 0 表示关闭）就不随机 */
+function tooMuchJunk(item, settings) {
+  const raw = settings && settings.junkLimit;
+  const limit = Number.isFinite(raw) ? raw : 6;
+  if (!(limit > 0)) return false;
+  return junkCharCount(item) > limit;
+}
+
+/** 一项是否可进入随机：黑名单 + 子项开关 + 缺字 + 超长 + 杂字符过滤 */
 function accept(item, pool, settings) {
   if (item && item.id && blockedIds.has(item.id)) return false;
   if (!itemAllowed(item, pool, settings)) return false;
   if (settings && settings.skipMissing !== false && hasMissingGlyph(item)) return false;
   if (settings && settings.hideLong !== false && tooLong(item)) return false;
+  if (settings && settings.junkFilter !== false && tooMuchJunk(item, settings)) return false;
   return true;
 }
 

@@ -51,7 +51,9 @@ export const DEFAULT_SETTINGS = {
   lineHeight: 0,         // 正文行高，0 = 按版式默认（竖排 2.2 / 横排 2.05）
   excludeDays: 14,      // 最近 N 天出现过的诗不再随机到，0 = 不限
   hideLong: true,       // 不随机超长诗文（正文过长时竖排会横跨很多列）
-  skipMissing: true,    // 跳过正文含缺字占位（□）的作品
+  skipMissing: true,    // 跳过正文含缺字占位（□、\）的作品
+  junkFilter: true,     // 跳过正文杂字符过多的作品（书名号/括号/外文字母）
+  junkLimit: 6,         // 杂字符阈值：超过这么多个就不随机，0 = 关闭
   align: 'center',     // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
   fallEffect: 'none',   // 展开页飘落特效：'none' | 'snow' 雪花 | 'plum' 梅花 | 'ginkgo' 银杏叶 | 'maple' 枫叶

@@ -122,6 +122,10 @@ function paint() {
   }
   $('hideLong').checked = settings.hideLong !== false;
   $('skipMissing').checked = settings.skipMissing !== false;
+  $('junkFilter').checked = settings.junkFilter !== false;
+  if (document.activeElement !== $('junkLimit')) {
+    $('junkLimit').value = String(Number.isFinite(settings.junkLimit) ? settings.junkLimit : 6);
+  }
   document.querySelectorAll('.bg-item').forEach(el => {
     el.dataset.on = String((el.dataset.bg || 'none') === (settings.bg || 'none'));
   });
@@ -805,6 +809,17 @@ async function boot() {
   });
   $('hideLong').addEventListener('change', e => update({ hideLong: e.target.checked }));
   $('skipMissing').addEventListener('change', e => update({ skipMissing: e.target.checked }));
+  const junkOf = raw => Math.max(0, Math.min(99, Math.round(Number(raw) || 0)));
+  $('junkFilter').addEventListener('change', e => update({ junkFilter: e.target.checked }));
+  $('junkLimit').addEventListener('input', e => {
+    if (e.target.value.trim() === '') return;
+    update({ junkLimit: junkOf(e.target.value.trim()) });
+  });
+  $('junkLimit').addEventListener('blur', e => {
+    const v = junkOf(e.target.value.trim() || 6);
+    e.target.value = String(v);
+    update({ junkLimit: v });
+  });
 
   $('scan-fonts').addEventListener('click', scanFonts);
   {
