@@ -71,6 +71,10 @@ walkFiles(EXT, (file) => {
 fs.copyFileSync(path.join(SERVER, 'shim.js'), path.join(STAGE, 'shim.js'));
 fs.copyFileSync(path.join(SERVER, 'index.html'), path.join(STAGE, 'index.html'));
 
+// 自定义域名：仓库根目录的 CNAME 随产物一起发布，否则下次部署会冲掉域名绑定
+const cname = path.join(ROOT, 'CNAME');
+if (fs.existsSync(cname)) fs.copyFileSync(cname, path.join(STAGE, 'CNAME'));
+
 // 三页注入 shim.js（必须先于模块脚本执行；已存在则不动）
 const SHIM_LINE = '  <script src="shim.js"></script>';
 for (const name of ['poem.html', 'settings.html', 'history.html']) {
