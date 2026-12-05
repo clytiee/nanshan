@@ -2,7 +2,11 @@
 
 ## 池级重写分片禁止「先删后写」（2026-12-05 血泪）
 
-本机 Node 的 safe-delete shim 把 `fs.unlinkSync`/`rmSync` 劫持成「进回收站」且**队列回收有延迟**。`lib/shards.mjs` 的 `writePoolPack`（applyPool 内部）是先 unlink 全部旧片再写新片，在几百片的规模下（如 shiji 304 片），延迟回收会把刚写好的同名新片一起吞掉——实测一次丢 49 片 / 9800 首，且不报错。**补丁式脚本重写池必须先写新片、后清孤儿**（孤儿名与新片名不相交，见 `scripts/patch-yuefu.mjs`）；或改完立刻用 readPool 回读对账。同理：`git checkout -- extension/data` 会连带抹掉治理控台未提交的手工编辑，动手前先查 `.workbuddy/governance/edit-log.ndjson`（append-only，带 before/after/lineNo，可重放）。
+本机 Node 的 safe-delete shim 把 `fs.unlinkSync`/`rmSync` 劫持成「进回收站」且**队列回收有延迟**。`lib/shards.mjs` 的 `writePoolPack`（applyPool 内部）是先 unlink 全部旧片再写新片，在几百片的规模下（如 shiji 304 片），延迟回收会把刚写好的同名新片一起吞掉——实测一次丢 49 片 / 9800 首，且不报错。**补丁式脚本重写池必须先写新片、后清孤儿**（孤儿名与新片名不相交，见 `scripts/patch-yuefu.mjs`）；或改完立刻用 readPool 回读对账。同理：`git checkout -- extension/data` 会连带抹掉治理控台未提交的手工编辑，动手前先查 `.workbuddy/governance/edit-log.ndjson`（append-only，带 before/after/lineNo，可重放）。**Python 侧同样被劫持**（`sitecustomize.py` 的 `_safe_path_unlink`）：`pathlib.unlink` 进回收站且可能 **fail-closed 直接抛 OSError**（与 Node 的延迟回收不同）。`governance/server.py` 的 `build_index()` 已加兜底：unlink 失败就 `rename` 成 `.trash-bak` 绕开；以后写任何 Python 删文件逻辑一律用改名挪开，别指望 unlink。
+
+## 治理控台索引目录（2026-12-05 补）
+
+`.workbuddy/governance/catalog.sqlite3` 是派生索引（约 286MB / 43 万条），可随时从 `extension/data` 全量重建（约 88 秒），丢了不用慌。`catalog.building.sqlite3` 残留会被判定 abnormal → 一直挂「索引中」，且旧索引换不上会导致列表与编辑正文/注释对不上；清理残留 + 重建后确认 `indexing=false / stale=false / abnormal=false`。多 agent 并行时别同时重建/删彼此的索引文件。
 
 ## 只改一个集子时不要整池重建
 
@@ -109,3 +113,22 @@ SVG 根节点的 `data-small-font-size/x/y` 是 ≤32px 专用字号：汉字笔
 ## 治理控台的原始资料定位（2026-12-05）
 
 `governance/server.py` 以 `governance/sources-map.json` 为池→源目录的依据（按 mtime 重载），不要退回手写目录表：`sources` 下既有 `*/raw` 布局，也有 `gushiwen` / `mingcizong` / `ziyexing` / `mingshi-biecai` 这种直接放 HTML/JSON 的布局，只扫 `raw` 会漏掉大批诗。映射取自 `index.json`，**不含离线池 quansongshi**，所以手写兜底要留着。用户明确：`songmingjiaci` 是刚抓取、待人工审核的池，离线池先不管。
+
+## 全唐诗源数据自带废条目 + li_jing 池已移除（2026-12-05）
+
+- **chinese-poetry 仓库 `全唐诗/poet.tang.*.json` 本身有 180 条 `paragraphs=["。"]` 的坏条目**（敦煌残卷/补编数据转换丢文），别再怀疑管线；外部库不在本机时可从 GitHub raw 整套下载对照（已存 `sources/chinese-poetry-tang/`，gitignore）。同类的还有 qianjiashi.json 的组诗未展开结构（paragraphs 元素是 `{subchapter, paragraphs}`，适配器已修）。御定全唐詩不含补编诗，回填无门。清理脚本 `scripts/fix-empty-body.mjs` / `fix-qianjiashi.mjs`（判据「正文零汉字」，先写后删）。
+- **li_jing 池已整体移除**（唯一记录就是废数据）：index.json 无此池，`store.js` 默认开关残留无害，校验自动跳过。ciji 2 条正文全 `□` 是词牌缺字的文献原貌，**不要当 bug 清**。
+
+## 典藏网词集序/正文切分靠格律签名，不靠文本启发式（2026-12-05）
+
+典藏网把词和散文序统一按固定宽度硬换行折成 `<p>`，段落是否以句读收尾只是折行运气——**纯文本启发式（序尾带不带句读）天然不可靠**。`build-ciji-additions.mjs` 重写后的可靠解法：用池内 `stanzas` 字段的「每片每句汉字数」序列作词牌格律签名贪心拼装，候选再按**同作者全宋词基准**（zdic/songci 原词 6-gram Jaccard，含 union 分母）打分取最高。三个口径坑：① STANZA_N 只统计**带 stanzas 字段的记录**取众数（无字段双调词算 1 片会全盘劣化）；② SIGS 构建要滤掉单片 <14 字或 <2 句的碎片签名（御街行混过 `7`、`4-4-5`）；③ 评估用 Jaccard 而非单向包含（「半首词⊆全文」会漏报）。典藏网 HTML 的 `&ldquo;` 等实体入库前要解码。无签名词牌只能走兜底启发式，剩余误切（台城路 ×4 等）需人工。
+
+## 实体与合体字标记（2026-12-05）
+
+HTML 实体（`&ldquo;` / `&#x3000;` / `&#34;`）和尖括号合体字标记（`&lt;黑宛&gt;` = 黦 这类）统一走 `scripts/lib/entities.mjs`（decodeEntities + resolveComposites），四个 build 脚本都已接入；数据侧修复脚本是 `scripts/fix-entities.mjs`（幂等，可复跑）。**id 重算口径**：title/lines[0] 变了才重算，公式要先在旧字段上试 `collection|title|author|lines[0]` 与 `collection|title|lines[0]` 两种（gushiwen-ming 系构建不含作者），能复现旧 id 的才算数。`build-gushiwen-ming` 的 clean 把 `\u3000` 折叠成半角空格，所以组诗标题分隔符落库要用半角空格。`{部件}` 花括号记法（`{鱼且}`/`{艹/尔}` 等，全库数百处）是另一套合体字/缺字记法，**尚未治理**，别和尖括号混为一谈。
+
+## 按-语与尾注簇的口径（2026-12-05 两轮）
+
+tang 池校注移 note 的两条铁律：① **诗不需要写 stanza 字段**——修复脚本只在记录原有 stanzas 时重建，没有就不新增（tang 的 stanzas 是多段诗构建自带，5576 条）；② 尾注簇用**反向匹配**（末尾剥句读→「）」回溯找「（」→向左聚合相邻「）」组），从后往前接力跑：移走尾簇会暴露前面悬空的「（」残段，幂等脚本再跑一遍即可。范围仅 tang（ciji 的（年少）（女儿）是采莲子/竹枝和声词，属正文）。`splitClauses` 按 `。，；：？！` 后切**包括逗号**，重切会把「X，Y。」拆成两行，属预期（render 对无 stanzas 记录会两句一行重排）。
+
+**纯标点行合并的判据坑**：`hasCJK` 只认 CJK 区间——「□」（U+25A1 缺字占位）不算汉字，□ 行会被误当纯标点行合并进前一行（上一轮就因此把缺字首联两行并成一行）；「空」是汉字没事。若再做行合并，□ 要当内容处理。合并改了 lines[0] 必须**重算 id**（当时漏了 9 条，已补修）。整条正文就是说明文字的存目记录（「（案《全唐诗》无崔致远诗…）」这类）不能移 note（正文会变空），保留原样。

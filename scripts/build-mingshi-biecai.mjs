@@ -18,9 +18,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CLAUSE = /[^，。；：？！]*[，。；：？！]+|[^，。；：？！]+$/g;
 const isBody = s => /[，。？！；]/.test(s) && s.replace(/[，。；：？！、·（）\s“”"]/g, '').length >= 4;
 
-const clean = s => s
-  .replace(/&ldquo;/g, '“').replace(/&rdquo;/g, '”').replace(/&middot;/g, '·')
-  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+import { decodeEntities, resolveComposites } from './lib/entities.mjs';
+
+const clean = s => resolveComposites(decodeEntities(s))
   .replace(/[ \t]*([，。；：？！、])[ \t]*/g, '$1').replace(/[ \t]+/g, ' ').trim();
 
 async function get(url) {

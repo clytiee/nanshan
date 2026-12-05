@@ -37,9 +37,9 @@ for (const [name, v] of Object.entries(TUNE_DB)) {
 
 const CLAUSE = /[^，。；：？！、]*[，。；：？！、]+|[^，。；：？！、]+$/g;
 
-const clean = s => s
-  .replace(/&ldquo;/g, '“').replace(/&rdquo;/g, '”').replace(/&nbsp;/g, ' ')
-  .replace(/&amp;/g, '&').replace(/&lt;/g, '《').replace(/&gt;/g, '》')
+import { decodeEntities, resolveComposites } from './lib/entities.mjs';
+
+const clean = s => resolveComposites(decodeEntities(s))
   .replace(/[（(][^（）()]{0,40}[）)]/g, '')      // 正文里夹的异文、注
   .replace(/【[^】]*】/g, '')
   .replace(/[ \t\u3000]+/g, ' ')

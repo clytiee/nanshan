@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { readPool, applyPool, finalizeIndex } from './lib/shards.mjs';
+import { htmlToLines, hasPunct, clauses } from './lib/ziyexing.mjs';
 
 const DATA = 'extension/data';
 const SRC = 'sources/ziyexing';
@@ -21,19 +22,6 @@ const BOOKS = [
 
 const TUNES = JSON.parse(fs.readFileSync(path.join(DATA, 'tune-patterns.json'), 'utf8')).tunes;
 
-const norm = s => s
-  .replace(/&nbsp;/g, ' ').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&')
-  .replace(/&[a-z]+;/g, ' ')
-  .replace(/,/g, '，').replace(/;/g, '；').replace(/:/g, '：').replace(/\?/g, '？').replace(/!/g, '！')
-  .replace(/[ \t\u3000]+/g, ' ')
-  .trim();
-
-const htmlToLines = html => html
-  .replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '')
-  .replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|td|tr)>/gi, '\n')
-  .replace(/<[^>]+>/g, '')
-  .split('\n').map(norm).filter(Boolean);
-
 const NOISE = [
   /^【[^】]*】/, /^·子夜星网站/, /^古代诗词/, /^〔共\d+頁〕/, /^\d+$/,
   /^(上一頁|下一頁|返回第一頁|关闭窗口|打印文章|子夜星网站)/, /^Personal Website/,
@@ -43,9 +31,6 @@ const NOISE = [
   /^\S{1,6}(简介|小传)$/, /^\d+\s*第一頁/, /^\d+\s*返回第一頁/,
 ];
 const isNoise = s => NOISE.some(re => re.test(s));
-
-const hasPunct = s => /[，。？！；]/.test(s);
-const clauses = s => (s.match(/[^，。；：？！、]*[，。；：？！、]+|[^，。；：？！、]+$/g) || []).map(x => x.trim()).filter(Boolean);
 
 /** 把一段文本按词牌格律切成片；无格律数据时退化为整片 */
 function splitByPattern(text, tune) {

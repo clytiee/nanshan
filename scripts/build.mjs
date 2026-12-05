@@ -84,7 +84,9 @@ function makeItem(base) {
   // idAuthor：作者被批量修正后，若仍沿用旧作者名参与 id 计算，可让重建前后 id 保持一致。
   // 未提供时按当前作者算（默认行为不变）。
   const idAuthor = base.idAuthor !== undefined ? toSimplified(String(base.idAuthor || '').trim()) : author;
-  const key = `${base.collection}|${title}|${idAuthor}|${idSource}`;
+  // idTitle：标题被缩短过（原题另存）时，id 仍按原题算，避免重建后 id 全变
+  const idTitle = base.titleOriginal ? toSimplified(String(base.titleOriginal || '').trim()) : title;
+  const key = `${base.collection}|${idTitle}|${idAuthor}|${idSource}`;
   return {
     id: crypto.createHash('sha1').update(key).digest('hex').slice(0, 10),
     title,
@@ -95,7 +97,10 @@ function makeItem(base) {
     rhythmic: base.rhythmic ? toSimplified(base.rhythmic) : undefined,
     tags: base.tags && base.tags.length ? base.tags.map(titleOf) : undefined,
     note: base.note ? toSimplified(base.note) : undefined,
-    preface: base.preface ? toSimplified(base.preface) : undefined,
+    preface: base.titleOriginal
+      ? (base.preface ? toSimplified(base.titleOriginal) + '\n' + toSimplified(base.preface)
+        : toSimplified(base.titleOriginal))
+      : (base.preface ? toSimplified(base.preface) : undefined),
     titleNote: base.titleNote ? toSimplified(base.titleNote) : undefined,
     lines,
     ...stanzaFields({ lines, stanzas, genre: base.genre || '诗' }),
@@ -134,6 +139,8 @@ const adapters = {
     }));
   },
   // 千家诗：{content:[{type, content:[{chapter, author:"（唐）孟浩然", paragraphs}]}]}
+  // 注意：个别组诗是未展开结构，paragraphs 元素是 {subchapter, paragraphs}（如雪梅、秋兴八首），
+  // 直接 String() 会变成「[object Object]」，必须拆成「题名 其N」多条。
   qianjiashi(root, cfg) {
     const out = [];
     for (const group of root.content || []) {
@@ -142,11 +149,24 @@ const adapters = {
         const m = rawAuthor.match(/^[（(]([^）)]*)[）)]\s*(.*)$/);
         const dynasty = m ? toSimplified(m[1]) : cfg.dynasty;
         const author = m ? m[2] : rawAuthor;
-        out.push({
-          title: p.chapter, author, lines: p.paragraphs,
-          collection: cfg.collection, dynasty,
-          genre: toSimplified(group.type || cfg.genre),
-        });
+        const paras = p.paragraphs || [];
+        if (paras.some((x) => x && typeof x === 'object' && !Array.isArray(x))) {
+          for (const sub of paras) {
+            if (!sub || !Array.isArray(sub.paragraphs)) continue;
+            out.push({
+              title: `${p.chapter} ${sub.subchapter || ''}`.trim(),
+              author, lines: sub.paragraphs,
+              collection: cfg.collection, dynasty,
+              genre: toSimplified(group.type || cfg.genre),
+            });
+          }
+        } else {
+          out.push({
+            title: p.chapter, author, lines: paras,
+            collection: cfg.collection, dynasty,
+            genre: toSimplified(group.type || cfg.genre),
+          });
+        }
       }
     }
     return out;
@@ -180,10 +200,10 @@ const adapters = {
       collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
     }));
   },
-  // 全唐诗 poet.tang.N.json
+  // 全唐诗 / 全宋诗 poet.*.N.json：titleOriginal 是缩短前的原题（诗序）
   poet(root, cfg) {
     return root.map(x => ({
-      title: x.title, author: x.author, lines: x.paragraphs,
+      title: x.title, titleOriginal: x.titleOriginal, author: x.author, lines: x.paragraphs,
       collection: cfg.collection, dynasty: cfg.dynasty, genre: cfg.genre,
     }));
   },

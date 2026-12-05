@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { applyPool, finalizeIndex } from './lib/shards.mjs';
+import { readPool, packPool, mapCollectionShards, finalizeIndex } from './lib/shards.mjs';
 import { stanzaFields } from './lib/stanzas.mjs';
 
 const DATA = 'extension/data';
@@ -16,8 +16,11 @@ const PUNCT = '[，。；：？！、]';
 const CLAUSE = /[^，。；：？！、]*[，。；：？！、]+|[^，。；：？！、]+$/g;
 const isBody = s => /[，。？！；]/.test(s) && s.replace(/[，。；：？！、·（）\s]/g, '').length >= 6;
 
-const clean = s => s
-  .replace(/&middot;/g, '·').replace(/&nbsp;/g, ' ')
+/* HTML 实体与合体字标记统一走 lib/entities.mjs（典藏网正文里混着 &ldquo; 等
+ * 实体，另有 &lt;黑宛&gt; 一类合体字标记，见 lib/entities.mjs 注释） */
+import { decodeEntities, resolveComposites } from './lib/entities.mjs';
+
+const clean = s => resolveComposites(decodeEntities(s))
   .replace(/[（(](?:一作|又作|或作)[^（）()]{0,20}[）)]/g, '')
   .replace(/[ \t]*([，。；：？！、])[ \t]*/g, '$1')
   .replace(/[ \t]+/g, ' ')
@@ -57,13 +60,8 @@ function titleOf(header, prevTitle) {
 }
 
 /* ---------- 词牌表：用于区分「词牌N首」与「作者N首」 ---------- */
-const readPool = key => {
-  const dir = path.join(DATA, key);
-  return fs.readdirSync(dir).filter(f => f.endsWith('.ndjson')).sort()
-    .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(JSON.parse));
-};
 const TUNES = new Set([
-  ...[...readPool('ciji'), ...readPool('songci')].map(it => it.rhythmic).filter(Boolean),
+  ...[...readPool(DATA, 'ciji'), ...readPool(DATA, 'songci')].map(it => it.rhythmic).filter(Boolean),
   '竹枝', '杨柳枝', '浪淘沙', '清平调', '抛球乐', '三台', '宫中三台', '江南三台', '宫中调笑',
   '调笑', '纥那曲', '潇湘神', '忆江南', '宴桃源', '渔父', '浣溪沙', '菩萨蛮', '清平乐',
   '巫山一段云', '定西番', '南歌子', '春光好', '西江月', '赤枣子', '女冠子', '玉楼春', '更漏子',
@@ -164,7 +162,164 @@ function parseZunqianji() {
   console.log(`尊前集 ${n} 首`);
 }
 
-/* ---------- 3. 宋人别集（典藏网）：词牌　副题 + 正文 ---------- */
+/* ---------- 3. 宋人别集（典藏网）：词牌　副题 + 序 + 正文 ----------
+ * 典藏网把词的每片各放一个 <p>（长调单片 60+ 字也不折行），散文序却按固定宽度硬换行，
+ * 碎片结尾可带可不带句读，纯文本启发式分不开序和词（《虞美人》余昔赋柳儿词那条就是序
+ * 三段混进正文、只收走第一段）。
+ * 切法：无标点且命中词牌集的段落起一个块；块内先取开头连续的无标点短段作副题；
+ * 序/词边界用词牌句式签名判定——典藏网对词和序一视同仁按宽度硬换行（「西风万宝生 /
+ * 涯。」连词的片都折成两段），段落是否带句读只是折行运气，唯一可靠的信号是格律：
+ * 把段落贪心拼装，拼到某片的「每句汉字数」序列命中该词牌（取自汉典词 / 全宋词池）即一片拼完，
+ * 整块恰好拼成合法片序才算成功，拼装起点之前的段落全部并作序。
+ * 词牌查不到签名时退回旧启发式（行为与旧版完全一致，不猜）。 */
+const EXCL_BOOKS = new Set(['山中白云词', '东山词', '惜香乐府']);
+/* 张炎 / 贺铸用的词牌别名：查签名时归一到通行名 */
+const TUNE_ALIAS = {
+  '壶中天': '念奴娇', '甘州': '八声甘州', '红情': '暗香', '绿意': '疏影',
+  '瑶台聚八仙': '新雁过妆楼', '西子妆慢': '西子妆', '台城路': '齐天乐', '鬥婵娟': '霜花腴',
+};
+/* 本集子已识别的词牌并进词牌集（别名调名不在通用表里，如 国香 / 庆春宫） */
+const TUNES_ALL = new Set(TUNES);
+for (const c of EXCL_BOOKS) {
+  for (const it of readPool(DATA, 'ciji')) {
+    if (it.collection !== c) continue;
+    if (it.rhythmic) TUNES_ALL.add(it.rhythmic);
+    const t0 = String(it.title || '').split('·')[0].trim();
+    if (t0) TUNES_ALL.add(t0);
+  }
+}
+/* 词牌 → { sigs: 各片「每句汉字数-」序列集合, maxLen: 最长片汉字数 }。行内顿号不切（与池内口径一致） */
+const cjkN = s => (String(s).match(/[\u4e00-\u9fff]/g) || []).length;
+const SIGS = (() => {
+  const out = {};
+  for (const key of ['ciji', 'zdic', 'songci']) {
+    for (const it of readPool(DATA, key)) {
+      if (EXCL_BOOKS.has(it.collection)) continue;
+      const rawTune = (it.rhythmic || String(it.title || '').split('·')[0] || '').trim();
+      if (!rawTune) continue;
+      const tune = TUNE_ALIAS[rawTune] || rawTune;
+      for (const st of (it.stanzas || [])) {
+        if (!st || !st.length) continue;
+        // 池里个别记录的 stanzas 分组是碎片（折行残段被当一片），签名单片 <14 字或
+        // 只有一句的不可信（最短的十六字令单片也有 16 字），过滤掉
+        const total = st.reduce((a, l) => a + cjkN(l), 0);
+        if (total < 14 || st.length < 2) continue;
+        const sig = st.map(cjkN).join('-');
+        const o = out[tune] = out[tune] || { sigs: new Set(), maxLen: 0 };
+        o.sigs.add(sig);
+        o.maxLen = Math.max(o.maxLen, total);
+      }
+    }
+  }
+  return out;
+})();
+
+/** 从段落序列贪心重构词的各片：累积到某片签名命中即完成一片；全部段落恰好拼完才成功 */
+function tryStanzas(paras, info) {
+  const texts = [];
+  let buf = '';
+  for (const p of paras) {
+    buf += p;
+    const cur = buf.split(/[。，；：？！]/).map(cjkN).filter(n => n > 0);
+    if (info.sigs.has(cur.join('-'))) { texts.push(buf); buf = ''; continue; }
+    if (cur.reduce((a, b) => a + b, 0) >= info.maxLen) return null;   // 拼满还不像任何一片 → 死路
+  }
+  return buf.trim() ? null : (texts.length ? texts : null);
+}
+
+/** 在块内容里找最小序文前缀，使余下段落拼成合法片序。
+ *  两道护栏防误切：
+ *  - 段落含 □（缺字占位）时签名数会错，整块退回兜底；
+ *  - 拼出的片数必须等于该词牌在池里的众数片数（长调上下片折成两段的，贪心会拼出 4「片」）。 */
+const STANZA_N = (() => {
+  const cnt = {};
+  for (const key of ['ciji', 'zdic', 'songci']) {
+    for (const it of readPool(DATA, key)) {
+      if (EXCL_BOOKS.has(it.collection)) continue;
+      const rawTune = (it.rhythmic || String(it.title || '').split('·')[0] || '').trim();
+      if (!rawTune) continue;
+      const tune = TUNE_ALIAS[rawTune] || rawTune;
+      // stanzas 字段只在 2–4 片时才写（单片词没有该字段），只在带字段的记录里取众数，
+      // 否则「无字段的双调词」会把众数冲成 1，片数约束反而把正确的双片切分拒掉
+      const k = it.stanzas && it.stanzas.length;
+      if (!k) continue;
+      const m = cnt[tune] = cnt[tune] || new Map();
+      m.set(k, (m.get(k) || 0) + 1);
+    }
+  }
+  const out = {};
+  for (const [tune, m] of Object.entries(cnt)) {
+    let bn = 0, bc = 0;
+    for (const [k, v] of m) if (v > bc) { bc = v; bn = k; }
+    if (bc >= 3) out[tune] = bn;   // 少于 3 例的词牌不可信
+  }
+  return out;
+})();
+
+/** 全宋词基准：同作者在汉典全宋词里的原词（纯汉字文本），给候选切分打分用。
+ *  序混进正文会稀释相似度、切丢半首会让相似度暴跌，Jaccard 一比就分出优劣。 */
+const REFS = (() => {
+  const out = {};
+  for (const key of ['zdic', 'songci']) {
+    for (const it of readPool(DATA, key)) {
+      if (!it.author) continue;
+      (out[it.author] = out[it.author] || []).push((it.lines || []).join('').replace(/[^\u4e00-\u9fff]/g, ''));
+    }
+  }
+  return out;
+})();
+const grams = s => { const set = new Set(); for (let i = 0; i + 6 <= s.length; i++) set.add(s.slice(i, i + 6)); return set; };
+const jaccard = (a, b) => { const A = grams(a), B = grams(b); if (!A.size || !B.size) return 0; let n = 0; for (const g of A) if (B.has(g)) n++; return n / (A.size + B.size - n); };
+const refScore = (author, text) => {
+  const rs = REFS[author];
+  if (!rs || text.length < 12) return 0;
+  let best = 0;
+  for (const r of rs) {
+    if (r.length < text.length * 0.35 || r.length > text.length * 2.2) continue;
+    const s = jaccard(text, r);
+    if (s > best) best = s;
+  }
+  return best;
+};
+
+/** 收集所有能拼成合法片序的候选切分（含兜底切分），按词部分与全宋词基准的相似度择优 */
+function chooseSplit(body, tuneKey, author) {
+  const cands = [];
+  const info = SIGS[tuneKey];
+  if (info && !body.some(p => p.includes('□'))) {
+    const n = STANZA_N[tuneKey];
+    for (let s = 0; s < body.length; s++) {
+      const texts = tryStanzas(body.slice(s), info);
+      if (texts && (n === undefined || texts.length === n)) {
+        cands.push({ s, note: body.slice(0, s).join(''), rest: texts });
+      }
+    }
+  }
+  // 兜底：与旧版完全一致的短题记启发式，也作为候选参与打分
+  const rest = [...body];
+  let fnote = '';
+  if (rest.length >= 2 && rest[0].length <= 30 && !/[，。？！、]$/.test(rest[0])) { fnote = rest.shift(); }
+  else if (rest.length >= 3 && rest[0].length <= 20 && !/[，。].*[，。]/.test(rest[0])) { fnote = rest.shift(); }
+  cands.push({ s: body.length, note: fnote, rest });
+  let best = null;
+  for (const c of cands) {
+    c.score = refScore(author, c.rest.join(''));
+    if (!best || c.score > best.score || (c.score === best.score && c.s < best.s)) best = c;
+  }
+  return best;
+}
+
+/** 词牌头：无标点，且按全角空格拆后某一段命中词牌集（东山词是「题名　调名」次序） */
+function tuneHeadOf(p) {
+  if (/[，。；：？！]/.test(p)) return null;
+  const parts = p.split('\u3000').map(s => s.trim()).filter(Boolean);
+  const bare = s => s.replace(/[（(].*$/, '').replace(/【[^】]*】/g, '').trim();
+  if (/^(又|同前|前调)/.test(bare(parts[0]))) return { tune: bare(parts[0]) };
+  if (TUNES_ALL.has(bare(parts[0]))) return { tune: bare(parts[0]) };
+  if (parts.length >= 2 && TUNES_ALL.has(bare(parts[1]))) return { tune: bare(parts[1]) };
+  return null;
+}
+
 function parseDiancangBook(dir, collection, author, dynasty = '宋') {
   const d = path.join(SRC, dir);
   const chapters = JSON.parse(fs.readFileSync(path.join(d, 'chapters.json'), 'utf8'));
@@ -172,27 +327,34 @@ function parseDiancangBook(dir, collection, author, dynasty = '宋') {
   for (const ch of chapters) {
     const file = path.join(d, `${ch.id}.html`);
     if (!fs.existsSync(file)) continue;
-    const ps = paragraphsOf(fs.readFileSync(file, 'utf8'), 'diancang');
-    let header = [], body = [], prevTitle = '';
-    const flush = () => {
-      if (!header.length || !body.length) return;
-      const t = titleOf(header, prevTitle);
-      // 「南浦 / 春水 / 正文×2」里的短小序被当成正文段：整段只有一两句且很短时收作题记
-      let note = '';
-      if (body.length >= 2 && body[0].length <= 30 && !/[，。？！、]$/.test(body[0])) { note = body.shift(); }
-      else if (body.length >= 3 && body[0].length <= 20 && !/[，。].*[，。]/.test(body[0])) { note = body.shift(); }
-      add({ title: t, author, dynasty, collection, stanzas: body.flatMap(toStanzas), note });
-      prevTitle = t; n++; body = []; header = [];
+    const ps = paragraphsOf(fs.readFileSync(file, 'utf8'), 'diancang').map(x => x.text);
+    let prevTitle = '', prevTune = '', cur = null;
+    const flushBlock = () => {
+      if (!cur || !cur.body.length) { cur = null; return; }
+      // 块开头连续的无标点短段是副题（题序碎片都带标点，不会被误收）
+      const subs = [];
+      let i = 0;
+      while (i < cur.body.length && !/[，。；：？！]/.test(cur.body[i]) && cur.body[i].length <= 12) subs.push(cur.body[i++]);
+      const body = cur.body.slice(i);
+      const t = titleOf([cur.raw, ...subs], prevTitle);
+      const isRepeat = /^(又|同前|前调)/.test(cur.tune);
+      const tuneKey = TUNE_ALIAS[isRepeat ? prevTune : cur.tune] || (isRepeat ? prevTune : cur.tune);
+      let note = '', stanzas;
+      const hit = chooseSplit(body, tuneKey, author);
+      note = hit.note;
+      stanzas = hit.rest.flatMap(toStanzas);
+      add({ title: t, author, dynasty, collection, stanzas, note });
+      if (!isRepeat) { prevTitle = t; prevTune = cur.tune; }
+      n++; cur = null;
     };
     for (const p of ps) {
-      const t = p.text;
-      if (/^【[^】]{1,10}】/.test(t)) continue;                     // 「【赵长卿】惜香乐府」这类书内页眉
-      if (isBody(t)) { body.push(t); continue; }
-      if (body.length) flush();
-      header.push(t);
-      if (header.length > 3) header = header.slice(-2);
+      if (/^【[^】]{1,10}】/.test(p)) continue;                     // 「【赵长卿】惜香乐府」这类书内页眉
+      const head = tuneHeadOf(p);
+      if (head) { flushBlock(); cur = { tune: head.tune, raw: p, body: [] }; continue; }
+      if (cur) cur.body.push(p);
+      // 词牌头之前的散段（目录残片等）丢弃
     }
-    flush();
+    flushBlock();
   }
   console.log(`${collection} ${n} 首`);
 }
@@ -228,7 +390,7 @@ fromQuanSongCi('王沂孙', '花外集');
 fromQuanSongCi('周密', '草窗词', '宋', '含《萍洲渔笛谱》');
 
 /* ---------- 5. 并入词集池 ---------- */
-const existing = readPool(KEY);
+const existing = readPool(DATA, KEY);
 const NEW_BOOKS = [...new Set(items.map(i => i.collection))];
 const kept = existing.filter(it => !NEW_BOOKS.includes(it.collection));   // 幂等：重跑先剔掉旧版
 const seen = new Set();
@@ -240,6 +402,13 @@ for (const it of [...kept, ...items]) {
   dedup.push(it);
 }
 console.log(`词集池：原有 ${existing.length}，剔除旧版 ${existing.length - kept.length}，新增 ${items.length}，合计 ${dedup.length}`);
+
+// 复核通道：把生成结果倒出来逐条比对，不写池
+if (process.argv.includes('--dump')) {
+  fs.writeFileSync('analysis/ciji-additions-new.json', JSON.stringify(dedup, null, 1), 'utf8');
+  console.log('已导出 analysis/ciji-additions-new.json');
+  process.exit(0);
+}
 
 // 统计
 const byBook = {};
@@ -264,10 +433,31 @@ if (DRY) {
   process.exit(0);
 }
 
-/* ---------- 并入池（按集子切分片，规则见 scripts/lib/shards.mjs） ---------- */
+/* ---------- 并入池（先写后删，绕开 safe-delete shim 的延迟回收；
+ * lib 的 writePoolPack 是先 unlink 全部旧片再写新片，ciji 池 100+ 片规模会把新片一起吞掉） ---------- */
 const index = JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'));
-const shards = applyPool(index, DATA, KEY, dedup).shards;
-console.log(`写入 ${shards.length} 片、${dedup.length} 首`);
+const groups = packPool(dedup, 200);
+const newNames = new Set();
+for (const g of groups) {
+  g.dir = KEY;
+  newNames.add(g.name + '.ndjson');
+  fs.writeFileSync(path.join(DATA, KEY, g.name + '.ndjson'),
+    g.items.map(x => JSON.stringify(x)).join('\n') + '\n', 'utf8');
+}
+let removedShards = 0;
+for (const f of fs.readdirSync(path.join(DATA, KEY))) {
+  if (f.endsWith('.ndjson') && !newNames.has(f)) { fs.unlinkSync(path.join(DATA, KEY, f)); removedShards++; }
+}
+console.log(`写入 ${groups.length} 片，清理孤儿 ${removedShards} 片、${dedup.length} 首`);
+// index 同步（与 applyPool 同口径）
+const meta = index.pools.find(p => p.key === KEY);
+if (!meta) throw new Error('index.json 里没有池 ' + KEY);
+meta.count = dedup.length;
+meta.shards = groups.map(g => `${KEY}/${g.name}.ndjson`);
+meta.shardCounts = Object.fromEntries(groups.map(g => [`${KEY}/${g.name}.ndjson`, g.items.length]));
+meta.collections = {};
+for (const it of dedup) if (it.collection) meta.collections[it.collection] = (meta.collections[it.collection] || 0) + 1;
+meta.collectionShards = mapCollectionShards(groups, KEY);
 console.log('index.total =', finalizeIndex(index, DATA));
 
 

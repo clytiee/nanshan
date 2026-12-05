@@ -100,7 +100,13 @@ for (const a of libraryAuthors) {
 }
 
 /* ---------- 3. 魏晋四家：scripts/xgushici-raw.json ---------- */
-const raw = JSON.parse(fs.readFileSync('scripts/xgushici-raw.json', 'utf8'));
+// 源站（古诗文网）数据带 &quot; / &#x3000; 等实体，读取时解码
+import { decodeEntities } from './lib/entities.mjs';
+const raw = JSON.parse(fs.readFileSync('scripts/xgushici-raw.json', 'utf8')).map(r => ({
+  ...r,
+  title: decodeEntities(r.title || ''),
+  lines: (r.lines || []).map(decodeEntities),
+}));
 const DYNASTY = { 陶渊明: '晋', 曹丕: '魏', 曹植: '魏', 谢道韫: '晋' };
 const clean = s => s
   .replace(/[（(][^（）()]{1,30}(一作|一曰|同|或作|一作：)[^（）()]{0,20}[）)]/g, '')

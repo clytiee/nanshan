@@ -20,6 +20,22 @@
 
     <form id="filters" autocomplete="off">
       <section class="fsec">
+        <h2>随机口径 <span class="hint">设置里四项过滤</span></h2>
+        <div class="seg" id="pick">
+          <label class="check"><input type="radio" name="pickMode" value="" checked> 不限</label>
+          <label class="check"><input type="radio" name="pickMode" value="only"> 只看能被随机到的</label>
+          <label class="check"><input type="radio" name="pickMode" value="not"> 只看随机不到的</label>
+        </div>
+        <div class="lenrow wide"><span>白名单外字符阈值</span><input type="number" id="f-junkLimit" placeholder="6" min="0" max="99"></div>
+        <label class="check"><input type="checkbox" id="f-noParen"><span>排除括号<em>成对（）() 及其内容不计杂字</em></span></label>
+        <div class="field">
+          <span class="flabel">不可随机原因 <span class="hint">多选取并集</span></span>
+          <div class="checklist" id="f-why"></div>
+        </div>
+        <p class="tip">开启后按 pick.js 口径过滤：黑名单、缺字（□ \ 私用区）、正文超 160 字、白名单外字符超阈值。</p>
+      </section>
+
+      <section class="fsec">
         <h2>定位 <span class="hint">按数据位置筛</span></h2>
         <div class="field">
           <span class="flabel">诗库类别</span>
@@ -32,13 +48,19 @@
         </div>
         <div class="field">
           <label class="flabel" for="f-collection">集子</label>
-          <input id="f-collection" list="collection-list" placeholder="模糊匹配，可多词">
+          <div class="inline-chips">
+            <input id="f-collection" list="collection-list" placeholder="模糊匹配，可多词">
+            <div class="chips" id="excl-chips"></div>
+          </div>
           <datalist id="collection-list"></datalist>
+          <p class="tip">点结果行里的「排除集子」加到右侧标签，检索时剔除；点标签可移除。</p>
         </div>
       </section>
 
       <section class="fsec">
         <h2>文本 <span class="hint">空格 / 逗号分词</span></h2>
+        <div class="field"><label class="flabel" for="f-id">ID</label>
+          <input id="f-id" placeholder="完整或片段，如 e64844fde0"></div>
         <div class="field"><label class="flabel" for="f-q">任意字段</label>
           <input id="f-q" placeholder="标题·作者·前言·正文·注释·校记·集子"></div>
         <div class="field two"><div><label class="flabel" for="f-title">标题</label>
@@ -64,13 +86,6 @@
         <p class="tip" id="total-tip">总长 = 标题 + 前言 + 正文</p>
       </section>
 
-      <section class="fsec">
-        <h2>随机口径 <span class="hint">设置里四项过滤</span></h2>
-        <label class="check"><input type="checkbox" id="f-onlyRandom"> 只看能被随机到的</label>
-        <div class="lenrow"><span>白名单外字符阈值</span><input type="number" id="f-junkLimit" placeholder="6" min="0" max="99"></div>
-        <p class="tip">开启后按 pick.js 口径过滤：黑名单、缺字（□ \ 私用区）、正文超 160 字、白名单外字符超阈值。</p>
-      </section>
-
       <div class="actions">
         <button type="submit" class="primary">检索</button>
         <button type="button" id="reset">重置</button>
@@ -88,6 +103,7 @@
     <div class="topbar">
       <div class="count"><button type="button" id="side-open" class="side-open" title="展开搜索区（[）" hidden>›</button><strong id="result-count">—</strong><span> 条结果</span><button type="button" id="batch-title" class="mini" disabled>批量改标题</button></div>
       <div class="top-right">
+        <button type="button" id="theme" class="mini" title="切换深色 / 浅色">深色</button>
         <span id="busy" class="busy" hidden>索引中…</span>
         <label>排序 <select id="f-sort">
           <option value="pool">池</option><option value="collection">集子</option>
@@ -108,7 +124,7 @@
           <th class="c-sel"><input type="checkbox" id="sel-all" title="全选本页"></th>
           <th class="c-title">标题</th><th class="c-note">注释</th><th class="c-body">正文摘句</th>
           <th class="c-group">诗库类别</th><th class="c-pool">池 · 集子</th>
-          <th class="c-author">作者</th><th class="c-blk">黑名单</th>
+          <th class="c-author">作者</th><th class="c-blk">黑名单</th><th class="c-why">不可随机原因</th>
           <th class="num">标题长</th><th class="num">正文长</th><th class="num">总长</th>
           <th class="c-op"></th>
         </tr></thead>

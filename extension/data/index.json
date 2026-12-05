@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-12-05T08:41:25.130Z",
+  "builtAt": "2026-12-05T11:10:44.073Z",
   "shardSize": 200,
-  "total": 179528,
+  "total": 179040,
   "groups": [
     {
       "key": "selected",
@@ -86,36 +86,36 @@
       "key": "core",
       "label": "chinese-poetry",
       "enabled": true,
-      "count": 1299,
+      "count": 1321,
       "shards": [
-        "core/tangshisanbaishou-001.ndjson",
-        "core/songcisanbaishou-001.ndjson",
-        "core/qianjiashi-001.ndjson",
         "core/shijing-001.ndjson",
+        "core/songcisanbaishou-001.ndjson",
+        "core/tangshisanbaishou-001.ndjson",
+        "core/qianjiashi-001.ndjson",
         "core/_tail-01.ndjson",
         "core/_tail-02.ndjson",
         "core/_tail-03.ndjson"
       ],
       "collections": {
-        "唐诗三百首": 363,
-        "宋词三百首": 280,
-        "千家诗": 204,
         "诗经": 293,
+        "宋词三百首": 280,
+        "唐诗三百首": 363,
         "楚辞": 53,
-        "水墨唐诗": 106
+        "水墨唐诗": 106,
+        "千家诗": 226
       },
       "collectionShards": {
-        "唐诗三百首": [
-          "core/tangshisanbaishou-001.ndjson"
+        "诗经": [
+          "core/shijing-001.ndjson"
         ],
         "宋词三百首": [
           "core/songcisanbaishou-001.ndjson"
         ],
+        "唐诗三百首": [
+          "core/tangshisanbaishou-001.ndjson"
+        ],
         "千家诗": [
           "core/qianjiashi-001.ndjson"
-        ],
-        "诗经": [
-          "core/shijing-001.ndjson"
         ],
         "楚辞": [
           "core/_tail-02.ndjson"
@@ -375,12 +375,12 @@
       "key": "li_yu",
       "label": "李煜词集",
       "enabled": true,
-      "count": 16,
+      "count": 15,
       "shards": [
         "li_yu/_tail-01.ndjson"
       ],
       "collections": {
-        "全唐诗": 16
+        "全唐诗": 15
       },
       "collectionShards": {
         "全唐诗": [
@@ -521,23 +521,6 @@
       }
     },
     {
-      "key": "li_jing",
-      "label": "李璟词集",
-      "enabled": true,
-      "count": 1,
-      "shards": [
-        "li_jing/_tail-01.ndjson"
-      ],
-      "collections": {
-        "全唐诗": 1
-      },
-      "collectionShards": {
-        "全唐诗": [
-          "li_jing/_tail-01.ndjson"
-        ]
-      }
-    },
-    {
       "key": "tao_yuan_ming",
       "label": "陶渊明诗集",
       "enabled": true,
@@ -648,7 +631,7 @@
       "key": "tang",
       "label": "全唐诗",
       "enabled": false,
-      "count": 57410,
+      "count": 57235,
       "shards": [
         "tang/quantangshi-001.ndjson",
         "tang/quantangshi-002.ndjson",
@@ -936,16 +919,15 @@
         "tang/quantangshi-284.ndjson",
         "tang/quantangshi-285.ndjson",
         "tang/quantangshi-286.ndjson",
-        "tang/quantangshi-287.ndjson",
         "tang/_tail-01.ndjson"
       ],
       "collections": {
-        "全唐诗": 57410
+        "全唐诗": 57235
       },
       "collectionShards": {
         "全唐诗": [
           "tang/quantangshi-001.ndjson",
-          "tang/quantangshi-287.ndjson"
+          "tang/quantangshi-286.ndjson"
         ]
       }
     },
@@ -1208,21 +1190,16 @@
       "key": "ciji",
       "label": "词集",
       "enabled": true,
-      "count": 19629,
+      "count": 19338,
       "shards": [
         "ciji/dongpoci-001.ndjson",
-        "ciji/dongshanci-001.ndjson",
         "ciji/dongtangci-001.ndjson",
-        "ciji/houcunzhangduanju-001.ndjson",
-        "ciji/huajianji-001.ndjson",
-        "ciji/huajianji-002.ndjson",
         "ciji/jiaxuanci-001.ndjson",
         "ciji/liujiciji-001.ndjson",
         "ciji/liuyici-001.ndjson",
         "ciji/mingcizong-001.ndjson",
         "ciji/mingcizong-002.ndjson",
         "ciji/mingcizong-003.ndjson",
-        "ciji/qiaoge-001.ndjson",
         "ciji/quanjinyuanci-001.ndjson",
         "ciji/quanjinyuanci-002.ndjson",
         "ciji/quanjinyuanci-003.ndjson",
@@ -1258,7 +1235,6 @@
         "ciji/quanjinyuanci-033.ndjson",
         "ciji/quanjinyuanci-034.ndjson",
         "ciji/quanjinyuanci-035.ndjson",
-        "ciji/quanjinyuanci-036.ndjson",
         "ciji/quantangwudaici-001.ndjson",
         "ciji/quantangwudaici-002.ndjson",
         "ciji/quantangwudaici-003.ndjson",
@@ -1272,15 +1248,19 @@
         "ciji/quantangwudaici-011.ndjson",
         "ciji/quantangwudaici-012.ndjson",
         "ciji/quantangwudaici-013.ndjson",
-        "ciji/quantangwudaici-014.ndjson",
-        "ciji/shanzhongbaiyunci-001.ndjson",
         "ciji/xiaoshanci-001.ndjson",
-        "ciji/xixiangyuefu-001.ndjson",
-        "ciji/xuxici-001.ndjson",
         "ciji/yangshenciji-001.ndjson",
         "ciji/yuanhaowenciji-001.ndjson",
-        "ciji/yuhuci-001.ndjson",
+        "ciji/huajianji-001.ndjson",
+        "ciji/huajianji-002.ndjson",
         "ciji/zunqianji-001.ndjson",
+        "ciji/dongshanci-001.ndjson",
+        "ciji/xixiangyuefu-001.ndjson",
+        "ciji/shanzhongbaiyunci-001.ndjson",
+        "ciji/yuhuci-001.ndjson",
+        "ciji/qiaoge-001.ndjson",
+        "ciji/houcunzhangduanju-001.ndjson",
+        "ciji/xuxici-001.ndjson",
         "ciji/_tail-01.ndjson",
         "ciji/_tail-02.ndjson",
         "ciji/_tail-03.ndjson",
@@ -1312,25 +1292,16 @@
       ],
       "collections": {
         "东坡词": 312,
-        "东山词": 280,
         "东堂词": 204,
-        "后村长短句": 268,
-        "花间集": 478,
         "稼轩词": 215,
         "刘基词集": 211,
         "六一词": 226,
         "明词综": 666,
-        "樵歌": 245,
-        "全金元词": 7304,
-        "全唐五代词": 2830,
-        "山中白云词": 323,
+        "全金元词": 7191,
+        "全唐五代词": 2666,
         "小山词": 256,
-        "惜香乐府": 323,
-        "须溪词": 352,
         "杨慎词集": 364,
         "元好问词集": 350,
-        "于湖词": 222,
-        "尊前集": 286,
         "曹组词集": 27,
         "范成大词集": 84,
         "断肠词": 24,
@@ -1370,16 +1341,25 @@
         "乐章集": 97,
         "珠玉词": 119,
         "李煜词全集": 37,
-        "龙川词": 74,
-        "花外集": 68,
-        "草窗词": 153,
         "张翥词全集": 111,
         "高启词集": 33,
         "夏完淳词集": 8,
         "李攀龙词集": 1,
         "李梦阳词集": 2,
         "王世贞词集": 1,
-        "陈子龙词集": 31
+        "陈子龙词集": 31,
+        "花间集": 478,
+        "尊前集": 286,
+        "东山词": 280,
+        "惜香乐府": 322,
+        "山中白云词": 310,
+        "于湖词": 222,
+        "龙川词": 74,
+        "樵歌": 245,
+        "后村长短句": 268,
+        "须溪词": 352,
+        "花外集": 68,
+        "草窗词": 153
       },
       "bookAuthors": {
         "曹组词集": "曹组",
@@ -1431,18 +1411,8 @@
         "东坡词": [
           "ciji/dongpoci-001.ndjson"
         ],
-        "东山词": [
-          "ciji/dongshanci-001.ndjson"
-        ],
         "东堂词": [
           "ciji/dongtangci-001.ndjson"
-        ],
-        "后村长短句": [
-          "ciji/houcunzhangduanju-001.ndjson"
-        ],
-        "花间集": [
-          "ciji/huajianji-001.ndjson",
-          "ciji/huajianji-002.ndjson"
         ],
         "稼轩词": [
           "ciji/jiaxuanci-001.ndjson"
@@ -1457,28 +1427,16 @@
           "ciji/mingcizong-001.ndjson",
           "ciji/mingcizong-003.ndjson"
         ],
-        "樵歌": [
-          "ciji/qiaoge-001.ndjson"
-        ],
         "全金元词": [
           "ciji/quanjinyuanci-001.ndjson",
-          "ciji/quanjinyuanci-036.ndjson"
+          "ciji/quanjinyuanci-035.ndjson"
         ],
         "全唐五代词": [
           "ciji/quantangwudaici-001.ndjson",
-          "ciji/quantangwudaici-014.ndjson"
-        ],
-        "山中白云词": [
-          "ciji/shanzhongbaiyunci-001.ndjson"
+          "ciji/quantangwudaici-013.ndjson"
         ],
         "小山词": [
           "ciji/xiaoshanci-001.ndjson"
-        ],
-        "惜香乐府": [
-          "ciji/xixiangyuefu-001.ndjson"
-        ],
-        "须溪词": [
-          "ciji/xuxici-001.ndjson"
         ],
         "杨慎词集": [
           "ciji/yangshenciji-001.ndjson"
@@ -1486,174 +1444,191 @@
         "元好问词集": [
           "ciji/yuanhaowenciji-001.ndjson"
         ],
-        "于湖词": [
-          "ciji/yuhuci-001.ndjson"
+        "花间集": [
+          "ciji/huajianji-001.ndjson",
+          "ciji/huajianji-002.ndjson"
         ],
         "尊前集": [
           "ciji/zunqianji-001.ndjson"
         ],
+        "东山词": [
+          "ciji/dongshanci-001.ndjson"
+        ],
+        "惜香乐府": [
+          "ciji/xixiangyuefu-001.ndjson"
+        ],
+        "山中白云词": [
+          "ciji/shanzhongbaiyunci-001.ndjson"
+        ],
+        "于湖词": [
+          "ciji/yuhuci-001.ndjson"
+        ],
+        "樵歌": [
+          "ciji/qiaoge-001.ndjson"
+        ],
+        "后村长短句": [
+          "ciji/houcunzhangduanju-001.ndjson"
+        ],
+        "须溪词": [
+          "ciji/xuxici-001.ndjson"
+        ],
         "曹组词集": [
-          "ciji/_tail-08.ndjson"
+          "ciji/_tail-05.ndjson"
         ],
         "范成大词集": [
-          "ciji/_tail-08.ndjson"
+          "ciji/_tail-05.ndjson"
         ],
         "断肠词": [
-          "ciji/_tail-09.ndjson"
+          "ciji/_tail-05.ndjson"
         ],
         "梅溪词": [
-          "ciji/_tail-09.ndjson"
+          "ciji/_tail-05.ndjson"
         ],
         "竹斋诗余": [
-          "ciji/_tail-09.ndjson"
+          "ciji/_tail-06.ndjson"
         ],
         "竹屋痴语": [
-          "ciji/_tail-10.ndjson"
+          "ciji/_tail-06.ndjson"
         ],
         "龙洲词": [
-          "ciji/_tail-10.ndjson"
+          "ciji/_tail-07.ndjson"
         ],
         "姜夔词选": [
-          "ciji/_tail-10.ndjson"
+          "ciji/_tail-07.ndjson"
         ],
         "蒲江词": [
-          "ciji/_tail-10.ndjson"
+          "ciji/_tail-07.ndjson"
         ],
         "白石道人歌曲": [
-          "ciji/_tail-11.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "漱玉词": [
-          "ciji/_tail-11.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "知稼翁词": [
-          "ciji/_tail-11.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "平斋词": [
-          "ciji/_tail-11.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "无住词": [
-          "ciji/_tail-12.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "樵隐词": [
-          "ciji/_tail-12.ndjson"
+          "ciji/_tail-08.ndjson"
         ],
         "酒边词": [
-          "ciji/_tail-12.ndjson"
+          "ciji/_tail-09.ndjson"
         ],
         "片玉词": [
-          "ciji/_tail-13.ndjson"
+          "ciji/_tail-10.ndjson"
         ],
         "坦菴词": [
-          "ciji/_tail-14.ndjson"
+          "ciji/_tail-10.ndjson"
         ],
         "溪堂词": [
-          "ciji/_tail-14.ndjson"
+          "ciji/_tail-11.ndjson"
         ],
         "归愚词": [
-          "ciji/_tail-15.ndjson"
+          "ciji/_tail-11.ndjson"
         ],
         "审斋词": [
-          "ciji/_tail-15.ndjson"
+          "ciji/_tail-11.ndjson"
         ],
         "筠豀乐府": [
-          "ciji/_tail-15.ndjson"
+          "ciji/_tail-12.ndjson"
         ],
         "姑溪词": [
-          "ciji/_tail-15.ndjson"
+          "ciji/_tail-12.ndjson"
         ],
         "丹阳词": [
-          "ciji/_tail-16.ndjson"
+          "ciji/_tail-13.ndjson"
         ],
         "海野词": [
-          "ciji/_tail-16.ndjson"
+          "ciji/_tail-13.ndjson"
         ],
         "逃禅词": [
-          "ciji/_tail-17.ndjson"
+          "ciji/_tail-14.ndjson"
         ],
         "石林词": [
-          "ciji/_tail-18.ndjson"
+          "ciji/_tail-14.ndjson"
         ],
         "淮海詞": [
-          "ciji/_tail-18.ndjson"
+          "ciji/_tail-15.ndjson"
         ],
         "东浦词": [
-          "ciji/_tail-19.ndjson"
+          "ciji/_tail-16.ndjson"
         ],
         "山谷词": [
-          "ciji/_tail-19.ndjson"
+          "ciji/_tail-16.ndjson"
         ],
         "圣求词": [
-          "ciji/_tail-20.ndjson"
+          "ciji/_tail-17.ndjson"
         ],
         "芦川词": [
-          "ciji/_tail-21.ndjson"
+          "ciji/_tail-17.ndjson"
         ],
         "和清真词": [
-          "ciji/_tail-21.ndjson"
+          "ciji/_tail-18.ndjson"
         ],
         "友古词": [
-          "ciji/_tail-22.ndjson"
+          "ciji/_tail-19.ndjson"
         ],
         "柳永词全集": [
-          "ciji/_tail-23.ndjson"
+          "ciji/_tail-20.ndjson"
         ],
         "安陆集": [
-          "ciji/_tail-23.ndjson"
+          "ciji/_tail-20.ndjson"
         ],
         "乐章集": [
-          "ciji/_tail-24.ndjson"
+          "ciji/_tail-21.ndjson"
         ],
         "珠玉词": [
-          "ciji/_tail-24.ndjson"
+          "ciji/_tail-21.ndjson"
         ],
         "李煜词全集": [
-          "ciji/_tail-25.ndjson"
+          "ciji/_tail-22.ndjson"
+        ],
+        "张翥词全集": [
+          "ciji/_tail-22.ndjson"
+        ],
+        "高启词集": [
+          "ciji/_tail-23.ndjson"
+        ],
+        "夏完淳词集": [
+          "ciji/_tail-23.ndjson"
+        ],
+        "李攀龙词集": [
+          "ciji/_tail-23.ndjson"
+        ],
+        "李梦阳词集": [
+          "ciji/_tail-23.ndjson"
+        ],
+        "王世贞词集": [
+          "ciji/_tail-23.ndjson"
+        ],
+        "陈子龙词集": [
+          "ciji/_tail-23.ndjson"
         ],
         "龙川词": [
           "ciji/_tail-25.ndjson"
         ],
         "花外集": [
-          "ciji/_tail-26.ndjson"
+          "ciji/_tail-27.ndjson"
         ],
         "草窗词": [
-          "ciji/_tail-26.ndjson"
-        ],
-        "张翥词全集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "高启词集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "夏完淳词集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "李攀龙词集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "李梦阳词集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "王世贞词集": [
-          "ciji/_tail-27.ndjson"
-        ],
-        "陈子龙词集": [
           "ciji/_tail-27.ndjson"
         ]
       },
       "shardCounts": {
         "ciji/dongpoci-001.ndjson": 200,
-        "ciji/dongshanci-001.ndjson": 200,
         "ciji/dongtangci-001.ndjson": 200,
-        "ciji/houcunzhangduanju-001.ndjson": 200,
-        "ciji/huajianji-001.ndjson": 200,
-        "ciji/huajianji-002.ndjson": 200,
         "ciji/jiaxuanci-001.ndjson": 200,
         "ciji/liujiciji-001.ndjson": 200,
         "ciji/liuyici-001.ndjson": 200,
         "ciji/mingcizong-001.ndjson": 200,
         "ciji/mingcizong-002.ndjson": 200,
         "ciji/mingcizong-003.ndjson": 200,
-        "ciji/qiaoge-001.ndjson": 200,
         "ciji/quanjinyuanci-001.ndjson": 200,
         "ciji/quanjinyuanci-002.ndjson": 200,
         "ciji/quanjinyuanci-003.ndjson": 200,
@@ -1689,7 +1664,6 @@
         "ciji/quanjinyuanci-033.ndjson": 200,
         "ciji/quanjinyuanci-034.ndjson": 200,
         "ciji/quanjinyuanci-035.ndjson": 200,
-        "ciji/quanjinyuanci-036.ndjson": 200,
         "ciji/quantangwudaici-001.ndjson": 200,
         "ciji/quantangwudaici-002.ndjson": 200,
         "ciji/quantangwudaici-003.ndjson": 200,
@@ -1703,15 +1677,19 @@
         "ciji/quantangwudaici-011.ndjson": 200,
         "ciji/quantangwudaici-012.ndjson": 200,
         "ciji/quantangwudaici-013.ndjson": 200,
-        "ciji/quantangwudaici-014.ndjson": 200,
-        "ciji/shanzhongbaiyunci-001.ndjson": 200,
         "ciji/xiaoshanci-001.ndjson": 200,
-        "ciji/xixiangyuefu-001.ndjson": 200,
-        "ciji/xuxici-001.ndjson": 200,
         "ciji/yangshenciji-001.ndjson": 200,
         "ciji/yuanhaowenciji-001.ndjson": 200,
-        "ciji/yuhuci-001.ndjson": 200,
+        "ciji/huajianji-001.ndjson": 200,
+        "ciji/huajianji-002.ndjson": 200,
         "ciji/zunqianji-001.ndjson": 200,
+        "ciji/dongshanci-001.ndjson": 200,
+        "ciji/xixiangyuefu-001.ndjson": 200,
+        "ciji/shanzhongbaiyunci-001.ndjson": 200,
+        "ciji/yuhuci-001.ndjson": 200,
+        "ciji/qiaoge-001.ndjson": 200,
+        "ciji/houcunzhangduanju-001.ndjson": 200,
+        "ciji/xuxici-001.ndjson": 200,
         "ciji/_tail-01.ndjson": 200,
         "ciji/_tail-02.ndjson": 200,
         "ciji/_tail-03.ndjson": 200,
@@ -1739,7 +1717,7 @@
         "ciji/_tail-25.ndjson": 200,
         "ciji/_tail-26.ndjson": 200,
         "ciji/_tail-27.ndjson": 200,
-        "ciji/_tail-28.ndjson": 29
+        "ciji/_tail-28.ndjson": 138
       }
     },
     {
@@ -1832,7 +1810,7 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 60530,
+      "count": 60488,
       "shards": [
         "shiji/baijuyishiquanji-001.ndjson",
         "shiji/baijuyishiquanji-002.ndjson",
@@ -2167,7 +2145,7 @@
         "蘇東坡全集": 4617,
         "唐寅诗集": 295,
         "王冕诗文集": 714,
-        "王右丞集笺注": 480,
+        "王右丞集笺注": 439,
         "婉约词": 487,
         "先秦汉魏晋南北朝诗": 6790,
         "谢榛诗集": 274,
@@ -2183,7 +2161,7 @@
         "阮籍诗全集": 99,
         "谢朓全集": 186,
         "谢灵运诗全集": 87,
-        "陶渊明诗全集": 170,
+        "陶渊明诗全集": 169,
         "岑参集": 162,
         "陶渊明集": 119,
         "徐贲诗选集": 143,
@@ -2623,7 +2601,7 @@
         "shiji/wangmianshiwenji-002.ndjson": 200,
         "shiji/wangmianshiwenji-003.ndjson": 200,
         "shiji/wangyouchengjijianzhu-001.ndjson": 200,
-        "shiji/wangyouchengjijianzhu-002.ndjson": 200,
+        "shiji/wangyouchengjijianzhu-002.ndjson": 198,
         "shiji/wanyueci-001.ndjson": 200,
         "shiji/wanyueci-002.ndjson": 200,
         "shiji/xianqinhanweijinnanbeichaoshi-001.ndjson": 200,
@@ -2711,7 +2689,7 @@
         "shiji/_tail-11.ndjson": 200,
         "shiji/_tail-12.ndjson": 200,
         "shiji/_tail-13.ndjson": 200,
-        "shiji/_tail-14.ndjson": 200,
+        "shiji/_tail-14.ndjson": 161,
         "shiji/_tail-15.ndjson": 200,
         "shiji/_tail-16.ndjson": 200,
         "shiji/_tail-17.ndjson": 200,
@@ -2725,7 +2703,7 @@
         "shiji/_tail-25.ndjson": 200,
         "shiji/_tail-26.ndjson": 200,
         "shiji/_tail-27.ndjson": 200,
-        "shiji/_tail-28.ndjson": 130
+        "shiji/_tail-28.ndjson": 129
       }
     },
     {

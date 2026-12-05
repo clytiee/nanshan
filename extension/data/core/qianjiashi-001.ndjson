@@ -3,6 +3,7 @@
 {"id":"38b7c7a9ea","title":"送郭司仓","author":"王昌龄","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["映门淮水绿，","留骑主人心。","明月随良掾，","春潮夜夜深。"],"linesPerStanza":2}
 {"id":"c5a864388c","title":"洛阳道","author":"储光羲","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["大道直如发，","春来佳气多。","五陵贵公子，","双双呜玉珂。"],"linesPerStanza":2}
 {"id":"644d88897b","title":"独坐敬亭山","author":"李白","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["众鸟高飞尽，","孤云独去闲。","相看两不厌，","只有敬亭山。"],"linesPerStanza":2}
+{"id":"efecc2a5ef","title":"登鹳雀楼","author":"王之涣","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["白日依山尽，","黄河入海流。","欲穷千里目，","更上一层楼。"],"linesPerStanza":2}
 {"id":"36898f0b8a","title":"观永乐公主入番","author":"孙逖","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["边地莺花少，","年来未觉新。","美人天上落，","龙塞始应春。"],"linesPerStanza":2}
 {"id":"8ccd200720","title":"伊州歌","author":"金昌绪","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["打起黄莺儿，","莫教枝上啼。","啼时惊妾梦，","不得到辽西。"],"linesPerStanza":2}
 {"id":"99fe3c1f13","title":"左掖梨花","author":"丘为","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["冷艳全欺雪，","余香乍入衣。","春风且莫定，","吹向玉阶飞。"],"linesPerStanza":2}
@@ -23,6 +24,7 @@
 {"id":"482aef4be8","title":"秋日湖上","author":"薛莹","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["落日五湖游，","烟波处处愁。","浮沉千古事，","谁与问东流。"],"linesPerStanza":2}
 {"id":"9c18c9023c","title":"宫中题","author":"李昂","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["辇路生秋草，","上林花满枝。","凭高何限意，","无复侍臣知。"],"linesPerStanza":2}
 {"id":"f80a747bcf","title":"汾上惊秋","author":"苏颋","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["北风吹白云，","万里渡河汾。","心绪逢摇落，","秋声不可闻。"],"linesPerStanza":2}
+{"id":"2f9ba5280d","title":"寻隐者不遇","author":"贾岛","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["松下问童子，","言师采药去。","只在此山中，","云深不知处。"],"linesPerStanza":2}
 {"id":"85a160c0b3","title":"蜀道后期","author":"张说","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["客心争日月，","来往预期程。","秋风不相待，","先至洛阳城。"],"linesPerStanza":2}
 {"id":"f78759fe7d","title":"静夜思","author":"李白","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["床前明月光，","疑是地上霜。","举头望明月，","低头思故乡。"],"linesPerStanza":2}
 {"id":"868634459a","title":"秋浦歌","author":"李白","dynasty":"唐","genre":"五言绝句","collection":"千家诗","lines":["白发三千丈，","离愁似个长。","不知明镜里，","何处得秋霜。"],"linesPerStanza":2}
@@ -41,17 +43,25 @@
 {"id":"2191d69d16","title":"春夜别友人","author":"陈子昂","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["银烛吐青烟，","金尊对绮筵。","离堂思琴瑟，","别路绕山川。","明月悬高树，","长河没晓天。","悠悠洛阳道，","此会在何年。"],"linesPerStanza":2}
 {"id":"cf4199d051","title":"长宁公主东庄侍宴","author":"李峤","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["别业临青甸，","鸣銮降紫霄。","长筵鹓鹭集，","仙管凤凰调。","树接南山近，","烟含北渚遥。","承恩咸已醉，","恋赏未还镳。"],"linesPerStanza":2}
 {"id":"01a4b2d09c","title":"恩赐丽正殿书院赐宴应制得林字","author":"张说","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["东壁图书府，","西园翰墨林。","诵诗闻国政，","讲易见天心。","位窃和羹重，","恩叨醉酒深。","载歌春兴曲，","情竭为知音。"],"linesPerStanza":2}
+{"id":"b1257e1f2e","title":"送友人","author":"李白","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["青山横北郭，","白水绕东城。","此地一为别，","孤篷万里征。","浮云游子意，","落日故人情。","挥手自兹去，","萧萧斑马鸣。"],"linesPerStanza":2}
 {"id":"530b5ffde7","title":"送友人入蜀","author":"李白","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["见说蚕丛路，","崎岖不易行。","山从人面起，","云傍马头生。","芳树笼秦栈，","春流绕蜀城。","升沈应已定，","不必问君平。"],"linesPerStanza":2}
+{"id":"81f204fa69","title":"次北固山下","author":"王湾","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["客路青山外，","行舟绿水前。","潮平两岸阔，","风正一帆悬。","海日生残夜，","江春入旧年。","乡书何处达，","归雁洛阳边。"],"linesPerStanza":2}
 {"id":"821b3aff89","title":"苏氏别业","author":"祖咏","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["别业居幽处，","到来生隐心。","南山当户牖，","澧水映园林。","竹覆经冬雪，","庭昏未夕阴。","寥寥人境外，","闲坐听春禽。"],"linesPerStanza":2}
+{"id":"7873720ec2","title":"春宿左省","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["花隐掖垣暮，","啾啾栖鸟过。","星临万户动，","月傍九霄多。","不寝听金钥，","因风想玉坷。","明朝有封事，","数问夜如何？"],"linesPerStanza":2}
 {"id":"88eb7619ed","title":"题玄武禅师屋壁","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["何年顾虎头，","满壁画沧州。","赤日石林气，","青天江海流。","锡飞常近鹤，","杯渡不惊鸥。","似得庐山路，","真随惠远游。"],"linesPerStanza":2}
+{"id":"4c51a9f6d0","title":"终南山","author":"王维","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["太乙近天都，","连山到海隅。","白云回望合，","青霭入看无。","分野中峰变，","阴晴众壑殊。","欲投何处宿，","隔水问樵夫。"],"linesPerStanza":2}
 {"id":"9f8408bdea","title":"登总持阁","author":"岑参","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["高阁逼诸天，","登临近日边。","晴开万井树，","愁看五陵烟。","槛外低秦岭，","窗中小渭川。","早知清净理，","常愿奉金仙。"],"linesPerStanza":2}
+{"id":"651a057f88","title":"寄左省杜拾遗","author":"岑参","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["联步趋丹陛，","分曹限紫薇。","晓随天仗入，","暮惹御香归。","白发悲花落，","青云羡鸟飞。","圣朝无阙事，","自觉谏书稀。"],"linesPerStanza":2}
 {"id":"74a6fda0c9","title":"登兖州城楼","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["东郡趋庭日，","南楼纵目初。","浮云连海岱，","平野入青徐。","孤嶂秦碑在，","荒城鲁殿余。","从来多古意，","临眺独踌躇。"],"linesPerStanza":2}
+{"id":"9cc8676782","title":"杜少府之任蜀州","author":"王勃","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["城阙辅三秦，","风烟望五津。","与君离别意，","同是宦游人。","海内存知己，","天涯若比邻。","无为在歧路，","儿女共沾巾。"],"linesPerStanza":2}
 {"id":"e93dd6dd36","title":"送崔融","author":"杜审言","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["君王行出将，","书记远从征。","祖帐连河阙，","军麾动洛城。","旌旗朝朔气，","笳吹夜边声。","坐觉烟尘少，","秋风古北平。"],"linesPerStanza":2}
 {"id":"669015323a","title":"扈从登封途中作","author":"宋之问","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["帐殿郁崔嵬，","仙游实壮哉！","晓云连幕卷，","夜火杂星回。","谷暗千旗出，","山鸣万乘来。","扈从良可赋，","终乏掞天才。"],"linesPerStanza":2}
 {"id":"483f672ade","title":"题义公禅房","author":"孟浩然","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["义公习禅寂，","结宇依空林。","户外一峰秀，","阶前众壑深。","夕阳连雨足，","空翠落庭阴。","看取莲花净，","方知不染心。"],"linesPerStanza":2}
 {"id":"f9be7b665e","title":"醉后赠张九旭","author":"高适","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["世上漫相识，","此翁殊不然。","兴来书自圣，","醉后语尤颠。","白发老闲事，","青云在目前。","床头一壶酒，","能更几回眠。"],"linesPerStanza":2}
 {"id":"979e88f38c","title":"玉台观","author":"高适","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["浩劫因王造，","平台访古游。","彩云萧史驻，","文字鲁恭留。","宫阙通群帝，","乾坤到十洲。","人传有笙鹤，","时过北山头。"],"linesPerStanza":2}
 {"id":"a1fa3bc070","title":"观李固请司马弟山水图","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["方丈浑连水，","天台总映云。","人间长见画，","老去限空闻。","范蠡舟偏小，","王乔鹤不群。","此生随万物，","何处出尘氛。"],"linesPerStanza":2}
+{"id":"01aa3f24c7","title":"旅夜书怀","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["细草微风岸，","危樯独夜舟。","星垂平野阔，","月涌大江流。","名岂文章著，","官因老病休。","飘飘何所似，","天地一沙鸥。"],"linesPerStanza":2}
+{"id":"89fd47da8d","title":"登岳阳楼","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["昔闻洞庭水，","今上岳阳楼。","吴楚东南坼，","乾坤日月浮。","亲朋无一字，","老病有孤舟。","戎马关山北，","凭轩涕泗流。"],"linesPerStanza":2}
 {"id":"daa781c475","title":"江南旅情","author":"祖咏","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["楚山不可极，","归路但萧条。","海色晴看雨，","江声夜听潮。","剑留南斗近，","书寄北风遥。","为报空潭橘，","无媒寄洛桥。"],"linesPerStanza":2}
 {"id":"8ac8be30cc","title":"宿龙兴寺","author":"綦毋潜","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["香刹夜忘归，","松清古殿扉。","灯明方丈室，","珠系比丘衣。","白日传心净，","青莲喻法微。","天花落不尽，","处处鸟衔飞。"],"linesPerStanza":2}
 {"id":"4fc4ff57a4","title":"破山寺后禅院","author":"常建","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["清晨入古寺，","初日照高林。","曲径通幽处，","禅房花木深。","山光悦鸟性，","潭影空人心。","万籁此俱寂，","惟闻钟磬音。"],"linesPerStanza":2}
@@ -59,10 +69,12 @@
 {"id":"36ab32364f","title":"圣果寺","author":"释处默","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["路自中峰上，","盘回出薜萝。","到江吴地尽，","隔岸越山多。","古木丛青蔼，","遥天浸白波。","下方城郭近，","钟磬杂笙歌。"],"linesPerStanza":2}
 {"id":"b5656c4fe2","title":"野望","author":"王绩","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["东皋薄暮望，","徙倚欲何依。","树树皆秋色，","山山惟落晖。","牧人驱犊返，","猎马带禽归。","相顾无相识，","长歌怀采薇。"],"linesPerStanza":2}
 {"id":"f60b5bd9ed","title":"送著作佐郎崔融等从梁王东征","author":"陈子昂","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["金天方肃杀，","白露始专征。","王师非乐战，","之子慎佳兵。","海气侵南部，","边风扫北平。","莫卖卢龙塞，","归邀麟阁名。"],"linesPerStanza":2}
-{"id":"c66c6fad8c","title":"携妓纳凉晚际遇雨","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["[object Object]","[object Object]"]}
+{"id":"54098de992","title":"携妓纳凉晚际遇雨 其一","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["落日放船好，","轻风生浪迟。","竹深留客处，","荷净纳凉时。","公子调冰水，","佳人雪藕丝。","片云头上黑，","应是雨催诗。"],"linesPerStanza":2}
+{"id":"344f42c85c","title":"携妓纳凉晚际遇雨 其二","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["雨来沾席上，","风急打船头。","越女红裙湿，","燕姬翠黛愁。","缆侵堤柳系，","幔卷浪花浮。","归路翻萧飒，","陂塘五月秋。"],"linesPerStanza":2}
 {"id":"1f3e416830","title":"宿云门寺阁","author":"孙逖","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["香阁东山下，","烟花象外幽。","悬灯千嶂夕，","卷幔五湖秋。","画壁余鸿雁，","纱窗宿斗牛。","更疑天路近，","梦与白云游。"],"linesPerStanza":2}
 {"id":"1ea385eacd","title":"秋登宣城谢眺北楼","author":"李白","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["江城如画里，","山晚望晴空。","两水夹明镜，","双桥落彩虹。","人烟寒橘柚，","秋色老梧桐。","谁念北楼上，","临风怀谢公。"],"linesPerStanza":2}
 {"id":"45123d74f4","title":"临洞庭","author":"孟浩然","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["八月湖水平，","涵虚混太清。","气蒸云梦泽，","波撼岳阳城。","欲济无舟楫，","端居耻圣明。","坐观垂钓者，","徒有羡鱼情。"],"linesPerStanza":2}
+{"id":"6ce65ac07d","title":"过香积寺","author":"王维","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["不知香积寺，","数里入云峰。","古木无人径，","深山何处钟。","泉声咽危石，","日色冷青松。","薄暮空潭曲，","安禅制毒龙。"],"linesPerStanza":2}
 {"id":"23cc34fc26","title":"送郑侍御谪闽中","author":"高适","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["谪去君无恨，","闽中我旧过。","大都秋雁少，","只是夜猿多。","东路云山合，","南天瘴疠和。","自当逢雨露，","行矣顺风波。"],"linesPerStanza":2}
 {"id":"16a0193b50","title":"秦州杂诗","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["凤林戈未息，","鱼海路常难。","候火云峰峻，","悬军幕井干。","风连西极动，","月过北庭寒。","故老思飞将，","何时议筑坛。"],"linesPerStanza":2}
 {"id":"e7ae537d1d","title":"禹庙","author":"杜甫","dynasty":"唐","genre":"五言律诗","collection":"千家诗","lines":["禹庙空山里，","秋风落日斜。","荒庭垂橘柚，","古屋画龙蛇。","云气生虚壁，","江深走白沙。","早知乘四载，","疏凿控三巴。"],"linesPerStanza":2}
@@ -80,7 +92,8 @@
 {"id":"756f10c7d3","title":"上元侍宴","author":"苏轼","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["淡月疏星绕建章，","仙风吹下御炉香。","侍臣鹄立通明殿，","一朵红云捧玉皇。"],"linesPerStanza":2}
 {"id":"39fc140616","title":"立春偶成","author":"张栻","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["律回岁晚冰霜少，","春到人间草木知。","便觉眼前生意满，","东风吹水绿参差。"],"linesPerStanza":2}
 {"id":"b66067e33a","title":"打球图","author":"晁无咎","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["阊阖千门万户开，","三郎沉醉打球回。","九龄已老韩休死，","无复明朝谏疏来。"],"linesPerStanza":2}
-{"id":"2a34e85132","title":"宫词","author":"林洪","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["[object Object]","[object Object]"]}
+{"id":"758efad399","title":"宫词 其一","author":"林洪","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["金殿当头紫阁重，","仙人掌上玉芙蓉。","太平天子朝元日，","五色云车驾六龙。"],"linesPerStanza":2}
+{"id":"032cfaac46","title":"宫词 其二","author":"林洪","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["殿上衮衣明日月，","砚中旗影动龙蛇。","纵横礼乐三千字，","独对丹墀日未斜。"],"linesPerStanza":2}
 {"id":"164577d5f6","title":"咏华清宫","author":"王建","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["行尽江南数十程，","晓风残月入华清。","朝元阁上西风急，","都入长杨作雨声。"],"linesPerStanza":2}
 {"id":"d8b7fca1d7","title":"清平调词","author":"李白","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["云想衣裳花想容，","春风拂槛露华浓。","若非群玉山头见，","会向瑶台月下逢。"],"linesPerStanza":2}
 {"id":"43a80e3739","title":"题邸间壁","author":"郑会","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["酴醿香梦怯春寒，","翠掩重门燕子闲。","敲断玉钗红烛冷，","计程应说到常山。"],"linesPerStanza":2}
@@ -89,6 +102,7 @@
 {"id":"0fad4c6beb","title":"清明","author":"王禹偁","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["无花无酒过清明，","兴味萧然似野僧。","昨日邻家乞新火，","晓窗分与读书灯。"],"linesPerStanza":2}
 {"id":"4b087d8e96","title":"清明","author":"杜牧","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["清明时节雨纷纷，","路上行人欲断魂。","借问酒家何处有，","牧童遥指杏花村。"],"linesPerStanza":2}
 {"id":"5147d6ce0a","title":"社日","author":"张演","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["鹅湖山下稻粱肥，","豚栅鸡栖对掩扉。","桑柘影斜春社散，","家家扶得醉人归。"],"linesPerStanza":2}
+{"id":"a6eec1457a","title":"寒食","author":"韩翃","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["春城无处不飞花，","寒食东风御柳斜。","日暮汉宫传蜡烛，","轻烟散入五侯家。"],"linesPerStanza":2}
 {"id":"a422ee2ff5","title":"江南春","author":"杜牧","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["千里莺啼绿映红，","水村山郭酒旗风。","南朝四百八十寺，","多少楼台烟雨中。"],"linesPerStanza":2}
 {"id":"afe3a6e92f","title":"上高侍郎","author":"高蟾","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["天上碧桃和露种，","日边红杏倚云栽。","芙蓉生在秋江上，","不向东风怨未开。"],"linesPerStanza":2}
 {"id":"1e068a627b","title":"绝句","author":"僧志安","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["古木阴中系短篷，","杖藜扶我过桥东。","沾衣欲湿杏花雨，","吹面不寒杨柳风。"],"linesPerStanza":2}
@@ -99,6 +113,7 @@
 {"id":"65279d38e5","title":"庆全庵桃花","author":"谢枋得","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["寻得桃源好避秦，","桃红又是一年春。","花飞莫遣随流水，","怕有渔郎来问津。"],"linesPerStanza":2}
 {"id":"39cf9401c3","title":"玄都观桃花","author":"刘禹锡","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["紫陌红尘拂面来，","无人不道看花回。","玄都观里桃千树，","尽是刘郎去后栽。"],"linesPerStanza":2}
 {"id":"81b74107e6","title":"再游玄都观","author":"刘禹锡","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["百亩庭中半是苔，","桃花净尽菜花开。","种桃道士归何处，","前度刘郎今又来。"],"linesPerStanza":2}
+{"id":"faa41cc7fe","title":"滁州西涧","author":"韦应物","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["独怜幽草涧边生，","上有黄鹂深树鸣。","春潮带雨晚来急，","野渡无人舟自横。"],"linesPerStanza":2}
 {"id":"13ed39b47b","title":"花影","author":"苏轼","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["重重叠叠上瑶台，","几度呼童扫不开。","刚被太阳收拾去，","却教明月送将来。"],"linesPerStanza":2}
 {"id":"5ed4796977","title":"北山","author":"王安石","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["北山输绿涨横陂，","直堑回塘滟滟时。","细数落花因坐久，","缓寻芳草得归迟。"],"linesPerStanza":2}
 {"id":"c669a1c511","title":"湖上","author":"徐元杰","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["花开红树乱莺啼，","草长平湖白鹭飞。","风日晴和人意好，","夕阳箫鼓几船归。"],"linesPerStanza":2}
@@ -150,11 +165,13 @@
 {"id":"6870fd8307","title":"泛舟","author":"朱熹","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["昨夜江边春水生，","艨艟巨舰一毛轻。","向来枉费推移力，","此日中流自在行。"],"linesPerStanza":2}
 {"id":"bcb53d9777","title":"冷泉亭","author":"林稹","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["一泓清可沁诗脾，","冷暖年来只自知。","流出西湖载歌舞，","回头不似在山时。"],"linesPerStanza":2}
 {"id":"0999b19693","title":"冬景","author":"苏轼","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["荷尽已无擎雨盖，","菊残犹有傲霜枝。","一年好景君须记，","最是橙黄橘绿时。"],"linesPerStanza":2}
+{"id":"4d86ecef24","title":"枫桥夜泊","author":"张继","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["月落乌啼霜满天，","江枫渔火对愁眠。","姑苏城外寒山寺，","夜半钟声到客船。"],"linesPerStanza":2}
 {"id":"32a3777459","title":"寒夜","author":"杜小山","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["寒夜客来茶当酒，","竹炉汤沸火初红。","寻常一样窗前月，","才有梅花便不同。"],"linesPerStanza":2}
 {"id":"f48d8f5a93","title":"霜月","author":"李商隐","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["初闻征雁已无蝉，","百尺楼台水接天。","青女素娥俱耐冷，","月中霜里斗婵娟。"],"linesPerStanza":2}
 {"id":"6b83dbb7da","title":"梅","author":"王淇","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["不受尘埃半点侵，","竹篱茅舍自甘心。","只因误识林和靖，","惹得诗人说到今。"],"linesPerStanza":2}
 {"id":"257d03a1d9","title":"早春","author":"白玉蟾","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["南枝才放两三花，","雪里吟香弄粉些。","淡淡著烟浓著月，","深深笼水浅笼沙。"],"linesPerStanza":2}
-{"id":"f4fd10c486","title":"雪梅","author":"卢梅坡","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["[object Object]","[object Object]"]}
+{"id":"4b7b08bbd5","title":"雪梅 其一","author":"卢梅坡","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["梅雪争春未肯降，","骚人阁笔费评章。","梅须逊雪三分白，","雪却输梅一段香。"],"linesPerStanza":2}
+{"id":"f857fc6e8e","title":"雪梅 其二","author":"卢梅坡","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["有梅无雪不精神，","有雪无诗俗了人。","日暮诗成天又雪，","与梅井作十分春。"],"linesPerStanza":2}
 {"id":"a58cfa0968","title":"答钟弱翁","author":"牧童","dynasty":"宋","genre":"七言绝句","collection":"千家诗","lines":["草铺横野六七里，","笛弄晚风三四声。","归来饱饭黄昏后，","不脱蓑衣卧月明。"],"linesPerStanza":2}
 {"id":"aa16e6a5f2","title":"秦淮夜泊","author":"杜牧","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["烟笼寒水月笼沙，","夜泊秦淮近酒家。","商女不知亡国恨，","隔江犹唱后庭花。"],"linesPerStanza":2}
 {"id":"152f9c816f","title":"归雁","author":"钱起","dynasty":"唐","genre":"七言绝句","collection":"千家诗","lines":["潇湘何事等闲回，","水碧沙明两岸苔。","二十五弦弹夜月，","不胜清怨却飞来。"],"linesPerStanza":2}
@@ -174,27 +191,10 @@
 {"id":"1d771dfd06","title":"清明","author":"高菊卿","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["南北山头多墓田，","清明祭扫各纷然。","纸灰飞作白蝴蝶，","泪血染成红杜鹃。","日落狐狸眠冢上，","夜归儿女笑灯前。","人生有酒须当醉，","一滴何曾到九泉。"],"linesPerStanza":2}
 {"id":"1eb523c407","title":"郊行即事","author":"程颢","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["芳原绿野恣行时，","春入遥山碧四围。","兴逐乱红穿柳巷，","困临流水坐苔矶。","莫辞盏酒十分劝，","只恐风花一片飞。","况是清明好天气，","不妨游衍莫忘归。"],"linesPerStanza":2}
 {"id":"f0a8a0851e","title":"秋千","author":"僧惠洪","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["画架双裁翠络偏，","佳人春戏小楼前。","飘扬血色裙拖地，","断送玉容人上天。","花皮润沾红杏雨，","彩绳斜挂绿杨烟。","下来闲处从容立，","疑是蟾宫谪神仙。"],"linesPerStanza":2}
-{"id":"3d00ef36cc","title":"曲江对酒","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["[object Object]","[object Object]"]}
+{"id":"c63c7a282c","title":"曲江对酒 其一","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["一片花飞减却春，","风飘万点正愁人。","且看欲尽花经眼，","莫厌伤多酒入唇。","江上小堂巢翡翠，","苑边高冢卧麒麟。","细推物理须行乐，","何用浮名绊此身。"],"linesPerStanza":2}
+{"id":"76e2237b4d","title":"曲江对酒 其二","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["朝回日日典春衣，","每日江头尽醉归。","酒债寻常行处有，","人生七十古来稀。","穿花蛱蝶深深见，","点水蜻蜓款款飞。","传与风光共流转，","暂时相赏莫相违。"],"linesPerStanza":2}
 {"id":"49ecb14ad2","title":"黄鹤楼","author":"崔颢","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["昔人已乘黄鹤去，","此地空余黄鹤楼。","黄鹤一去不复返，","白云千载空悠悠。","晴川历历汉阳树，","芳草萋萋鹦鹉州。","日暮乡关何处是，","烟波江上使人愁。"],"linesPerStanza":2}
 {"id":"4fb1141812","title":"旅怀","author":"崔涂","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["水流花谢两无情，","送尽东风过楚城。","蝴蝶梦中家万里，","杜鹃枝上月三更。","故园书动经年绝，","华发春催两鬓生。","自是不归归便得，","五湖烟景有谁争。"],"linesPerStanza":2}
 {"id":"59f2f609b1","title":"答李儋","author":"韦应物","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["去年花里逢君别，","今日花开又一年。","世事茫茫难自料，","春愁黯黯独成眠。","身多疾病思田里，","邑有流亡愧俸钱。","闻道欲来相问讯，","西楼望月几回圆。"],"linesPerStanza":2}
 {"id":"4b339b330a","title":"江村","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["清江一曲抱村流，","长夏江村事事幽。","自去自来梁上燕，","相亲相近水中鸥。","老妻画纸为棋局，","稚子敲针作钓钩。","多病所须惟药物，","微躯此外更何求。"],"linesPerStanza":2}
 {"id":"d2ef9609ab","title":"夏日","author":"张文潜","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["长夏江村风日清，","檐牙燕雀已生成。","蝶衣晒粉花枝午，","蛛网添丝屋角晴。","落落疏廉邀月影，","嘈嘈虚枕纳溪声。","久斑两鬓如霜雪，","直欲樵渔过此生。"],"linesPerStanza":2}
-{"id":"98473c88d2","title":"新竹","author":"陆游","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["插棘编篱谨护持，","养成寒碧映涟漪。","清风掠地秋先到，","赤日行天午不知。","解箨时闻声簌簌，","放梢初见影离离。","归闲我欲频来此，","枕簟仍教到处随。"],"linesPerStanza":2}
-{"id":"18f51b78a0","title":"偶成","author":"程颢","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["闲来无事不从容，","睡觉东窗日已红。","万物静观皆自得，","四时佳兴与人同。","道通天地有形外，","思入风云变态中。","富贵不淫贫贱乐，","男儿到此是豪雄。"],"linesPerStanza":2}
-{"id":"e60e2d86c3","title":"表兄话旧","author":"窦叔向","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["夜合花开香满庭，","夜深微雨醉初醒。","远书珍重何由达，","旧事凄凉不可听。","去日儿童皆长大，","昔年亲友半凋零。","明朝又是孤舟别，","愁见河桥酒幔青。"],"linesPerStanza":2}
-{"id":"de132170a8","title":"游月陂","author":"程颢","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["月坡堤上四徘徊，","北有中天百尺台。","万物已随秋气改，","一樽聊为晚凉开。","水心云影闲相照，","林下泉声静自来。","世事无端何足计，","但逢佳节约重陪。"],"linesPerStanza":2}
-{"id":"12a2efedcb","title":"秋兴八首","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["[object Object]","[object Object]","[object Object]","[object Object]"]}
-{"id":"f99309c503","title":"月夜舟中","author":"戴复古","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["满船明月浸虚空，","绿水无痕夜气冲。","诗思浮沉樯影里，","梦魂摇拽橹声中。","星辰冷落碧潭水，","鸿雁悲鸣红蓼风。","数点渔灯依古岸，","断桥垂露滴梧桐。"],"linesPerStanza":2}
-{"id":"e6150b1368","title":"长安秋望","author":"赵嘏","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["云物凄凉拂署流，","汉家宫阙动高秋。","残星几点雁横塞，","长笛一声人倚楼。","紫艳半开篱菊静，","红衣落尽渚莲愁。","鲈鱼正美不归去，","空戴南冠学楚囚。"],"linesPerStanza":2}
-{"id":"c88656b05a","title":"新秋","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["火云犹未敛奇峰，","欹枕初惊一叶风。","几处园林萧瑟里，","谁家砧杵寂寥中。","蝉声断续悲残月，","萤焰高低照暮空。","赋就金门期再献，","夜深搔首叹飞蓬。"],"linesPerStanza":2}
-{"id":"4901957cf1","title":"中秋","author":"李朴","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["皓魄当空宝镜升，","云间仙籁寂无声。","平分秋色一轮满，","长伴云衢千里明。","狡兔空从弦外落，","妖蟆休向眼前生。","灵槎拟约同携手，","更待银河澈底清。"],"linesPerStanza":2}
-{"id":"1f50fc6ebc","title":"九日蓝耕会饮","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["老去悲秋强自宽，","兴来今日尽君欢。","羞将短发还吹帽，","笑倩旁人为正冠。","蓝水远从千涧落，","玉山高并两峰寒。","明年此会知谁健，","醉把茱萸仔细看。"],"linesPerStanza":2}
-{"id":"abed8794b9","title":"秋思","author":"陆游","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["利欲驱人万火牛，","江湖浪迹一沙鸥。","日长似岁闲方觉，","事大如天醉亦休。","砧杵敲残深巷月，","梧桐摇落故园秋。","欲舒老眼无高处，","安得元龙百尺楼。"],"linesPerStanza":2}
-{"id":"258b3b1cb0","title":"与朱山人","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["锦里先生乌角巾，","园收芋栗未全贫。","惯看宾客儿童喜，","得食阶除鸟雀驯。","秋水才深四五尺，","野航恰受两三人。","白沙翠竹江村暮，","相送柴门月色新。"],"linesPerStanza":2}
-{"id":"4933b48577","title":"闻笛","author":"赵嘏","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["谁家吹笛画楼中，","断续声随断续风。","响遏行云横碧落，","清和冷月到帘栊。","兴来三弄有桓子，","赋就一篇怀马融。","曲罢不知人在否，","余音嘹亮尚飘空。"],"linesPerStanza":2}
-{"id":"a9e233cb44","title":"冬景","author":"刘克庄","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["晴窗早觉爱朝曦，","竹外秋声渐作威。","命仆安排新暖阁，","呼童熨贴旧寒衣。","叶浮嫩绿酒初熟，","橙切香黄蟹正肥。","蓉菊满园皆可羡，","赏心从此莫相违。"],"linesPerStanza":2}
-{"id":"2645891cde","title":"冬至","author":"杜甫","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["天时人事日相催，","冬至阳生春又来。","刺绣五纹添弱线，","吹葭六管动飞灰。","岸容待腊将舒柳，","山意冲寒欲放梅。","云物不殊乡国异，","教儿且覆掌中杯。"],"linesPerStanza":2}
-{"id":"914ae349f2","title":"梅花","author":"林逋","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["众芳摇落独鲜妍，","占断风情向小园。","疏影横斜水清浅，","暗香浮动月黄昏。","霜禽欲下先偷眼，","粉蝶如知合断魂。","幸有微吟可相狎，","不须檀板共金樽。"],"linesPerStanza":2}
-{"id":"f3a7824abd","title":"左迁至蓝关示侄孙湘","author":"韩愈","dynasty":"唐","genre":"七言律诗","collection":"千家诗","lines":["一封朝奏九重天，","夕贬潮阳路八千。","本为圣朝除弊政，","敢将衰朽惜残年。","云横秦岭家何在，","雪拥蓝关马不前。","知汝远来应有意，","好收吾骨瘴江边。"],"linesPerStanza":2}
-{"id":"7e83a914c8","title":"干戈","author":"王中","dynasty":"宋","genre":"七言律诗","collection":"千家诗","lines":["干戈未定欲何之，","一事无成两鬓丝。","踪迹大纲王粲传，","情怀小样杜陵诗。","鹡鸰音断人千里，","乌鹊巢寒月一枝。","安得中山千日酒，","酩然直到太平时。"],"linesPerStanza":2}

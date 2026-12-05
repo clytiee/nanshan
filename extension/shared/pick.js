@@ -287,9 +287,12 @@ const OK_PUNCT = new Set('，。、！？；：…—“”‘’「」『』·�
 const HAN_CHAR = /^\p{Script=Han}$/u;
 
 function badCharCount(item) {
+  // 标题含「犯」（犯调、集曲之类）时，正文里的书名号《》不算杂字
+  const skipBook = String(item && item.title || '').includes('犯');
   let n = 0;
   for (const ch of rawText(item)) {
     if (OK_PUNCT.has(ch) || HAN_CHAR.test(ch)) continue;
+    if (skipBook && (ch === '《' || ch === '》')) continue;
     n++;
   }
   return n;

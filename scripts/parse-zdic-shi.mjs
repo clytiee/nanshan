@@ -105,6 +105,14 @@ function extractVolDynasty(html) {
   return VOL_DYNASTY_FIX[d[1]] || d[1];
 }
 
+/** 整卷不是诗词、但版式与正文相同的附录页：按诗题/诗句解析会产出成批假诗。
+ *  1115《王右丞集笺注》的附录二「诗评五十二则」、附录三「画录一百十九则」、
+ *  附录四「右丞年谱」都是汇编/年表而非作品，整卷跳过；
+ *  已落库的记录由 scripts/fix-1115-appendix.mjs 清除。 */
+const SKIP_VOL = {
+  1115: new Set(['32972', '32973', '32974']),
+};
+
 function parseBook(book) {
   const poems = [];
   let cur = null;
@@ -130,6 +138,7 @@ function parseBook(book) {
   };
 
   for (const vol of book.vols) {
+    if (SKIP_VOL[book.id]?.has(String(vol))) continue;
     const f = path.join(RAW, `${book.id}-${vol}.html`);
     if (!fs.existsSync(f)) continue;
     inUnpunct = false;

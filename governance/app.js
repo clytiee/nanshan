@@ -14,8 +14,12 @@
   let sourceToken = null;
   const selectedGroups = new Set();
   const selectedPools = new Set();
+  const excludedPools = new Set();
+  const excludedColls = new Set();
+  const WHY_LABELS = [['blocked', '黑名单'], ['missing', '缺字'], ['long', '超长'], ['junk', '杂字']];
+  const selectedWhys = new Set();
 
-  const TEXT_FIELDS = ['collection', 'q', 'title', 'author', 'preface', 'body', 'note', 'titleNote'];
+  const TEXT_FIELDS = ['id', 'collection', 'q', 'title', 'author', 'preface', 'body', 'note', 'titleNote'];
   const LEN_FIELDS = ['titleMin', 'titleMax', 'bodyMin', 'bodyMax', 'totalMin', 'totalMax'];
 
   /* 与后端 split_keywords 一致：空格/逗号/分号分词，双引号保留空格 */  function splitKeywords(s) {
@@ -33,7 +37,7 @@
 
   function allKeywords() {
     const set = new Set();
-    for (const f of TEXT_FIELDS) for (const k of splitKeywords($('f-' + f).value)) set.add(k);
+    for (const f of TEXT_FIELDS) if (f !== 'id') for (const k of splitKeywords($('f-' + f).value)) set.add(k);
     return [...set].sort((a, b) => b.length - a.length);
   }
 
@@ -110,10 +114,28 @@
     $('pool-summary').textContent = selectedPools.size ? `已选 ${selectedPools.size}` : '';
   }
 
-  function collectQuery() {
-    const p = new URLSearchParams();
+  function renderWhys() {
+    $('f-why').innerHTML = WHY_LABELS.map(([v, label]) =>
+      `<label class="check"><input type="checkbox" value="${v}" ${selectedWhys.has(v) ? 'checked' : ''}><span>${label}</span></label>`
+    ).join('');
+  }
+
+  function renderExcluded() {
+    const chips = [
+      ...[...excludedPools].map(v => ({ kind: 'pool', v, label: poolLabel(v) })),
+      ...[...excludedColls].map(v => ({ kind: 'coll', v, label: v })),
+    ];
+    $('excl-chips').innerHTML = chips.map(c =>
+      `<span class="chip" data-kind="${c.kind}" data-val="${esc(c.v)}" title="点击移除"><i>${c.kind === 'pool' ? '池' : '集子'}</i>${esc(c.label)}<b>×</b></span>`
+    ).join('');
+  }
+
+  function collectQuery() {    const p = new URLSearchParams();
     for (const g of selectedGroups) p.append('group', g);
     for (const k of selectedPools) p.append('pool', k);
+    for (const k of excludedPools) p.append('notPool', k);
+    for (const k of excludedColls) p.append('notColl', k);
+    for (const w of selectedWhys) p.append('why', w);
     for (const f of TEXT_FIELDS) {
       const v = $('f-' + f).value.trim();
       if (v) p.set(f, v);
@@ -123,11 +145,13 @@
       if (v !== '') p.set(f, v);
     }
     p.set('mode', mode);
-    if ($('f-onlyRandom').checked) {
-      p.set('onlyRandom', '1');
+    const pick = pickMode();
+    if (pick) {
+      p.set(pick === 'only' ? 'onlyRandom' : 'notRandom', '1');
       const lim = $('f-junkLimit').value.trim();
       if (lim !== '') p.set('junkLimit', lim);
     }
+    if ($('f-noParen').checked) p.set('noParen', '1');
     p.set('sort', $('f-sort').value);
     p.set('dir', sortDir);
     p.set('page', String(page));
@@ -148,12 +172,18 @@
     if (![...p.keys()].length) return false;
     for (const g of p.getAll('group')) selectedGroups.add(g);
     for (const k of p.getAll('pool')) selectedPools.add(k);
+    for (const k of p.getAll('notPool')) excludedPools.add(k);
+    for (const k of p.getAll('notColl')) excludedColls.add(k);
+    for (const w of p.getAll('why')) selectedWhys.add(w);
+    renderWhys();
+    renderExcluded();
     for (const f of TEXT_FIELDS.concat(LEN_FIELDS)) {
       if (p.has(f)) $('f-' + f).value = p.get(f);
     }
     if (p.get('mode') === 'any') mode = 'any';
-    $('f-onlyRandom').checked = p.get('onlyRandom') === '1';
+    setPickMode(p.get('onlyRandom') === '1' ? 'only' : (p.get('notRandom') === '1' ? 'not' : ''));
     if (p.has('junkLimit')) $('f-junkLimit').value = p.get('junkLimit');
+    $('f-noParen').checked = p.get('noParen') === '1';
     document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
     if (p.get('sort')) $('f-sort').value = p.get('sort');
     if (p.get('dir') === 'desc') sortDir = 'desc';
@@ -170,7 +200,6 @@
     saveState();
     pushCollHistory($('f-collection').value);
     renderCollList();
-    const t0 = performance.now();
     setSearching(true);
     try {
       const r = await api('/api/search?' + p.toString());
@@ -215,9 +244,10 @@
         <td class="note"><div class="note-t">${hl(r.note || '')}</div></td>
         <td><div class="snippet">${hl(r.bodySnippet.replace(/\r?\n/g, ''))}</div></td>
         <td><span class="tag">${hl(r.group)}</span></td>
-        <td><span class="poolname">${hl(poolLabel(r.pool))}</span><span class="collname">${r.collection ? hl(r.collection) : '—'}</span></td>
+        <td class="poolcell"><span class="poolname">${hl(poolLabel(r.pool))}</span><button type="button" class="ex" data-ex="pool" data-val="${esc(r.pool)}" title="排除整个池">排除池</button><span class="collname">${r.collection ? hl(r.collection) : '—'}</span>${r.collection ? `<button type="button" class="ex" data-ex="coll" data-val="${esc(r.collection)}" title="排除这个集子">排除</button>` : ''}</td>
         <td>${hl(r.author) || '—'}</td>
         <td class="blk">${r.blocked ? '<span class="bltag">黑名单</span>' : ''}</td>
+        <td class="why">${(r.pickWhy || []).map(w => `<span class="wtag">${esc(w)}</span>`).join('')}</td>
         <td class="num">${r.titleLen}</td><td class="num">${r.bodyLen}</td><td class="num">${r.totalLen}</td>
         <td class="ops"><button type="button" class="op">编辑</button>${
           r.blocked ? '' : '<button type="button" class="op bl">拉黑</button>'}</td>
@@ -577,10 +607,15 @@
   $('reset').addEventListener('click', () => {
     $('filters').reset();
     selectedGroups.clear(); selectedPools.clear();
+    excludedPools.clear(); excludedColls.clear();
+    selectedWhys.clear(); renderWhys();
     mode = 'all';
+    sortDir = 'asc';
+    page = 1;
+    $('dir').textContent = '升序';
     try { localStorage.removeItem(STATE_KEY); } catch { /* ignore */ }
     document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === 'all'));
-    renderPools(); search(true);
+    renderFacets(); renderExcluded(); renderCollList(); search(true);
   });
   $('f-group').addEventListener('change', e => {
     e.target.checked ? selectedGroups.add(e.target.value) : selectedGroups.delete(e.target.value);
@@ -591,7 +626,33 @@
     $('pool-summary').textContent = selectedPools.size ? `已选 ${selectedPools.size}` : '';
   });
   $('f-pool-filter').addEventListener('input', renderPools);
-  $('f-onlyRandom').addEventListener('change', () => search(true));
+  $('rows').addEventListener('click', e => {
+    const b = e.target.closest('button.ex'); if (!b) return;
+    const v = b.dataset.val; if (!v) return;
+    if (b.dataset.ex === 'pool') { excludedPools.add(v); selectedPools.delete(v); }
+    else excludedColls.add(v);
+    renderPools(); renderExcluded(); search(true);
+  });
+  $('excl-chips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    (chip.dataset.kind === 'pool' ? excludedPools : excludedColls).delete(chip.dataset.val);
+    renderExcluded(); search(true);
+  });
+  function pickMode() {
+    const el = document.querySelector('input[name="pickMode"]:checked');
+    return el ? el.value : '';
+  }
+
+  function setPickMode(v) {
+    document.querySelectorAll('input[name="pickMode"]').forEach(r => { r.checked = r.value === (v || ''); });
+  }
+
+  $('pick').addEventListener('change', () => search(true));
+  $('f-why').addEventListener('change', e => {
+    if (!e.target.value) return;
+    e.target.checked ? selectedWhys.add(e.target.value) : selectedWhys.delete(e.target.value);
+    search(true);
+  });
   $('f-junkLimit').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); search(true); }
   });
@@ -835,15 +896,25 @@
       const r = await api('/api/reindex', { method: 'POST' });
       if (!r.started) return;
       $('busy').hidden = false; $('reindex').disabled = true;
+      $('busy').textContent = '索引中… 0%';
       pollIndex();
     } catch (e) { alert('重建失败：' + e.message); }
   });
+
+  function showProgress(m) {
+    const p = m.progress || {};
+    const total = p.total || 0, done = Math.min(p.done || 0, total);
+    const pct = total ? Math.floor(done / total * 100) : 0;
+    $('busy').textContent = total
+      ? `索引中… ${pct}%（${done}/${total} 分片 · ${fmt(p.rows || 0)} 首）`
+      : '索引中…';
+  }
 
   function pollIndex() {
     setTimeout(async () => {
       try {
         const m = await api('/api/meta');
-        if (m.indexing) return pollIndex();
+        if (m.indexing) { showProgress(m); return pollIndex(); }
         meta = m;
         $('busy').hidden = true; $('reindex').disabled = false;
         renderFacets();
@@ -862,7 +933,27 @@
     }
   }
 
+  const THEME_KEY = 'govTheme';
+
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+    $('theme').textContent = t === 'dark' ? '浅色' : '深色';
+  }
+
+  function initTheme() {
+    let t = null;
+    try { t = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    applyTheme(t);
+    $('theme').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+    });
+  }
+
   (async function init() {
+    initTheme();
     try {
       meta = await api('/api/meta');
     } catch (e) {
@@ -873,8 +964,11 @@
     setPinned(pinned);
     try { setSideCollapsed(localStorage.getItem(SIDE_KEY) === '1'); } catch { /* ignore */ }
     renderFacets();
+    renderExcluded();
+    renderWhys();
     if (meta.indexing) {
       $('busy').hidden = false; $('reindex').disabled = true;
+      showProgress(meta);
       return pollIndex();
     }
     await search(false);

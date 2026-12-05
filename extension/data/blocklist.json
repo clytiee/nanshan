@@ -23,7 +23,6 @@
     {"id": "cb4e98263f", "title": "菩萨鬘·又", "pool": "songmingjiaci", "collection": "东坡词", "reason": "抓取后审核人工拉黑", "at": "2026-12-04"},
     {"id": "35ed42b122", "title": "张翥词集 >> 《蜕岩词》厉樊榭校本附记·《蜕岩词》厉樊榭校本附记", "pool": "ciji", "collection": "张翥词全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "5cabe24b6f", "title": "愁人难为辞", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
-    {"id": "7101d10653", "title": "和郭主簿二首 其一", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "302c0ae42d", "title": "高酣发新谣", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "4e92fb2d7e", "title": "功遂辞", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "7d6e64d761", "title": "鼓棹路崎曲", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
@@ -40,6 +39,7 @@
     {"id": "7d4080aa27", "title": "答庞参军并序", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "ad311458e6", "title": "载弹载咏", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
     {"id": "20b5a93f6b", "title": "杂诗八首", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
-    {"id": "cf96aca6e2", "title": "倾家持作乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"}
+    {"id": "cf96aca6e2", "title": "倾家持作乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "ec27b62979", "title": "杨柳渡头行", "pool": "shiji", "collection": "王右丞集笺注", "reason": "数据质量治理时人工拉黑"}
   ]
 }

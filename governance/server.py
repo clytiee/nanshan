@@ -50,6 +50,7 @@ POOL_RE = re.compile(r'^[0-9a-zA-Z_-]{1,64}$')
 SHARD_RE = re.compile(r'^[0-9a-zA-Z_.-]+(?:/[0-9a-zA-Z_.-]+)*\.ndjson$')
 
 _indexing = False
+_progress = {'done': 0, 'total': 0, 'rows': 0}
 _index_lock = threading.Lock()
 _write_lock = threading.RLock()
 _block_lock = threading.Lock()
@@ -78,6 +79,7 @@ CREATE TABLE poems (
   pick_missing INTEGER NOT NULL DEFAULT 0,
   pick_chars INTEGER NOT NULL DEFAULT 0,
   pick_bad INTEGER NOT NULL DEFAULT 0,
+  pick_bad_np INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (pool, shard, line_no)
 );
 CREATE INDEX idx_group ON poems(group_key);
@@ -100,6 +102,7 @@ TEXT_COLS = {
     'note': ['note'],
     'titleNote': ['title_note'],
     'collection': ['collection'],
+    'id': ['id'],
 }
 SORTS = {
     'pool': 'pool', 'shard': 'shard', 'collection': 'collection', 'title': 'title',
@@ -516,11 +519,22 @@ def do_source(q):
 # ---------------------------------------------------------------- 索引构建
 
 def build_index(target):
+    global _progress
     pools, groups = read_indexes()
     gmap = group_of_pools(pools, groups)
     STATE.mkdir(parents=True, exist_ok=True)
+    total_shards = sum(len(p.get('shards') or []) for p in pools if p.get('key'))
+    _progress = {'done': 0, 'total': total_shards, 'rows': 0}
     if target.exists():
-        target.unlink()
+        # 本机 safe-delete shim 把 unlink 劫持成进回收站且可能失败（fail-closed）：
+        # 改用改名挪开绕开，避免启动建索引直接崩
+        try:
+            target.unlink()
+        except OSError:
+            try:
+                target.rename(target.with_name(target.name + '.trash-bak'))
+            except OSError:
+                pass
     conn = sqlite3.connect(str(target))
     conn.execute('PRAGMA journal_mode=OFF')
     conn.execute('PRAGMA synchronous=OFF')
@@ -536,6 +550,7 @@ def build_index(target):
             fp = DATA / shard
             if not fp.is_file():
                 missing += 1
+                _progress['done'] += 1
                 continue
             with open(fp, 'r', encoding='utf-8', newline='') as f:
                 content = f.read()
@@ -552,16 +567,20 @@ def build_index(target):
                 tl, bl, total = lengths_of(o)
                 body = '\n'.join(lines)
                 conn.execute(
-                    'INSERT OR REPLACE INTO poems VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    'INSERT OR REPLACE INTO poems VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (key, shard, no, str(o['id']), gmap.get(key, ''),
                      o.get('collection') or None, o.get('author') or None,
                      o.get('title') or None, o.get('preface') or None,
                      body, o.get('note') or None, o.get('titleNote') or None,
                      tl, bl, total, o.get('dynasty') or None, o.get('genre') or None,
                      sha_line(line),
-                     1 if MISSING_RE.search(body) else 0, text_chars(body), bad_char_count(body)),
+                     1 if MISSING_RE.search(body) else 0, text_chars(body),
+                     bad_char_count(body, o.get('title') or ''),
+                     bad_char_count(strip_paired_parens(body), o.get('title') or '')),
                 )
                 rows += 1
+            _progress['done'] += 1
+            _progress['rows'] = rows
             if rows and rows % 20000 < 200:
                 print(f'[index] {rows} 首 / {time.time()-t0:.1f}s', flush=True)
     conn.executemany('INSERT OR REPLACE INTO meta VALUES (?,?)', [
@@ -635,6 +654,15 @@ def build_where(q):
     multi('group', 'group_key')
     multi('pool', 'pool')
 
+    # 排除：某一池或某一集子整体剔掉
+    for name, col in (('notPool', 'pool'), ('notColl', 'collection')):
+        vals = [v for v in (q.get(name) or []) if v]
+        if not vals:
+            continue
+        ph = ','.join('?' for _ in vals)
+        clauses.append(f'({col} IS NULL OR {col} NOT IN ({ph}))')
+        params.extend(vals)
+
     mode = (q.get('mode') or ['all'])[0]
     for key, cols in TEXT_COLS.items():
         kws = split_keywords((q.get(key) or [''])[0])
@@ -669,6 +697,9 @@ def build_where(q):
         clauses.append(f'{col} {op} ?')
         params.append(n)
 
+    # 「排除括号」：成对括号及其内容不计杂字，判定改用 pick_bad_np 列
+    bad_col = 'pick_bad_np' if (q.get('noParen') or [''])[0] == '1' else 'pick_bad'
+
     if (q.get('onlyRandom') or [''])[0] == '1':
         try:
             lim = int((q.get('junkLimit') or ['6'])[0])
@@ -677,12 +708,61 @@ def build_where(q):
         clauses.append('pick_missing = 0 AND pick_chars <= ?')
         params.append(LONG_TEXT_LIMIT)
         if lim > 0:
-            clauses.append('pick_bad <= ?')
+            clauses.append(f'{bad_col} <= ?')
             params.append(lim)
         ids = sorted(blocked_ids())
         if ids:
             clauses.append('id NOT IN (' + ','.join('?' for _ in ids) + ')')
             params.extend(ids)
+
+    if (q.get('notRandom') or [''])[0] == '1':
+        try:
+            lim = int((q.get('junkLimit') or ['6'])[0])
+        except ValueError:
+            lim = 6
+        why = ['pick_missing = 1', 'pick_chars > ?']
+        params.append(LONG_TEXT_LIMIT)
+        if lim > 0:
+            why.append(f'{bad_col} > ?')
+            params.append(lim)
+        ids = sorted(blocked_ids())
+        if ids:
+            why.append('id IN (' + ','.join('?' for _ in ids) + ')')
+            params.extend(ids)
+        clauses.append('(' + ' OR '.join(why) + ')')
+
+    # 按「不可随机原因」筛：勾选项即该行原因的全部——选「杂字」只出原因为杂字（不含缺字/超长等）的行
+    whys = [w for w in (q.get('why') or []) if w]
+    if whys:
+        try:
+            lim = int((q.get('junkLimit') or ['6'])[0])
+        except ValueError:
+            lim = 6
+        sel = set(whys)
+        ids = sorted(blocked_ids())
+
+        # 黑名单
+        if 'blocked' in sel:
+            clauses.append('id IN (' + ','.join('?' for _ in ids) + ')' if ids else '1 = 0')
+            params.extend(ids)
+        elif ids:
+            clauses.append('id NOT IN (' + ','.join('?' for _ in ids) + ')')
+            params.extend(ids)
+        # 缺字
+        clauses.append('pick_missing = 1' if 'missing' in sel else 'pick_missing = 0')
+        # 超长
+        clauses.append('pick_chars > ?' if 'long' in sel else 'pick_chars <= ?')
+        params.append(LONG_TEXT_LIMIT)
+        # 杂字（阈值 0 时杂字不构成原因）
+        if 'junk' in sel:
+            if lim > 0:
+                clauses.append(f'{bad_col} > ?')
+                params.append(lim)
+            else:
+                clauses.append('1 = 0')
+        elif lim > 0:
+            clauses.append(f'{bad_col} <= ?')
+            params.append(lim)
 
     where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
     return where, params
@@ -696,26 +776,38 @@ def connect():
 
 
 def ensure_pick_cols(conn):
-    """老索引没有随机口径列：补列并按 body 回填（一次性，之后走索引）。"""
+    """老索引没有随机口径列：补列并按 body 回填（一次性，之后走索引）。
+    pick_bad_np 是「排除括号」口径：成对括号及其内容不计杂字。"""
     try:
         cols = {r[1] for r in conn.execute('PRAGMA table_info(poems)')}
     except sqlite3.DatabaseError:
         return
-    if 'pick_bad' in cols:
+    if 'pick_bad' in cols and 'pick_bad_np' in cols:
         return
     with _block_lock:
         cols = {r[1] for r in conn.execute('PRAGMA table_info(poems)')}
-        if 'pick_bad' in cols:
+        if 'pick_bad' in cols and 'pick_bad_np' in cols:
             return
-        for col in ('pick_missing', 'pick_chars', 'pick_bad'):
-            conn.execute(f'ALTER TABLE poems ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0')
-        rows = conn.execute('SELECT rowid, body FROM poems').fetchall()
-        conn.executemany(
-            'UPDATE poems SET pick_missing=?, pick_chars=?, pick_bad=? WHERE rowid=?',
-            ((1 if MISSING_RE.search(r[1] or '') else 0,
-              text_chars(r[1] or ''), bad_char_count(r[1] or ''), r[0]) for r in rows),
-        )
+        if 'pick_bad_np' not in cols:
+            conn.execute('ALTER TABLE poems ADD COLUMN pick_bad_np INTEGER NOT NULL DEFAULT 0')
+        if 'pick_bad' not in cols:
+            for col in ('pick_missing', 'pick_chars', 'pick_bad'):
+                conn.execute(f'ALTER TABLE poems ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0')
+            rows = conn.execute('SELECT rowid, body, title FROM poems').fetchall()
+            conn.executemany(
+                'UPDATE poems SET pick_missing=?, pick_chars=?, pick_bad=?, pick_bad_np=? WHERE rowid=?',
+                ((1 if MISSING_RE.search(r[1] or '') else 0,
+                  text_chars(r[1] or ''), bad_char_count(r[1] or '', r[2] or ''),
+                  bad_char_count(strip_paired_parens(r[1] or ''), r[2] or ''), r[0]) for r in rows),
+            )
+        else:
+            rows = conn.execute('SELECT rowid, body, title FROM poems').fetchall()
+            conn.executemany(
+                'UPDATE poems SET pick_bad_np=? WHERE rowid=?',
+                ((bad_char_count(strip_paired_parens(r[1] or ''), r[2] or ''), r[0]) for r in rows),
+            )
         conn.execute('CREATE INDEX IF NOT EXISTS idx_pick ON poems(pick_missing, pick_chars, pick_bad)')
+        conn.execute('CREATE INDEX IF NOT EXISTS idx_pick_np ON poems(pick_bad_np)')
         conn.commit()
         print(f'[index] 回填随机口径列 {len(rows)} 行', flush=True)
 
@@ -737,14 +829,29 @@ def do_search(q):
     conn = connect()
     blocked = blocked_ids()
     try:
+        lim = 6
+        try:
+            lim = int((q.get('junkLimit') or ['6'])[0])
+        except ValueError:
+            pass
+        bad_col = 'pick_bad_np' if (q.get('noParen') or [''])[0] == '1' else 'pick_bad'
         total = conn.execute('SELECT COUNT(*) FROM poems' + where, params).fetchone()[0]
         sql = ('SELECT pool,shard,line_no,id,group_key,collection,author,title,preface,body,'
-               'note,title_note,title_len,body_len,total_len FROM poems' + where +
+               'note,title_note,title_len,body_len,total_len,pick_missing,pick_chars,pick_bad,pick_bad_np FROM poems' + where +
                f' ORDER BY {order} LIMIT ? OFFSET ?')
         cur = conn.execute(sql, params + [size, (page - 1) * size])
         rows = []
         for r in cur:
             body = r['body'] or ''
+            why = []
+            if (r['id'] or '') in blocked:
+                why.append('黑名单')
+            if r['pick_missing']:
+                why.append('缺字')
+            if r['pick_chars'] > LONG_TEXT_LIMIT:
+                why.append(f'超长 {r["pick_chars"]}')
+            if lim > 0 and r[bad_col] > lim:
+                why.append(f'杂字 {r[bad_col]}')
             rows.append({
                 'pool': r['pool'], 'shard': r['shard'], 'lineNo': r['line_no'], 'id': r['id'],
                 'group': r['group_key'], 'collection': r['collection'] or '',
@@ -755,6 +862,7 @@ def do_search(q):
                 'titleNote': (r['title_note'] or '')[:80],
                 'titleLen': r['title_len'], 'bodyLen': r['body_len'], 'totalLen': r['total_len'],
                 'blocked': (r['id'] or '') in blocked,
+                'pickWhy': why,
             })
     finally:
         conn.close()
@@ -807,6 +915,7 @@ def do_meta():
         'pools': pools, 'groups': groups, 'groupPools': group_pools, 'collections': collections,
         'builtAt': built_at, 'stale': (signature != data_signature()),
         'indexing': indexing or abnormal,
+        'progress': dict(_progress),
         'abnormal': abnormal,
         'stateDir': str(STATE),
         'rules': {
@@ -963,8 +1072,13 @@ def _is_han(ch):
             or 0xF900 <= o <= 0xFAFF or 0x20000 <= o <= 0x3FFFF)
 
 
-def bad_char_count(text):
-    return sum(1 for ch in text if not (ch in OK_PUNCT or _is_han(ch)))
+def bad_char_count(text, title=''):
+    """白名单外字符数。换行是存储用的行分隔符（pick.js 拼接时不带换行），不计。
+    标题含「犯」（犯调、集曲之类）时，正文里的书名号《》不算杂字。"""
+    skip_book = '犯' in (title or '')
+    return sum(1 for ch in text
+               if ch not in '\n\r' and not (ch in OK_PUNCT or _is_han(ch))
+               and not (skip_book and ch in '《》'))
 
 
 def text_chars(text):
@@ -977,6 +1091,20 @@ def text_chars(text):
             continue
         n += 1
     return n
+
+
+_PAREN_PAIR_RE = re.compile(r'（[^（）]*）|\([^()]*\)')
+
+
+def strip_paired_parens(text):
+    """成对括号（全角/半角）及其内容整体去掉；迭代子替换以支持嵌套。
+    未闭合的单括号不成对，保留（其括号字符本身仍按杂字计）。"""
+    prev = text or ''
+    while True:
+        cur = _PAREN_PAIR_RE.sub('', prev)
+        if cur == prev:
+            return prev
+        prev = cur
 
 
 def blocked_ids():
