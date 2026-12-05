@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sqlite3
+import unicodedata
 import stat
 import subprocess
 import sys
@@ -74,6 +75,9 @@ CREATE TABLE poems (
   dynasty TEXT,
   genre TEXT,
   raw_sha1 TEXT NOT NULL,
+  pick_missing INTEGER NOT NULL DEFAULT 0,
+  pick_chars INTEGER NOT NULL DEFAULT 0,
+  pick_bad INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (pool, shard, line_no)
 );
 CREATE INDEX idx_group ON poems(group_key);
@@ -84,6 +88,7 @@ CREATE INDEX idx_tlen ON poems(title_len);
 CREATE INDEX idx_blen ON poems(body_len);
 CREATE INDEX idx_totlen ON poems(total_len);
 CREATE INDEX idx_sort ON poems(pool, collection, title);
+CREATE INDEX idx_pick ON poems(pick_missing, pick_chars, pick_bad);
 """
 
 TEXT_COLS = {
@@ -353,18 +358,19 @@ def ensure_author_index(rel):
     _author_index[rel] = idx
 
 
-def check_raw_file(fp, exact, loose, wildcard, author_terms, hint_pattern):
+def check_raw_file(fp, exact, loose, wildcard, author_terms, hint_pattern, hint_exact):
     """一个文件只读一次，几种匹配口径全试完；打分让作者/次句帮忙消歧。"""
     text = file_text(fp)
     plain = html.unescape(re.sub(r'<[^>]+>', '', text)) if fp.suffix.lower() in ('.html', '.htm') else text
     norm = cjk_only(plain)
     score, needle, confidence = 0, None, ''
-    for needle0 in exact:
+    # 少于 2 个汉字的键（「，」这类残句）不能用来定位，否则整个文件里谁有逗号谁命中
+    for needle0 in [n for n in exact if len(cjk_only(n)) >= 2]:
         if needle0 in text:
             score, needle, confidence = 100, needle0, 'exact'
             break
     if not score:
-        for needle0 in loose:
+        for needle0 in [n for n in loose if len(cjk_only(n)) >= 2]:
             if needle0 in norm:
                 score, needle, confidence = 80, needle0, 'loose'
                 break
@@ -378,6 +384,9 @@ def check_raw_file(fp, exact, loose, wildcard, author_terms, hint_pattern):
         score += 20
     if hint_pattern and re.search(hint_pattern, norm):
         score += 25
+    # 次句连标点原样命中更强：同诗的不同版本常只差「。」/「！」，去标点就无法区分
+    if any(h and h in plain for h in hint_exact):
+        score += 40
     # 只靠通配骨架命中太容易撞车：作者和次句得同时佐证才采信
     if confidence == 'wildcard' and score < 75:
         return None
@@ -394,7 +403,8 @@ def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
         return None, None, None, f'池 {pool} 在 sources-map.json 里没有对应的源目录', {'dirs': 0, 'files': 0}
     author_terms = [a for a in (author, cc(author)) if a]
     hint_pattern = wildcard_of(hint)
-    key = (tuple(dirs), tuple(exact), tuple(loose), wildcard, tuple(author_terms), hint_pattern)
+    hint_exact = [v for v in (hint, cc(hint)) if v]
+    key = (tuple(dirs), tuple(exact), tuple(loose), wildcard, tuple(author_terms), hint_pattern, tuple(hint_exact))
     if key in _raw_cache:
         return _raw_cache[key]
 
@@ -415,19 +425,23 @@ def search_raw(pool, first_line, all_dirs=False, author='', hint=''):
     files = list(dict.fromkeys(files))
     hits = []
     with ThreadPoolExecutor(max_workers=8) as pool_executor:
-        futures = [pool_executor.submit(check_raw_file, fp, exact, loose, wildcard, author_terms, hint_pattern)
+        futures = [pool_executor.submit(check_raw_file, fp, exact, loose, wildcard, author_terms, hint_pattern, hint_exact)
                    for fp in files]
         for fut in as_completed(futures):
             hit = fut.result()
             if hit:
                 hits.append(hit)
     order = {fp: i for i, fp in enumerate(files)}
-    found = max(hits, key=lambda h: (h[2], -order[h[0]])) if hits else None
+    ranked = sorted(hits, key=lambda h: (-h[2], order[h[0]])) if hits else []
+    found = ranked[0] if ranked else None
     stats = {'dirs': len(dirs), 'files': len(files)}
-    result = ((str(found[0].relative_to(SOURCES)).replace('\\', '/'), found[1], found[3]) if found else (None, None, None))
+    rel_of = lambda fp: str(fp.relative_to(SOURCES)).replace('\\', '/')
+    cands = [{'file': rel_of(h[0]), 'needle': h[1], 'confidence': h[3], 'score': h[2]}
+             for h in ranked[:8]]
+    result = ((rel_of(found[0]), found[1], found[3]) if found else (None, None, None))
     if len(_raw_cache) > 200:
         _raw_cache.clear()
-    cached = (result[0], result[1], result[2], None, stats)
+    cached = (result[0], result[1], result[2], None, stats, cands)
     _raw_cache[key] = cached
     return cached
 
@@ -441,15 +455,43 @@ def sanitize_html(text):
     return text
 
 
+def safe_source_file(rel):
+    """把 candidates 里给的相对路径还原成 sources 下的真实文件。"""
+    if not rel or '..' in rel:
+        return None
+    p = (SOURCES / rel).resolve()
+    if not str(p).startswith(str(SOURCES.resolve()) + os.sep):
+        return None
+    return p if p.is_file() and p.suffix.lower() in ('.html', '.htm', '.json') else None
+
+
 def do_source(q):
     pool = (q.get('pool') or [''])[0]
     first_line = (q.get('firstLine') or [''])[0]
     author = (q.get('author') or [''])[0]
     hint = (q.get('hint') or [''])[0]
     all_dirs = (q.get('all') or [''])[0] == '1'
+    pick = (q.get('file') or [''])[0]
     if not POOL_RE.match(pool):
         return 400, {'error': 'bad pool'}
-    rel, needle, confidence, err, stats = search_raw(pool, first_line, all_dirs, author, hint)
+    cands = []
+    if pick:
+        # 已从候选里手动选了别的源文件：直接读它，命中的句子再在本文件里重新找一遍
+        fp = safe_source_file(pick)
+        if not fp:
+            return 400, {'error': 'bad file'}
+        rel = str(fp.relative_to(SOURCES)).replace('\\', '/')
+        raw = file_text(fp)
+        earned = [v for v in (first_line, cc(first_line)) if v and len(cjk_only(v)) >= 2]
+        needle = next((v for v in earned if v in raw), None)
+        confidence = 'exact' if needle else 'manual'
+        if not needle:
+            norm = cjk_only(html.unescape(re.sub(r'<[^>]+>', '', raw)) if fp.suffix.lower() in ('.html', '.htm') else raw)
+            needle = next((cjk_only(v) for v in earned if cjk_only(v) in norm), None)
+            confidence = 'loose' if needle else 'manual'
+        err, stats = None, None
+    else:
+        rel, needle, confidence, err, stats, cands = search_raw(pool, first_line, all_dirs, author, hint)
     detail = (f"（已搜 {stats['dirs']} 个目录 / {stats['files']} 个文件）" if stats else '')
     if err:
         return 200, {'ok': False, 'reason': err + detail, 'searchedAll': all_dirs, 'searched': stats}
@@ -466,6 +508,7 @@ def do_source(q):
     return 200, {
         'ok': True, 'file': rel, 'type': 'html' if is_html else 'json',
         'needle': needle, 'confidence': confidence, 'content': text,
+        'candidates': cands,
         'searchedAll': all_dirs, 'searched': stats,
     }
 
@@ -507,14 +550,16 @@ def build_index(target):
                     continue
                 lines = o.get('lines') or []
                 tl, bl, total = lengths_of(o)
+                body = '\n'.join(lines)
                 conn.execute(
-                    'INSERT OR REPLACE INTO poems VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    'INSERT OR REPLACE INTO poems VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (key, shard, no, str(o['id']), gmap.get(key, ''),
                      o.get('collection') or None, o.get('author') or None,
                      o.get('title') or None, o.get('preface') or None,
-                     '\n'.join(lines), o.get('note') or None, o.get('titleNote') or None,
+                     body, o.get('note') or None, o.get('titleNote') or None,
                      tl, bl, total, o.get('dynasty') or None, o.get('genre') or None,
-                     sha_line(line)),
+                     sha_line(line),
+                     1 if MISSING_RE.search(body) else 0, text_chars(body), bad_char_count(body)),
                 )
                 rows += 1
             if rows and rows % 20000 < 200:
@@ -624,14 +669,55 @@ def build_where(q):
         clauses.append(f'{col} {op} ?')
         params.append(n)
 
+    if (q.get('onlyRandom') or [''])[0] == '1':
+        try:
+            lim = int((q.get('junkLimit') or ['6'])[0])
+        except ValueError:
+            lim = 6
+        clauses.append('pick_missing = 0 AND pick_chars <= ?')
+        params.append(LONG_TEXT_LIMIT)
+        if lim > 0:
+            clauses.append('pick_bad <= ?')
+            params.append(lim)
+        ids = sorted(blocked_ids())
+        if ids:
+            clauses.append('id NOT IN (' + ','.join('?' for _ in ids) + ')')
+            params.extend(ids)
+
     where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
     return where, params
 
 
 def connect():
-    conn = sqlite3.connect(str(DB), timeout=10)
+    conn = sqlite3.connect(str(DB), timeout=30)
     conn.row_factory = sqlite3.Row
+    ensure_pick_cols(conn)
     return conn
+
+
+def ensure_pick_cols(conn):
+    """老索引没有随机口径列：补列并按 body 回填（一次性，之后走索引）。"""
+    try:
+        cols = {r[1] for r in conn.execute('PRAGMA table_info(poems)')}
+    except sqlite3.DatabaseError:
+        return
+    if 'pick_bad' in cols:
+        return
+    with _block_lock:
+        cols = {r[1] for r in conn.execute('PRAGMA table_info(poems)')}
+        if 'pick_bad' in cols:
+            return
+        for col in ('pick_missing', 'pick_chars', 'pick_bad'):
+            conn.execute(f'ALTER TABLE poems ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0')
+        rows = conn.execute('SELECT rowid, body FROM poems').fetchall()
+        conn.executemany(
+            'UPDATE poems SET pick_missing=?, pick_chars=?, pick_bad=? WHERE rowid=?',
+            ((1 if MISSING_RE.search(r[1] or '') else 0,
+              text_chars(r[1] or ''), bad_char_count(r[1] or ''), r[0]) for r in rows),
+        )
+        conn.execute('CREATE INDEX IF NOT EXISTS idx_pick ON poems(pick_missing, pick_chars, pick_bad)')
+        conn.commit()
+        print(f'[index] 回填随机口径列 {len(rows)} 行', flush=True)
 
 
 def do_search(q):
@@ -649,6 +735,7 @@ def do_search(q):
     order = f'{sort} {direction}, pool ASC, shard ASC, line_no ASC'
 
     conn = connect()
+    blocked = blocked_ids()
     try:
         total = conn.execute('SELECT COUNT(*) FROM poems' + where, params).fetchone()[0]
         sql = ('SELECT pool,shard,line_no,id,group_key,collection,author,title,preface,body,'
@@ -667,6 +754,7 @@ def do_search(q):
                 'note': (r['note'] or '')[:80],
                 'titleNote': (r['title_note'] or '')[:80],
                 'titleLen': r['title_len'], 'bodyLen': r['body_len'], 'totalLen': r['total_len'],
+                'blocked': (r['id'] or '') in blocked,
             })
     finally:
         conn.close()
@@ -860,6 +948,58 @@ def atomic_write_text(path, text):
             os.unlink(tmp)
 
 
+_blocked_cache = {'mtime': None, 'ids': set()}
+
+"""随机口径：与 extension/shared/pick.js 保持一致——
+黑名单 id、缺字占位（□ \\ 私用区 U+FFFD）、正文超 160 字、白名单外字符超阈值（默认 6）。"""
+LONG_TEXT_LIMIT = 160
+MISSING_RE = re.compile(r'[\u25A1\\\uE000-\uF8FF\uFFFD]')
+OK_PUNCT = set('，。、！？；：…—“”‘’「」『』·～')
+
+
+def _is_han(ch):
+    o = ord(ch)
+    return (0x3400 <= o <= 0x4DBF or 0x4E00 <= o <= 0x9FFF
+            or 0xF900 <= o <= 0xFAFF or 0x20000 <= o <= 0x3FFFF)
+
+
+def bad_char_count(text):
+    return sum(1 for ch in text if not (ch in OK_PUNCT or _is_han(ch)))
+
+
+def text_chars(text):
+    """正文去空白与标点后的字数，与 pick.js 的 textChars 对齐。"""
+    n = 0
+    for ch in text:
+        if ch.isspace():
+            continue
+        if unicodedata.category(ch).startswith('P'):
+            continue
+        n += 1
+    return n
+
+
+def blocked_ids():
+    """blocklist.json 里的 id 集合；文件变了就重读（列表要用它标【黑名单】）。"""
+    try:
+        mt = BLOCKLIST.stat().st_mtime_ns
+    except OSError:
+        return set()
+    if _blocked_cache['mtime'] != mt:
+        ids = set()
+        try:
+            data = json.loads(BLOCKLIST.read_text(encoding='utf-8'))
+            for x in data.get('items') or []:
+                i = str(x.get('id') or '')
+                if i:
+                    ids.add(i)
+        except Exception as e:
+            print(f'[warn] 读 blocklist.json 失败: {e}', file=sys.stderr)
+        _blocked_cache['mtime'] = mt
+        _blocked_cache['ids'] = ids
+    return _blocked_cache['ids']
+
+
 def append_blocklist(entry):
     """按文件原有排版追加一条，不重排整个 JSON。"""
     with open(BLOCKLIST, 'r', encoding='utf-8', newline='') as f:
@@ -990,6 +1130,66 @@ def do_save(payload):
     }
 
 
+def do_delete(payload):
+    """删掉一条：从分片里移除该行，并把它之后的行号整体前移一位。"""
+    with _index_lock:
+        if _indexing:
+            return 503, {'error': '索引重建中，请稍后再删除'}
+    pool = str(payload.get('pool') or '')
+    shard = str(payload.get('shard') or '')
+    try:
+        line_no = int(payload.get('lineNo') or 0)
+    except (TypeError, ValueError):
+        line_no = 0
+    if not POOL_RE.match(pool) or not SHARD_RE.match(shard) or line_no < 1:
+        return 400, {'error': 'bad params'}
+
+    with _write_lock:
+        row = find_row(pool, shard, line_no)
+        if not row:
+            return 404, {'error': '记录不在索引里'}
+        fp = safe_shard(shard)
+        if not fp:
+            return 404, {'error': '分片不存在'}
+        lines = read_lines(fp)
+        if line_no > len(lines):
+            return 409, {'error': '分片行数已变，请重建索引'}
+        raw = lines[line_no - 1].rstrip('\r\n')
+        current_sha = sha_line(raw)
+        if current_sha != row['raw_sha1']:
+            return 409, {'error': '源文件已被外部改动，请重建索引后再删除'}
+        if str(payload.get('expectedSha1') or '') != current_sha:
+            return 409, {'error': '这条记录已被改过，请刷新后重试'}
+        try:
+            obj = json.loads(raw)
+        except Exception:
+            return 500, {'error': '原行不是合法 JSON'}
+
+        rest = lines[:line_no - 1] + lines[line_no:]
+        try:
+            atomic_write_text(fp, ''.join(rest))
+        except Exception as e:
+            return 500, {'error': f'写入失败: {e}'}
+
+        conn = connect()
+        try:
+            conn.execute('DELETE FROM poems WHERE pool=? AND shard=? AND line_no=?',
+                         (pool, shard, line_no))
+            conn.execute('UPDATE poems SET line_no=line_no-1 WHERE pool=? AND shard=? AND line_no>?',
+                         (pool, shard, line_no))
+            conn.commit()
+        finally:
+            conn.close()
+
+    append_audit({
+        'ts': int(time.time() * 1000), 'action': 'delete', 'id': obj.get('id'),
+        'pool': pool, 'shard': shard, 'lineNo': line_no,
+        'before': {k: obj.get(k) for k in ('title', 'author', 'preface', 'lines', 'note', 'titleNote')},
+        'shaBefore': current_sha,
+    })
+    return 200, {'ok': True, 'id': obj.get('id'), 'pool': pool, 'shard': shard, 'lineNo': line_no}
+
+
 # ---------------------------------------------------------------- HTTP
 
 STATIC = {
@@ -1095,6 +1295,19 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {'error': 'bad json'})
         try:
             code, obj = do_save(payload)
+        except Exception as e:
+            code, obj = 500, {'error': str(e)}
+        return self._json(code, obj)
+
+    def do_DELETE(self):
+        u = urlparse(self.path)
+        if u.path != '/api/item':
+            return self._json(404, {'error': 'not found'})
+        payload = self._body()
+        if not isinstance(payload, dict):
+            return self._json(400, {'error': 'bad json'})
+        try:
+            code, obj = do_delete(payload)
         except Exception as e:
             code, obj = 500, {'error': str(e)}
         return self._json(code, obj)

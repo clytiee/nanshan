@@ -8,7 +8,8 @@
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <button type="button" id="side-toggle" class="side-toggle" title="折叠搜索区（[）">‹</button>
     <div class="brand">
       <div class="seal">南山</div>
       <div class="brand-text">
@@ -63,6 +64,13 @@
         <p class="tip" id="total-tip">总长 = 标题 + 前言 + 正文</p>
       </section>
 
+      <section class="fsec">
+        <h2>随机口径 <span class="hint">设置里四项过滤</span></h2>
+        <label class="check"><input type="checkbox" id="f-onlyRandom"> 只看能被随机到的</label>
+        <div class="lenrow"><span>白名单外字符阈值</span><input type="number" id="f-junkLimit" placeholder="6" min="0" max="99"></div>
+        <p class="tip">开启后按 pick.js 口径过滤：黑名单、缺字（□ \ 私用区）、正文超 160 字、白名单外字符超阈值。</p>
+      </section>
+
       <div class="actions">
         <button type="submit" class="primary">检索</button>
         <button type="button" id="reset">重置</button>
@@ -78,7 +86,7 @@
 
   <main class="main">
     <div class="topbar">
-      <div class="count"><strong id="result-count">—</strong><span> 条结果</span></div>
+      <div class="count"><button type="button" id="side-open" class="side-open" title="展开搜索区（[）" hidden>›</button><strong id="result-count">—</strong><span> 条结果</span><button type="button" id="batch-title" class="mini" disabled>批量改标题</button></div>
       <div class="top-right">
         <span id="busy" class="busy" hidden>索引中…</span>
         <label>排序 <select id="f-sort">
@@ -97,14 +105,17 @@
     <div class="table-wrap">
       <table id="results">
         <thead><tr>
+          <th class="c-sel"><input type="checkbox" id="sel-all" title="全选本页"></th>
+          <th class="c-title">标题</th><th class="c-note">注释</th><th class="c-body">正文摘句</th>
           <th class="c-group">诗库类别</th><th class="c-pool">池 · 集子</th>
-          <th class="c-title">标题</th><th class="c-author">作者</th>
+          <th class="c-author">作者</th><th class="c-blk">黑名单</th>
           <th class="num">标题长</th><th class="num">正文长</th><th class="num">总长</th>
-          <th class="c-body">正文摘句</th><th class="c-op"></th>
+          <th class="c-op"></th>
         </tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <div id="empty" class="empty" hidden>没有命中的诗。换个条件试试。</div>
+      <div id="loading" class="loading" hidden><span class="spin"></span><span id="loading-text">检索中…</span></div>
     </div>
     <div class="pager" id="pager"></div>
   </main>
@@ -114,7 +125,10 @@
 <aside class="drawer" id="drawer" hidden>
   <header class="drawer-head">
     <div><span class="eyebrow">单笔编辑</span><h2 id="d-title-head">—</h2></div>
-    <button type="button" id="d-close" class="close" title="关闭（Esc）">×</button>
+    <div class="head-btns">
+      <button type="button" id="d-pin" class="pin" title="钉住：点外面不再关闭">钉住</button>
+      <button type="button" id="d-close" class="close" title="关闭（Esc）">×</button>
+    </div>
   </header>
   <div class="drawer-body" id="d-body-wrap">
     <section class="source-pane">
@@ -123,7 +137,10 @@
           <span class="eyebrow">原始资料对照</span>
           <span class="source-file" id="s-file">—</span>
         </div>
-        <button type="button" id="s-global" class="mini">全库找一次</button>
+        <div class="source-actions">
+          <select id="s-cand" class="mini" hidden title="同一个池里命中的多个源文件，可切换对照"></select>
+          <button type="button" id="s-global" class="mini">全库找一次</button>
+        </div>
       </header>
       <div class="source-view" id="s-view">
         <p class="source-status" id="s-status">正在定位原始文件…</p>
@@ -149,11 +166,41 @@
   <footer class="drawer-foot">
     <span id="d-status"></span>
     <div class="foot-actions">
+      <button type="button" id="d-prev" class="mini" title="上一首（Alt+←）">上一首</button>
+      <button type="button" id="d-next" class="mini" title="下一首（Alt+→）">下一首</button>
       <button type="button" id="d-blacklist" class="danger" disabled title="把这首诗加入 extension/data/blocklist.json">加入黑名单</button>
+      <button type="button" id="d-del" class="danger" disabled title="从分片文件里删掉这一条（不可在页面撤销）">删除</button>
       <button type="button" id="d-save" class="primary" disabled>保存这一笔</button>
     </div>
   </footer>
 </aside>
+
+<div class="modal" id="batch" hidden>
+  <div class="modal-box">
+    <header class="modal-head">
+      <h3>批量改标题 <span class="muted" id="b-count"></span></h3>
+      <button type="button" class="close" id="b-close" title="关闭">×</button>
+    </header>
+    <div class="modal-body">
+      <label class="dfield"><span>方式</span>
+        <select id="b-mode">
+          <option value="set">统一设为指定标题</option>
+          <option value="replace">查找替换</option>
+          <option value="affix">加前缀 / 后缀</option>
+          <option value="strip">去掉标题里的指定字符</option>
+        </select></label>
+      <div id="b-fields"></div>
+      <div class="b-preview">
+        <p class="flabel">预览（选中行 · 原标题 → 新标题）</p>
+        <ul id="b-list"></ul>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <span id="b-status"></span>
+      <button type="button" id="b-run" class="primary">开始改</button>
+    </footer>
+  </div>
+</div>
 
 <script src="app.js"></script>
 </body>
