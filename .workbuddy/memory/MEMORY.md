@@ -8,6 +8,10 @@
 
 `.workbuddy/governance/catalog.sqlite3` 是派生索引（约 286MB / 43 万条），可随时从 `extension/data` 全量重建（约 88 秒），丢了不用慌。`catalog.building.sqlite3` 残留会被判定 abnormal → 一直挂「索引中」，且旧索引换不上会导致列表与编辑正文/注释对不上；清理残留 + 重建后确认 `indexing=false / stale=false / abnormal=false`。多 agent 并行时别同时重建/删彼此的索引文件。
 
+**需要重建索引时优先停服务直接跑**：停掉 8091 进程后 `python -c "import governance.server as s; s.build_index(s.DB_BUILD)"`（约 68 秒），os.replace 不会再被占用挡住，再重启服务即可。别在服务运行时 POST `/api/reindex`：服务自己持有 `catalog.sqlite3` 句柄，末尾 `os.replace(building, DB)` 在 Windows 上会被「文件被占用」挡掉；表现是 `_indexing` 已回 false、`api/health.indexing=false`，但 `api/meta` 仍 `stale=true / abnormal=true`，且 `catalog.building.sqlite3` 留着（里面数据其实是完整的，先查 `PRAGMA integrity_check` 和行数别白重建）。若已碰上，停服务 → PowerShell `Move-Item` 把旧 catalog 挪成 `.old`、building 提升为 `catalog.sqlite3` → 重启 → 确认四个标志，再删 `.old`。
+
+**表单里别用 `id="reset"` / `id="submit"` 的按钮**（2026-12-06 实测）：HTMLFormElement 的命名元素访问会把 `form.reset` 变成那个按钮对象（typeof 为 object），遮蔽原生方法，调 `form.reset()` 抛 TypeError 且处理函数后续全不执行。治理控台重置按钮已改名 `f-reset`，并改用 `HTMLFormElement.prototype.reset.call(form)` 兜底。
+
 ## 只改一个集子时不要整池重建
 
 `build.mjs --pool=X` 会从源 ndjson 整体重建该池，冲掉所有后置并入的集子（明诗别裁集 / 子夜星作者 / 古诗文网作者 / ciji-add / 明词综等），其中子夜星 9 家 raw 不在本机、无法重造。改单本集子的正解是补丁脚本：readPool → 剔旧集子 → 并新集子 → 先写后删分片 → 手工同步 index 元数据（与 applyPool 同口径），参考 `scripts/patch-yuefu.mjs`。
@@ -105,10 +109,11 @@ SVG 根节点的 `data-small-font-size/x/y` 是 ≤32px 专用字号：汉字笔
 
 写记忆要记"为什么"，不只是结论——只记结论下次可能自己推翻自己。日志里禁止放密钥、账号等敏感信息（仓库公开）。
 
-## 分片重建的两个坑（2026-12-02）
+## 分片重建的坑（2026-12-02，2026-12-06 补）
 
 - **尾片必须最后读**：`readPool` 若按普通字节序，`_tail-*`（`_`0x5F）排在各集子分片（小写字母 0x71）之前，重建时每本书的余数会被挪回集子开头，整池 5 万多行无意义重排。已改成尾片最后读；以后新增读取池子的脚本也照此。
 - **抓来的语料要滤散文**：古诗文网作者页混着赋、行状、墓志、序。只能按「标题以这些文体收尾**且**超过 40 行」剔（实测 7 篇 / 2516 首）；单纯匹配标题关键词会误杀《赋得…》《醉赋》这类 136 首正常诗，因为它们带同样的字。
+- **新口径：tail 也按集子来（2026-12-06 用户明确要求，记住）**：`packPool(..., { perCollection: true })` 时每本集子自己的末片就是短片，不再把余数汇总成池级 `_tail-*`——**不再合并一个池下不同集子**。老池里历史遗留的混合尾片仍在（shiji 28 片、ciji 10 片），但后续补丁不得再往里加新集子的余数。改单本集子的正确做法：① 重写目标集子全部片，含短末片；② 只从旧尾片里摘掉该集子的记录，其余行逐字节原样保留、不重排不换片号（HEAD 的 shiji 28 片尾片里只有 `_tail-07/08` 含陆游，所以 diff 只该有这 2 片）；③ 多出来的旧片用 `rename` 挪到 `.workbuddy/tmp/`（safe-delete shim 的 unlink 不可靠）。首版按老口径全局重排，白改了 22 片尾片，被用户指出后返工。分片 JSON 是 **compact 无空格**（`JSON.stringify` / Python `json.dumps(separators=(',',':'))`），别用 Python 默认空格重排，否则全部行都算改动。参考 `scripts/fix-luyou-split-heads.mjs` 的写盘段。
 
 ## 治理控台的原始资料定位（2026-12-05）
 

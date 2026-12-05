@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-12-05T11:10:44.073Z",
+  "builtAt": "2026-12-05T17:21:02.874Z",
   "shardSize": 200,
-  "total": 179040,
+  "total": 178528,
   "groups": [
     {
       "key": "selected",
@@ -1810,7 +1810,7 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 60488,
+      "count": 59976,
       "shards": [
         "shiji/baijuyishiquanji-001.ndjson",
         "shiji/baijuyishiquanji-002.ndjson",
@@ -1940,7 +1940,6 @@
         "shiji/luyoushiquanji-043.ndjson",
         "shiji/luyoushiquanji-044.ndjson",
         "shiji/luyoushiquanji-045.ndjson",
-        "shiji/luyoushiquanji-046.ndjson",
         "shiji/mengjiaoji-001.ndjson",
         "shiji/mengjiaoji-002.ndjson",
         "shiji/mengjiaoji-003.ndjson",
@@ -2134,7 +2133,7 @@
         "刘基诗集": 1298,
         "刘因诗词集": 869,
         "李义山诗集": 522,
-        "陆游诗全集": 9393,
+        "陆游诗全集": 8881,
         "孟郊集": 604,
         "明诗别裁集": 960,
         "全汉诗": 578,
@@ -2266,7 +2265,7 @@
         ],
         "陆游诗全集": [
           "shiji/luyoushiquanji-001.ndjson",
-          "shiji/luyoushiquanji-046.ndjson"
+          "shiji/luyoushiquanji-045.ndjson"
         ],
         "孟郊集": [
           "shiji/mengjiaoji-001.ndjson",
@@ -2528,8 +2527,7 @@
         "shiji/luyoushiquanji-042.ndjson": 200,
         "shiji/luyoushiquanji-043.ndjson": 200,
         "shiji/luyoushiquanji-044.ndjson": 200,
-        "shiji/luyoushiquanji-045.ndjson": 200,
-        "shiji/luyoushiquanji-046.ndjson": 200,
+        "shiji/luyoushiquanji-045.ndjson": 81,
         "shiji/mengjiaoji-001.ndjson": 200,
         "shiji/mengjiaoji-002.ndjson": 200,
         "shiji/mengjiaoji-003.ndjson": 200,
@@ -2682,8 +2680,8 @@
         "shiji/_tail-04.ndjson": 200,
         "shiji/_tail-05.ndjson": 200,
         "shiji/_tail-06.ndjson": 200,
-        "shiji/_tail-07.ndjson": 200,
-        "shiji/_tail-08.ndjson": 200,
+        "shiji/_tail-07.ndjson": 188,
+        "shiji/_tail-08.ndjson": 19,
         "shiji/_tail-09.ndjson": 200,
         "shiji/_tail-10.ndjson": 200,
         "shiji/_tail-11.ndjson": 200,
