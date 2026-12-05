@@ -27,3 +27,11 @@ analysis/quality-report*.json
 # 正文质量报表页面：本地生成留档，不入库
 analysis/quality-report*.html
 
+# 集子 book id 对照表：由 scripts/build-book-id-table.mjs 生成，
+# raw 样例是从 sources/ 镜像的副本（13MB），都可随时重生成，不入库
+analysis/book-id-table.html
+analysis/raw-preview/
+
+# shiji 切首问题排查表：由 scripts/build-split-issues.mjs 生成，同理不入库
+analysis/shiji-split-issues.html
+

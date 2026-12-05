@@ -91,7 +91,7 @@
 {"id":"fd129eeb2a","title":"纂异记逸文","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["南风之薰薰兮﹑草芊芊。","妙有之音兮﹑归清弦。","荡荡之教兮﹑由自然。","熙熙之化兮﹑吾道全。","薰薰兮﹑思何传。"],"stanzas":[["南风之薰薰兮﹑草芊芊。","妙有之音兮﹑归清弦。"],["荡荡之教兮﹑由自然。","熙熙之化兮﹑吾道全。"],["薰薰兮﹑思何传。"]]}
 {"id":"556cd87a3e","title":"异闻记","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["水天日暮风无力。","断云影里芦花色。","折得荷花水上游。","两鬓萧萧玉钗直。"],"linesPerStanza":2}
 {"id":"da7f0c9c6b","title":"涉异志","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["世乱年荒起盗兵。","纷纷蝼蚁尚逃生。","妾身不幸遭俘虏。","雨涕何时积恨平。","百尺潺湲探禹穴。","寸心皎洁付陶泓。","皇天不泯坚贞女。","召拜云阶浪得名。","昔日繁华若转蓬。","千玑万琲总成空。","肉芝胜比莲花鲊。","甘露何如竹叶𬪩。","物外烟霞随处得。","世间风雨任牢笼\\。"],"linesPerStanza":2}
-{"id":"f9652124f1","title":"知君已有曾参行","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["。","暂与寻常一径通。"]}
+{"id":"f9652124f1","title":"涉异志","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["知君已有曾参行。","暂与寻常一径通。"]}
 {"id":"d267eba893","title":"已疟篇","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["落帆且泊小沙滩。","霜月无波淮上寒。","若向江潮得消息。","为传风水到长安。"],"linesPerStanza":2}
 {"id":"e5ecec5a7c","title":"夷坚志","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["有官便有妻。","有妻便有妾。","有钱便有田。"],"charsPerLine":5}
 {"id":"08ca09e15d","title":"夷坚志","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["毛家巷里毛手鬼。"]}
@@ -102,7 +102,7 @@
 {"id":"4504067ab6","title":"清歌一曲","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["月如霜。"]}
 {"id":"caa35ff3d6","title":"坚瓠集","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["郎提密网截江围。","妾把长竿守钓矶。","满载鲂鱼都换酒。","轻烟细雨又空归。","蓼香月白醒时稀。","潮去潮来自不知。","除却醉眠无一事。","东西南北任风吹。"],"linesPerStanza":2}
 {"id":"667e339670","title":"坚瓠集","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["不要轻。","不要轻。","今年解元翟永龄。"],"stanzas":[["不要轻。","不要轻。"],["今年解元翟永龄。"]]}
-{"id":"4a2d4fee8b","title":"赵壹能为赋","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["。","邹阳解献书。","何惜西江水。","不救辙中鱼。","伟哉横海鳞。","壮矣垂天翼。","一旦失风水。","翻为蝼蚁食。","功遂侔昔人。","保退无智力。","既涉太行险。","兹路竟难陟。","握里龙蛇纸上鸾。","逡巡千幅不将难。","顾云已往罗隐耄。","更有何人运\\笔端。"],"linesPerStanza":2}
+{"id":"4a2d4fee8b","title":"坚瓠集","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["赵壹能为赋。","邹阳解献书。","何惜西江水。","不救辙中鱼。","伟哉横海鳞。","壮矣垂天翼。","一旦失风水。","翻为蝼蚁食。","功遂侔昔人。","保退无智力。","既涉太行险。","兹路竟难陟。","握里龙蛇纸上鸾。","逡巡千幅不将难。","顾云已往罗隐耄。","更有何人运\\笔端。"],"linesPerStanza":2}
 {"id":"ef2704b1d6","title":"板桥杂记","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["娘儿爱俏。","鸨儿爱钞。"]}
 {"id":"44e69d2185","title":"云笈七签","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["杳杳灵凤。","绵绵长归。","悠悠我思。","永与愿违。","万劫无期。","何时来飞。"],"linesPerStanza":2}
 {"id":"b81730f54f","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["苍耀稷。","生感迹。"]}
@@ -122,8 +122,8 @@
 {"id":"946853d927","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["欲知其姓草肃肃。","谷中最细低头熟。","鳞身甲体永兴福。","三禾䅟䅟林茂滋。","金刀利刃齐刈之。"],"charsPerLine":7}
 {"id":"8be37fa7c6","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["乐哉三十余。","悲哉五十里。","但看八十三。","子地妖灾起。","佞臣作欺妄。","贼\\臣灭君子。","若不信吾语。","龙时侯贼\\起。","且至马中间。","衔悲不见喜。"],"linesPerStanza":2}
 {"id":"1b03fe0fe6","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["兀尾狗子始著狂。","欲死不死啮人伤。","须臾之间自灭亡。","患在汝阴死三湘。","横尸一旦无人藏。"],"charsPerLine":7}
-{"id":"b2441fb8c6","title":"梁武帝冬日诗","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["。","雪花无有蒂。","冰镜不安台。"],"stanzas":[["。","雪花无有蒂。"],["冰镜不安台。"]]}
-{"id":"e9f9e4fb62","title":"梁简文帝咏月诗","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["。","飞轮了无彻。","明镜不安台。","竟成台城之谶。"],"linesPerStanza":2}
+{"id":"b2441fb8c6","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["梁武帝冬日诗。","雪花无有蒂。","冰镜不安台。"],"stanzas":[["。","雪花无有蒂。"],["冰镜不安台。"]]}
+{"id":"e9f9e4fb62","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["梁简文帝咏月诗。","飞轮了无彻。","明镜不安台。","竟成台城之谶。"],"linesPerStanza":2}
 {"id":"5900f1b39b","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["独足上高台。","盛草变为灰。","欲知我家处。","朱门当水开。"],"linesPerStanza":2}
 {"id":"43fc6a0003","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["十年天子为尚可。","百日天子急如火。","周年天子迭代坐。"],"charsPerLine":7}
 {"id":"41f298c18c","title":"古今风谣杨慎","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["江槎分玉浪。","管炬开今锁。","五口相共行。","九十无彼我。"],"linesPerStanza":2}

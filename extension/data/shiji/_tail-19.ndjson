@@ -15,7 +15,7 @@
 {"id":"8579c9441e","title":"钧天曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["高宴颢天台。","置酒迎风观。","笙镛礼百神。","钟石动云汉。","瑶堂琴瑟惊。","绮席舞衣散。","威凤来参差。","玄鹤起凌乱。","已庆明庭乐。","讵惭南风弹。"],"linesPerStanza":2}
 {"id":"ee2df07a6f","title":"入朝曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["江南佳丽地。","金陵帝王州。","逶迤带绿水。","迢递起朱楼。","飞甍夹驰道。","垂杨荫御沟。","凝笳翼高盖。","叠鼓送华辀。","献纳云台表。","功名良可收。"],"linesPerStanza":2}
 {"id":"a960de0d8b","title":"出藩曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["云枝紫微内。","分组承明阿。","飞艎溯极浦。","旌节去关河。","眇眇苍山色。","沉沉寒水波。"],"linesPerStanza":2}
-{"id":"2555ae9588","title":"铙音巴渝曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["。","箫鼓盛唐歌。","夫君迈惟德。","江汉仰清和。"],"linesPerStanza":2}
+{"id":"2555ae9588","title":"出藩曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["铙音巴渝曲。","箫鼓盛唐歌。","夫君迈惟德。","江汉仰清和。"],"linesPerStanza":2}
 {"id":"b7f5319b84","title":"校猎曲","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["凝霜冬十月。","杀盛凉飚衰。","原泽旷千里。","腾骑纷往来。","平罝望烟合。","烈火从风回。","殪兽华容浦。","张乐荆山台。","虞人昔有谕。","明明提戒哉。"],"linesPerStanza":2}
 {"id":"55db952d74","title":"选旅辞","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["轘辕。","弭节赴河源。","日起霜戈照。","风回连骑翻。","红尘朝夜合。","黄沙万里昏。","寥戾清笳转。","萧条边马烦。","自勉辍耕愿。","征役去何言。"],"linesPerStanza":2}
 {"id":"cd01e193b0","title":"北梁辞","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["欢宴。","南浦送佳人。","方衢控龙马。","平路骋朱轮。","琼筵妙舞绝。","桂席羽觞陈。","白云丘陵远。","山川时未因。","一为清吹激。","潺湲伤别巾。"],"linesPerStanza":2}
@@ -143,7 +143,7 @@
 {"id":"28cbed48c1","title":"将发石头上烽火楼诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["徘徊恋京邑。","踯躅躧曾阿。","陵高迟关近。","眺逈风云多。","荆吴阻山岫。","江海含澜波。","归飞无羽翼。","其如离别何。"],"linesPerStanza":2}
 {"id":"ed8196ad0c","title":"望三湖诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["积水照頳霞。","高台望归翼。","平原周远近。","连汀见纡直。","葳蕤向春秀。","芸黄共秋色。","薄暮伤哉人。","婵媛复何极。"],"linesPerStanza":2}
 {"id":"a6f002af43","title":"送江水曹还远馆诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["高馆临荒途。","清川带长陌。","上有流思人。","关卡是望归客。","塘边草杂红。","树际花犹白。","日暮有重城。","何由尽离席。"],"linesPerStanza":2}
-{"id":"0f7fcc9226","title":"怅望南浦诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["。","徙倚北梁步。","叶上凉风初。","日隐轻霞暮。","荒城逈易阴。","秋溪广难渡。","沫泣岂徒然。","君子行多露。"],"linesPerStanza":2}
+{"id":"0f7fcc9226","title":"送江水曹还远馆诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["怅望南浦诗。","徙倚北梁步。","叶上凉风初。","日隐轻霞暮。","荒城逈易阴。","秋溪广难渡。","沫泣岂徒然。","君子行多露。"],"linesPerStanza":2}
 {"id":"53c3c566f0","title":"后斋回望诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["高轩瞰四野。","临牖眺襟带。","望山白云里。","望水平原外。","夏木转成帷。","秋荷渐如盖。","巩洛常睠然。","摇心片悬斾。"],"linesPerStanza":2}
 {"id":"63f66c3bed","title":"与江水曹至干滨戏诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["山中上芳月。","故人清樽赏。","远山翠百重。","回流映千丈。","花枝聚如雪。","芜丝散犹网。","别后能相思。","何嗟异封坏。"],"linesPerStanza":2}
 {"id":"e9259fa4d7","title":"祀敬亭山庙诗","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["翦削兼太华。","峥嵘跨玄圃。","贝阙视阿宫。","薜帷阴网户。","参差时未来。","徘徊望沣浦。","椒糈若馨香。","无绝传终古。"],"linesPerStanza":2}
@@ -172,7 +172,7 @@
 {"id":"5452570ddf","title":"祀敬亭山春雨","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"一","titleNote":"一","lines":["清明畅。","礼乐新。","候龙景。","练贞辰。"],"linesPerStanza":2}
 {"id":"ee6abd6ee5","title":"祀敬亭山春雨","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"二","titleNote":"二","lines":["阳律亢。","阴晷伏。","耗下土。","荐穜稑。"],"linesPerStanza":2}
 {"id":"64908ba397","title":"祀敬亭山春雨","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"三","titleNote":"三","lines":["宸仪警。","王度干。","嗟云汉。","望昊天。"],"linesPerStanza":2}
-{"id":"93e7d545ea","title":"张盛乐","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["。","奏云儛。","集五精。","延帝祖。"],"linesPerStanza":2}
+{"id":"93e7d545ea","title":"祀敬亭山春雨","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","lines":["张盛乐。","奏云儛。","集五精。","延帝祖。"],"linesPerStanza":2}
 {"id":"866484448a","title":"祀敬亭山春雨","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"五","titleNote":"五","lines":["雩有讽。","禜有秩。","膋鬯芬。","圭瓒瑟。"],"linesPerStanza":2}
 {"id":"9f1168011d","title":"张盛乐","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"六","titleNote":"六","lines":["灵之来。","帝阍开。","车煜耀。","吹徘徊。"],"linesPerStanza":2}
 {"id":"8a41fbeda5","title":"张盛乐","author":"谢朓","dynasty":"南朝","genre":"诗","collection":"谢朓全集","note":"八","titleNote":"八","lines":["坛可临。","奠可歆。","对甿祉。","鉴皇心。"],"linesPerStanza":2}

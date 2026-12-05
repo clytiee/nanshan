@@ -21,6 +21,25 @@
     {"id": "0d015113db", "title": "新乐府五十篇", "pool": "shiji", "collection": "乐府诗集", "reason": "整篇异常，待单独处理"},
     {"id": "9b51bcf637", "title": "端正好·上高监司", "pool": "yuanqu300", "collection": "元曲三百首", "reason": "整篇异常，待单独处理"},
     {"id": "cb4e98263f", "title": "菩萨鬘·又", "pool": "songmingjiaci", "collection": "东坡词", "reason": "抓取后审核人工拉黑", "at": "2026-12-04"},
-    {"id": "35ed42b122", "title": "张翥词集 >> 《蜕岩词》厉樊榭校本附记·《蜕岩词》厉樊榭校本附记", "pool": "ciji", "collection": "张翥词全集", "reason": "数据质量治理时人工拉黑"}
+    {"id": "35ed42b122", "title": "张翥词集 >> 《蜕岩词》厉樊榭校本附记·《蜕岩词》厉樊榭校本附记", "pool": "ciji", "collection": "张翥词全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "5cabe24b6f", "title": "愁人难为辞", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "7101d10653", "title": "和郭主簿二首 其一", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "302c0ae42d", "title": "高酣发新谣", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "4e92fb2d7e", "title": "功遂辞", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "7d6e64d761", "title": "鼓棹路崎曲", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "55bae060d3", "title": "在己何怨", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "4966b42aa9", "title": "一朝辞", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "02a53cef69", "title": "惠孙一晤叹", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "5bf3f47c87", "title": "且极今朝乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "2e02401034", "title": "拟古九首", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "330880c4ef", "title": "谁言行", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "f21fcfd015", "title": "饥食首", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "f065af76b4", "title": "今我不为乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "d229013bba", "title": "徒知止不乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "8fdd56cc8a", "title": "慷慨独悲歌", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "7d4080aa27", "title": "答庞参军并序", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "ad311458e6", "title": "载弹载咏", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "20b5a93f6b", "title": "杂诗八首", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"},
+    {"id": "cf96aca6e2", "title": "倾家持作乐", "pool": "shiji", "collection": "陶渊明诗全集", "reason": "数据质量治理时人工拉黑"}
   ]
 }

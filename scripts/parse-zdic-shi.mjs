@@ -62,9 +62,16 @@ function splitSeg(seg) {
   for (let i = Math.min(pre.length - 1, 11); i >= 2; i--) {
     if (TAIL.test(pre[i])) { cut = i + 1; break; }
   }
-  // 拆出的正文至少一句（4 字起），避免「青萝拂行衣。」这类诗句被误切成题名
-  if (cut >= 2 && cut <= 12 && seg.length - cut >= 4) return { title: pre.slice(0, cut), rest: seg.slice(cut) };
-  return { title: '', rest: seg };
+  if (cut < 2 || cut > 12 || seg.length - cut < 4) return { title: '', rest: seg };
+  const rest = seg.slice(cut);
+  // 「相悲一长叹，薄命与君同。」这类整句诗，末字（叹/谣/章/辞/诗…）恰好落在 TAIL 表里，
+  // cut 会正好停在第一个标点前，rest 以句读开头。照切会把一首诗劈成两条：
+  // 前半留在上一首、后半把诗句当题名、正文以「，」起头（shiji 全批切首错误的根因）。
+  // 另：题名之后、第一个标点之前至少还剩 4 字，才可能是「题名+正文」粘连
+  // （「击壤歌日出而作」余 4 字是正文，「相悲一长叹」余 0 字是整句诗）。
+  if (/^[，。；！？：、]/.test(rest)) return { title: '', rest: seg };
+  if (pre.length - cut < 4) return { title: '', rest: seg };
+  return { title: pre.slice(0, cut), rest };
 }
 
 const tailText = (s) => s.replace(/[，。；！？：、]+$/, '');
@@ -216,6 +223,20 @@ function parseBook(book) {
           continue;
         }
 
+        // 「题名+题注」粘连：如「遣怀自此后诗，在渭村作。」，题注带标点。
+        // 不能交给 splitSeg —— 它会把「诗」当题名尾字，切出「遣怀自此后诗」这种错题名，
+        // 并把「，在渭村作。」留成正文首行。真题名是「遣怀」，余下进 preface。
+        // 只在带句读时触发，避免误伤「自题写真时为翰林学士」这类独立题名行。
+        const glued = /[，。；！？：]/.test(seg)
+          ? seg.match(/^(.{2,10}?)(自此后|时为|并序|并引|有序|并题|以下|自此)([\s\S]*)$/)
+          : null;
+        if (glued) {
+          start(glued[1], vol, '');
+          const tail = (glued[2] + glued[3]).replace(/^[，。；！？：、]+/, '');
+          if (tail) cur.preface = (cur.preface ? cur.preface + ' ' : '') + tail;
+          continue;
+        }
+
         const { title, rest } = splitSeg(seg);
         if (title && /^[（(]/.test(title)) {
           if (cur) addBody(seg);
@@ -230,6 +251,11 @@ function parseBook(book) {
           continue;
         }
         if (title) {
+          // 已经累积了正文，说明这一行是上一首的续行：splitSeg 猜出的「题名」几乎
+          // 都是把诗句末字（叹/谣/章/辞/诗…）当成题名尾字，照切开就会把一首诗
+          // 劈成「前半 + 残句标题」两条。真正的题名行（【】/《》/其一/题注粘连）
+          // 都在上面处理过，不会走到这里。
+          if (cur && cur.lines.length) { addBody(seg); continue; }
           // 题名带括注，如「送蔡希鲁（一作曾）都尉…」
           const m = title.match(/^([^（(]{1,20})[（(](.{0,40})[）)]\s*$/);
           start(m ? m[1] : title, vol, m ? m[2] : '');
