@@ -21,11 +21,11 @@ export function collectionSlug(name) {
 /**
  * 切成 [{ name, items }]：
  * - 每个集子按 size 切整片，命名 <slug>-001 <slug>-002 …
- * - 各集子不足一片的余数汇总，按 size 填满，命名 _tail-01 _tail-02 …
- * - perCollection=true 时不汇总余数：每本集子自己的末片就是短片（如 181 首 → <slug>-001），
+ * - 默认 perCollection=true：不汇总余数，每本集子自己的末片就是短片（如 181 首 → <slug>-001），
  *   一本书的增删只动它自己的片；片长不齐的抽样偏置由 pick.js 按 shardCounts 加权抵消。
+ * - perCollection=false 时各集子不足一片的余数汇总，按 size 填满，命名 _tail-01 _tail-02 …（旧口径）。
  */
-export function packPool(items, size = SHARD_SIZE, { perCollection = false } = {}) {
+export function packPool(items, size = SHARD_SIZE, { perCollection = true } = {}) {
   const byCollection = new Map();
   for (const it of items) {
     const key = it.collection || '未分类';
@@ -98,15 +98,15 @@ export function readPool(dataDir, poolKey) {
 }
 
 /** 重写某个池的全部分片，返回 shards 列表（相对 dataDir 的路径） */
-export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE } = {}) {
-  return writePoolPack(dataDir, poolKey, items, { size }).shards;
+export function writePool(dataDir, poolKey, items, { size = SHARD_SIZE, perCollection = true } = {}) {
+  return writePoolPack(dataDir, poolKey, items, { size, perCollection }).shards;
 }
 
 /** 同 writePool，另外把分片分组交出去（applyPool 用它算 collectionShards）
  *  collectionDirs：{ 集子名: 子目录 }，让某本的分片落到独立的 data/<子目录>/ 下；
  *  余数尾片若只含这一个集子，也跟着走；剩下的一律放 data/<poolKey>/。
  */
-export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE, collectionDirs = {}, perCollection = false } = {}) {
+export function writePoolPack(dataDir, poolKey, items, { size = SHARD_SIZE, collectionDirs = {}, perCollection = true } = {}) {
   const groups = packPool(items, size, { perCollection });
   for (const g of groups) {
     const dirs = new Set((g.collections || []).map(c => collectionDirs[c]).filter(Boolean));

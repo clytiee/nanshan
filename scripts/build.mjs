@@ -370,7 +370,7 @@ function collectPool(pool) {
 function writePool(pool, items) {
   const relDir = pool.offline ? path.join('offline', pool.key) : pool.key;
   fs.mkdirSync(path.join(OUT_ROOT, relDir), { recursive: true });
-  const groups = packPool(items, CONFIG.shardSize || SHARD_SIZE);
+  const groups = packPool(items, CONFIG.shardSize || SHARD_SIZE, { perCollection: true });
   // 集子可以声明独立子目录（如国学荟萃的《宋词三百首》放 data/guoxuehuicui/）
   const collectionDirs = {};
   for (const cfg of pool.collections || []) if (cfg.dir) collectionDirs[cfg.collection] = cfg.dir;
@@ -385,10 +385,12 @@ function writePool(pool, items) {
     for (const f of fs.readdirSync(dir)) if (f.endsWith('.ndjson')) fs.unlinkSync(path.join(dir, f));
   }
   const shards = [];
+  const shardCounts = {};
   for (const g of groups) {
     const body = g.items.map(it => JSON.stringify(it)).join('\n');
     fs.writeFileSync(path.join(OUT_ROOT, g.dir, g.name + '.ndjson'), body + '\n', 'utf8');
     shards.push(`${g.dir}/${g.name}.ndjson`);
+    shardCounts[shards[shards.length - 1]] = g.items.length;
   }
   // 清掉上一次登记的、这次不再产出的分片（换目录/换切片时不留孤儿文件）
   try {
@@ -417,6 +419,7 @@ function writePool(pool, items) {
     count: items.length,
     shards,
     collections: byCollection,
+    shardCounts,
     collectionShards: mapCollectionShards(groups, relDir.replace(/\\/g, '/')),    ...(hasAuthors ? { bookAuthors } : {}),
     ...(pool.offline ? { offline: true } : {}),
   };
