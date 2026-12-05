@@ -246,13 +246,13 @@ function build(card, item, settings, cap, opts = {}) {
     title.addEventListener('dblclick', () => pf.classList.toggle('open'));
   }
 
-  if (item.note) {
+  if (item.note && settings.showNote !== false) {
     // 窄屏（手机）一律不显示赏析：不展开，也不给双击标题展开的口子
     const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches;
     const note = document.createElement('div');
     note.className = 'note';
     note.textContent = item.note;
-    if (settings.showNote !== false && !narrow) note.classList.add('open');
+    if (!narrow) note.classList.add('open');
     if (settings.orient === 'v') paper.appendChild(note);
     else piece.insertBefore(note, body);
     if (!narrow) title.addEventListener('dblclick', () => note.classList.toggle('open'));

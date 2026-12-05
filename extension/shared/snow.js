@@ -11,7 +11,7 @@ const ADD = 1.5;            // 一片雪最终抬高多少（中心列），停�
 const REST_MS = 7000;       // 落地后 7 秒淡到看不见，同时把高度摊进雪堆
 const BLOOM_GROUND_MAX = 60;  // 红梅在底边堆积的上限
 const BLOOM_PAPER_MAX = 12;   // 红梅在纸沿停留的上限
-const BLOOM_REST_MS = 9000;   // 落定后停多久再被风卷走
+const BLOOM_REST_MS = 300000;  // 落定后停留 5 分钟再被风卷走
 
 /** 单臂的几种画法：g 已经旋转到该臂方向，从原点向 -y 伸出 arm */
 const ARM = 18;
