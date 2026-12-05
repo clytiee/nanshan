@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "builtAt": "2026-12-05T17:21:02.874Z",
+  "builtAt": "2026-12-05T17:32:24.299Z",
   "shardSize": 200,
-  "total": 178528,
+  "total": 178357,
   "groups": [
     {
       "key": "selected",
@@ -1810,10 +1810,12 @@
       "key": "shiji",
       "label": "诗集",
       "enabled": true,
-      "count": 59976,
+      "count": 59805,
       "shards": [
         "shiji/baijuyishiquanji-001.ndjson",
         "shiji/baijuyishiquanji-002.ndjson",
+        "shiji/baijuyishiquanji-003.ndjson",
+        "shiji/cencanji-001.ndjson",
         "shiji/chengzhaiji-001.ndjson",
         "shiji/chengzhaiji-002.ndjson",
         "shiji/chengzhaiji-003.ndjson",
@@ -1838,8 +1840,10 @@
         "shiji/ciqulidaizhujia-001.ndjson",
         "shiji/ciqulidaizhujia-002.ndjson",
         "shiji/ciqulidaizhujia-003.ndjson",
+        "shiji/ciqulidaizhujia-004.ndjson",
         "shiji/dufushiquanji-001.ndjson",
         "shiji/dufushiquanji-002.ndjson",
+        "shiji/dufushiquanji-003.ndjson",
         "shiji/gaoqishiji-001.ndjson",
         "shiji/gaoqishiji-002.ndjson",
         "shiji/gaoqishiji-003.ndjson",
@@ -1861,6 +1865,7 @@
         "shiji/guyaoyan-013.ndjson",
         "shiji/guyaoyan-014.ndjson",
         "shiji/guyaoyan-015.ndjson",
+        "shiji/guyaoyan-016.ndjson",
         "shiji/hejingmingshiji-001.ndjson",
         "shiji/jianzhaiji-001.ndjson",
         "shiji/jianzhaiji-002.ndjson",
@@ -1883,6 +1888,7 @@
         "shiji/litaibaiquanjisanshiliujuan-001.ndjson",
         "shiji/litaibaiquanjisanshiliujuan-002.ndjson",
         "shiji/litaibaiquanjisanshiliujuan-003.ndjson",
+        "shiji/litaibaiquanjisanshiliujuan-004.ndjson",
         "shiji/liujishiji-001.ndjson",
         "shiji/liujishiji-002.ndjson",
         "shiji/liujishiji-003.ndjson",
@@ -1895,6 +1901,7 @@
         "shiji/liuyinshiciji-004.ndjson",
         "shiji/liyishanshiji-001.ndjson",
         "shiji/liyishanshiji-002.ndjson",
+        "shiji/liyishanshiji-003.ndjson",
         "shiji/luyoushiquanji-001.ndjson",
         "shiji/luyoushiquanji-002.ndjson",
         "shiji/luyoushiquanji-003.ndjson",
@@ -1962,6 +1969,7 @@
         "shiji/shibajiashichao-001.ndjson",
         "shiji/shibajiashichao-002.ndjson",
         "shiji/shibajiashichao-003.ndjson",
+        "shiji/shibajiashichao-004.ndjson",
         "shiji/shihushiji-001.ndjson",
         "shiji/shihushiji-002.ndjson",
         "shiji/shihushiji-003.ndjson",
@@ -1983,6 +1991,7 @@
         "shiji/shilidaizhujia-010.ndjson",
         "shiji/shilidaizhujia-011.ndjson",
         "shiji/shilidaizhujia-012.ndjson",
+        "shiji/shilidaizhujia-013.ndjson",
         "shiji/sudongpoquanji-001.ndjson",
         "shiji/sudongpoquanji-002.ndjson",
         "shiji/sudongpoquanji-003.ndjson",
@@ -2006,6 +2015,7 @@
         "shiji/sudongpoquanji-021.ndjson",
         "shiji/sudongpoquanji-022.ndjson",
         "shiji/sudongpoquanji-023.ndjson",
+        "shiji/sudongpoquanji-024.ndjson",
         "shiji/tangyinshiji-001.ndjson",
         "shiji/wangmianshiwenji-001.ndjson",
         "shiji/wangmianshiwenji-002.ndjson",
@@ -2047,6 +2057,7 @@
         "shiji/xianqinhanweijinnanbeichaoshi-031.ndjson",
         "shiji/xianqinhanweijinnanbeichaoshi-032.ndjson",
         "shiji/xianqinhanweijinnanbeichaoshi-033.ndjson",
+        "shiji/xianqinhanweijinnanbeichaoshi-034.ndjson",
         "shiji/xiezhenshiji-001.ndjson",
         "shiji/xuweishiji-001.ndjson",
         "shiji/yangjishixuanji-001.ndjson",
@@ -2116,10 +2127,11 @@
         "shiji/_tail-28.ndjson"
       ],
       "collections": {
-        "白居易诗全集": 588,
+        "白居易诗全集": 547,
+        "岑参集": 162,
         "诚斋集": 4284,
-        "词曲(历代诸家)": 649,
-        "杜甫诗全集": 550,
+        "词曲(历代诸家)": 641,
+        "杜甫诗全集": 522,
         "高启诗集": 833,
         "古诗源": 402,
         "古谣谚": 3013,
@@ -2129,19 +2141,19 @@
         "李梦阳诗集": 273,
         "临川集": 1736,
         "李攀龙诗集": 280,
-        "李太白全集三十六卷": 792,
+        "李太白全集三十六卷": 791,
         "刘基诗集": 1298,
         "刘因诗词集": 869,
-        "李义山诗集": 522,
+        "李义山诗集": 516,
         "陆游诗全集": 8881,
-        "孟郊集": 604,
+        "孟郊集": 574,
         "明诗别裁集": 960,
         "全汉诗": 578,
         "山谷诗集": 2196,
-        "十八家诗抄": 632,
+        "十八家诗抄": 611,
         "石湖诗集": 1946,
-        "诗 (历代诸家)": 2508,
-        "蘇東坡全集": 4617,
+        "诗 (历代诸家)": 2473,
+        "蘇東坡全集": 4616,
         "唐寅诗集": 295,
         "王冕诗文集": 714,
         "王右丞集笺注": 439,
@@ -2161,7 +2173,6 @@
         "谢朓全集": 186,
         "谢灵运诗全集": 87,
         "陶渊明诗全集": 169,
-        "岑参集": 162,
         "陶渊明集": 119,
         "徐贲诗选集": 143,
         "夏完淳诗集": 58,
@@ -2200,7 +2211,10 @@
       "collectionShards": {
         "白居易诗全集": [
           "shiji/baijuyishiquanji-001.ndjson",
-          "shiji/baijuyishiquanji-002.ndjson"
+          "shiji/baijuyishiquanji-003.ndjson"
+        ],
+        "岑参集": [
+          "shiji/cencanji-001.ndjson"
         ],
         "诚斋集": [
           "shiji/chengzhaiji-001.ndjson",
@@ -2208,11 +2222,11 @@
         ],
         "词曲(历代诸家)": [
           "shiji/ciqulidaizhujia-001.ndjson",
-          "shiji/ciqulidaizhujia-003.ndjson"
+          "shiji/ciqulidaizhujia-004.ndjson"
         ],
         "杜甫诗全集": [
           "shiji/dufushiquanji-001.ndjson",
-          "shiji/dufushiquanji-002.ndjson"
+          "shiji/dufushiquanji-003.ndjson"
         ],
         "高启诗集": [
           "shiji/gaoqishiji-001.ndjson",
@@ -2224,7 +2238,7 @@
         ],
         "古谣谚": [
           "shiji/guyaoyan-001.ndjson",
-          "shiji/guyaoyan-015.ndjson"
+          "shiji/guyaoyan-016.ndjson"
         ],
         "何景明诗集": [
           "shiji/hejingmingshiji-001.ndjson"
@@ -2249,7 +2263,7 @@
         ],
         "李太白全集三十六卷": [
           "shiji/litaibaiquanjisanshiliujuan-001.ndjson",
-          "shiji/litaibaiquanjisanshiliujuan-003.ndjson"
+          "shiji/litaibaiquanjisanshiliujuan-004.ndjson"
         ],
         "刘基诗集": [
           "shiji/liujishiji-001.ndjson",
@@ -2261,7 +2275,7 @@
         ],
         "李义山诗集": [
           "shiji/liyishanshiji-001.ndjson",
-          "shiji/liyishanshiji-002.ndjson"
+          "shiji/liyishanshiji-003.ndjson"
         ],
         "陆游诗全集": [
           "shiji/luyoushiquanji-001.ndjson",
@@ -2285,7 +2299,7 @@
         ],
         "十八家诗抄": [
           "shiji/shibajiashichao-001.ndjson",
-          "shiji/shibajiashichao-003.ndjson"
+          "shiji/shibajiashichao-004.ndjson"
         ],
         "石湖诗集": [
           "shiji/shihushiji-001.ndjson",
@@ -2293,11 +2307,11 @@
         ],
         "诗 (历代诸家)": [
           "shiji/shilidaizhujia-001.ndjson",
-          "shiji/shilidaizhujia-012.ndjson"
+          "shiji/shilidaizhujia-013.ndjson"
         ],
         "蘇東坡全集": [
           "shiji/sudongpoquanji-001.ndjson",
-          "shiji/sudongpoquanji-023.ndjson"
+          "shiji/sudongpoquanji-024.ndjson"
         ],
         "唐寅诗集": [
           "shiji/tangyinshiji-001.ndjson"
@@ -2316,7 +2330,7 @@
         ],
         "先秦汉魏晋南北朝诗": [
           "shiji/xianqinhanweijinnanbeichaoshi-001.ndjson",
-          "shiji/xianqinhanweijinnanbeichaoshi-033.ndjson"
+          "shiji/xianqinhanweijinnanbeichaoshi-034.ndjson"
         ],
         "谢榛诗集": [
           "shiji/xiezhenshiji-001.ndjson"
@@ -2365,9 +2379,6 @@
         "陶渊明诗全集": [
           "shiji/_tail-22.ndjson"
         ],
-        "岑参集": [
-          "shiji/_tail-23.ndjson"
-        ],
         "陶渊明集": [
           "shiji/_tail-24.ndjson"
         ],
@@ -2402,6 +2413,8 @@
       "shardCounts": {
         "shiji/baijuyishiquanji-001.ndjson": 200,
         "shiji/baijuyishiquanji-002.ndjson": 200,
+        "shiji/baijuyishiquanji-003.ndjson": 147,
+        "shiji/cencanji-001.ndjson": 162,
         "shiji/chengzhaiji-001.ndjson": 200,
         "shiji/chengzhaiji-002.ndjson": 200,
         "shiji/chengzhaiji-003.ndjson": 200,
@@ -2426,8 +2439,10 @@
         "shiji/ciqulidaizhujia-001.ndjson": 200,
         "shiji/ciqulidaizhujia-002.ndjson": 200,
         "shiji/ciqulidaizhujia-003.ndjson": 200,
+        "shiji/ciqulidaizhujia-004.ndjson": 41,
         "shiji/dufushiquanji-001.ndjson": 200,
         "shiji/dufushiquanji-002.ndjson": 200,
+        "shiji/dufushiquanji-003.ndjson": 122,
         "shiji/gaoqishiji-001.ndjson": 200,
         "shiji/gaoqishiji-002.ndjson": 200,
         "shiji/gaoqishiji-003.ndjson": 200,
@@ -2449,6 +2464,7 @@
         "shiji/guyaoyan-013.ndjson": 200,
         "shiji/guyaoyan-014.ndjson": 200,
         "shiji/guyaoyan-015.ndjson": 200,
+        "shiji/guyaoyan-016.ndjson": 13,
         "shiji/hejingmingshiji-001.ndjson": 200,
         "shiji/jianzhaiji-001.ndjson": 200,
         "shiji/jianzhaiji-002.ndjson": 200,
@@ -2471,6 +2487,7 @@
         "shiji/litaibaiquanjisanshiliujuan-001.ndjson": 200,
         "shiji/litaibaiquanjisanshiliujuan-002.ndjson": 200,
         "shiji/litaibaiquanjisanshiliujuan-003.ndjson": 200,
+        "shiji/litaibaiquanjisanshiliujuan-004.ndjson": 191,
         "shiji/liujishiji-001.ndjson": 200,
         "shiji/liujishiji-002.ndjson": 200,
         "shiji/liujishiji-003.ndjson": 200,
@@ -2483,6 +2500,7 @@
         "shiji/liuyinshiciji-004.ndjson": 200,
         "shiji/liyishanshiji-001.ndjson": 200,
         "shiji/liyishanshiji-002.ndjson": 200,
+        "shiji/liyishanshiji-003.ndjson": 116,
         "shiji/luyoushiquanji-001.ndjson": 200,
         "shiji/luyoushiquanji-002.ndjson": 200,
         "shiji/luyoushiquanji-003.ndjson": 200,
@@ -2530,7 +2548,7 @@
         "shiji/luyoushiquanji-045.ndjson": 81,
         "shiji/mengjiaoji-001.ndjson": 200,
         "shiji/mengjiaoji-002.ndjson": 200,
-        "shiji/mengjiaoji-003.ndjson": 200,
+        "shiji/mengjiaoji-003.ndjson": 174,
         "shiji/mingshibiecaiji-001.ndjson": 200,
         "shiji/mingshibiecaiji-002.ndjson": 200,
         "shiji/mingshibiecaiji-003.ndjson": 200,
@@ -2550,6 +2568,7 @@
         "shiji/shibajiashichao-001.ndjson": 200,
         "shiji/shibajiashichao-002.ndjson": 200,
         "shiji/shibajiashichao-003.ndjson": 200,
+        "shiji/shibajiashichao-004.ndjson": 11,
         "shiji/shihushiji-001.ndjson": 200,
         "shiji/shihushiji-002.ndjson": 200,
         "shiji/shihushiji-003.ndjson": 200,
@@ -2571,6 +2590,7 @@
         "shiji/shilidaizhujia-010.ndjson": 200,
         "shiji/shilidaizhujia-011.ndjson": 200,
         "shiji/shilidaizhujia-012.ndjson": 200,
+        "shiji/shilidaizhujia-013.ndjson": 73,
         "shiji/sudongpoquanji-001.ndjson": 200,
         "shiji/sudongpoquanji-002.ndjson": 200,
         "shiji/sudongpoquanji-003.ndjson": 200,
@@ -2594,6 +2614,7 @@
         "shiji/sudongpoquanji-021.ndjson": 200,
         "shiji/sudongpoquanji-022.ndjson": 200,
         "shiji/sudongpoquanji-023.ndjson": 200,
+        "shiji/sudongpoquanji-024.ndjson": 16,
         "shiji/tangyinshiji-001.ndjson": 200,
         "shiji/wangmianshiwenji-001.ndjson": 200,
         "shiji/wangmianshiwenji-002.ndjson": 200,
@@ -2635,6 +2656,7 @@
         "shiji/xianqinhanweijinnanbeichaoshi-031.ndjson": 200,
         "shiji/xianqinhanweijinnanbeichaoshi-032.ndjson": 200,
         "shiji/xianqinhanweijinnanbeichaoshi-033.ndjson": 200,
+        "shiji/xianqinhanweijinnanbeichaoshi-034.ndjson": 190,
         "shiji/xiezhenshiji-001.ndjson": 200,
         "shiji/xuweishiji-001.ndjson": 200,
         "shiji/yangjishixuanji-001.ndjson": 200,
@@ -2674,21 +2696,21 @@
         "shiji/zhangyushixuanji-001.ndjson": 200,
         "shiji/zhangzhushiquanji-001.ndjson": 200,
         "shiji/zhangzhushiquanji-002.ndjson": 200,
-        "shiji/_tail-01.ndjson": 200,
-        "shiji/_tail-02.ndjson": 200,
-        "shiji/_tail-03.ndjson": 200,
+        "shiji/_tail-01.ndjson": 12,
+        "shiji/_tail-02.ndjson": 72,
+        "shiji/_tail-03.ndjson": 116,
         "shiji/_tail-04.ndjson": 200,
-        "shiji/_tail-05.ndjson": 200,
-        "shiji/_tail-06.ndjson": 200,
-        "shiji/_tail-07.ndjson": 188,
-        "shiji/_tail-08.ndjson": 19,
+        "shiji/_tail-05.ndjson": 107,
+        "shiji/_tail-06.ndjson": 101,
+        "shiji/_tail-07.ndjson": 66,
+        "shiji/_tail-08.ndjson": 15,
         "shiji/_tail-09.ndjson": 200,
         "shiji/_tail-10.ndjson": 200,
-        "shiji/_tail-11.ndjson": 200,
-        "shiji/_tail-12.ndjson": 200,
-        "shiji/_tail-13.ndjson": 200,
-        "shiji/_tail-14.ndjson": 161,
-        "shiji/_tail-15.ndjson": 200,
+        "shiji/_tail-11.ndjson": 168,
+        "shiji/_tail-12.ndjson": 97,
+        "shiji/_tail-13.ndjson": 178,
+        "shiji/_tail-14.ndjson": 159,
+        "shiji/_tail-15.ndjson": 12,
         "shiji/_tail-16.ndjson": 200,
         "shiji/_tail-17.ndjson": 200,
         "shiji/_tail-18.ndjson": 200,
@@ -2696,8 +2718,8 @@
         "shiji/_tail-20.ndjson": 200,
         "shiji/_tail-21.ndjson": 200,
         "shiji/_tail-22.ndjson": 200,
-        "shiji/_tail-23.ndjson": 200,
-        "shiji/_tail-24.ndjson": 200,
+        "shiji/_tail-23.ndjson": 53,
+        "shiji/_tail-24.ndjson": 185,
         "shiji/_tail-25.ndjson": 200,
         "shiji/_tail-26.ndjson": 200,
         "shiji/_tail-27.ndjson": 200,
