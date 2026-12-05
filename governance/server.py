@@ -1345,6 +1345,26 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    ANALYSIS_MIME = {
+        '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8',
+        '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+        '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+    }
+
+    def _serve_analysis(self, rel):
+        base = ROOT / 'analysis'
+        parts = [p for p in rel.replace('\\', '/').split('/') if p and p not in ('.', '..')]
+        fp = base.joinpath(*parts)
+        if not fp.is_file() or fp.suffix.lower() not in self.ANALYSIS_MIME:
+            return self._json(404, {'error': 'missing report'})
+        body = fp.read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type', self.ANALYSIS_MIME[fp.suffix.lower()])
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-cache')
+        self.end_headers()
+        self.wfile.write(body)
+
     def _body(self, limit=512 * 1024):
         try:
             n = int(self.headers.get('Content-Length') or 0)
@@ -1373,6 +1393,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         q = parse_qs(u.query, keep_blank_values=True)
+        if u.path.startswith('/analysis/'):
+            return self._serve_analysis(u.path[len('/analysis/'):])
         if u.path == '/api/meta':
             return self._json(200, do_meta())
         if u.path == '/api/search':

@@ -308,6 +308,23 @@ const html = `<!doctype html>
   .empty { padding: 40px; text-align: center; color: var(--muted); }
   footer { margin-top: 20px; color: var(--muted); font-size: 12.5px; line-height: 1.8; }
   footer code { font-family: ui-monospace, monospace; color: var(--ink2); }
+  html[data-theme="dark"]{
+    --paper:#151310; --paper2:#1e1b16; --ink:#e8e2d6; --ink2:#b3aa9a;
+    --line:#2e2a23; --accent:#d07a68; --accent-soft:#3a2622; --muted:#968e80;
+    --shadow:0 12px 36px rgba(0,0,0,.4);
+  }
+  html[data-theme="dark"] thead th{background:#262219}
+  html[data-theme="dark"] tbody td{border-bottom-color:#2b261f}
+  html[data-theme="dark"] tbody tr:hover{background:#25211a}
+  html[data-theme="dark"] tbody tr.featured{background:#3a2622}
+  html[data-theme="dark"] .grp{background:#2b261e;color:#b3aa9a}
+  html[data-theme="dark"] .modal-head, html[data-theme="dark"] .side-head{background:#262219}
+  html[data-theme="dark"] .modal-frame, html[data-theme="dark"] .side-frame{background:#1e1b16}
+  html[data-theme="dark"] .none{color:#8f887a}
+  html[data-theme="dark"] .none small{color:#7d766a}
+  html[data-theme="dark"] .rawlink{color:#d07a68;border-bottom-color:#8a4f45}
+  html[data-theme="dark"] .rawlink:hover{color:#e09585}
+  .theme-btn{font:inherit;font-size:12.5px;padding:6px 11px;border:1px solid var(--line);border-radius:6px;background:var(--paper2);color:var(--ink);cursor:pointer}
   @media (max-width: 720px) {
     body { padding: 24px 12px 48px; }
     th, td { padding: 9px 10px; }
@@ -320,6 +337,7 @@ const html = `<!doctype html>
   <header>
     <h1>诗库集子 · book id 对照表</h1>
     <div class="sub">共 <b>${rows.length}</b> 个集子 · ${pools.length} 个池 · <b>${withId}</b> 个有源站 book id · <b>${withRaw}</b> 个集子可看 raw（共 ${rawFileTotal} 个文件）。陶渊明诗全集（汉典 <b>1197</b>）是本表的一个样例。</div>
+    <div style="margin-top:10px"><button id="theme" class="theme-btn" type="button">深色</button></div>
   </header>
   <div class="toolbar">
     <input id="q" type="search" placeholder="搜集子名 / 池 / 类别 / book id">
@@ -548,6 +566,21 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!modal.hidden) closeModal();
   else if (!sidePanel.hidden) closeSide();
+});
+/* 主题：本地记忆，默认跟随系统 */
+const themeBtn = document.getElementById('theme');
+const THEME_KEY = 'bookIdTableTheme';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+  themeBtn.textContent = t === 'dark' ? '浅色' : '深色';
+}
+let savedTheme = null;
+try { savedTheme = localStorage.getItem(THEME_KEY); } catch {}
+applyTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+themeBtn.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch {}
 });
 render();
 </script>

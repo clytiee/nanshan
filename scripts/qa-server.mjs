@@ -342,6 +342,7 @@ function PAGE() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root{--ink:#1b1a17;--sub:#6f6a60;--line:#e3ded3;--bg:#f7f5f0;--card:#fffdf8;--accent:#8a5a2b}
+  html[data-theme="dark"]{--ink:#e8e2d6;--sub:#a89e8e;--line:#2e2a23;--bg:#151310;--card:#1e1b16;--accent:#c99a63}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
   header{padding:18px 24px 12px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px}
@@ -434,6 +435,25 @@ function PAGE() {
   .toast{position:fixed;right:20px;bottom:20px;background:#2f2c26;color:#f7f5f0;padding:8px 14px;border-radius:6px;font-size:12.5px;opacity:0;transition:opacity .25s;pointer-events:none}
   .toast.on{opacity:.94}
   code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:#efece4;padding:0 4px;border-radius:3px}
+  html[data-theme="dark"] select,
+  html[data-theme="dark"] input,
+  html[data-theme="dark"] .grow button,
+  html[data-theme="dark"] .mk{background:var(--card);color:var(--ink);border-color:var(--line)}
+  html[data-theme="dark"] .filters{background:rgba(21,19,16,.97)}
+  html[data-theme="dark"] thead th{background:#262219;color:#c9c0b0}
+  html[data-theme="dark"] tbody td{border-bottom-color:#2b2620}
+  html[data-theme="dark"] tbody tr:hover{background:#25211a}
+  html[data-theme="dark"] tr.isbl td{background:#2c211d}
+  html[data-theme="dark"] .cpanel{color:#b3aa9a}
+  html[data-theme="dark"] .t-miss{background:#4a2620;color:#f0b3a6}
+  html[data-theme="dark"] .t-br{background:#4a3a1c;color:#e6cd8f}
+  html[data-theme="dark"] .t-long{background:#342c44;color:#c3b6dd}
+  html[data-theme="dark"] .t-rep{background:#412631;color:#e5aec1}
+  html[data-theme="dark"] .t-short{background:#33302a;color:#bdb6a6}
+  html[data-theme="dark"] .t-bad{background:#3a3148;color:#c4b8de}
+  html[data-theme="dark"] .t-ok{background:#26331f;color:#a9c69a}
+  html[data-theme="dark"] .bl{border-color:#6d3b32;color:#e0a294}
+  html[data-theme="dark"] code{background:#2b261e;color:#b3aa9a}
 </style></head>
 <body>
 <header>
@@ -441,6 +461,7 @@ function PAGE() {
   <span class="sub">抓完新集子刷新即可审；拉黑即时写入 <code>extension/data/blocklist.json</code>，扩展随机时跳过</span>
   <span class="blinfo">已拉黑 <b id="blTotal">0</b> 条</span>
   <label style="font-size:12px">集子显示 <select id="fCollView"><option value="todo">仅未审</option><option value="all">全部</option></select></label>
+  <button id="theme">深色</button>
   <button id="refresh">刷新数据</button>
 </header>
 <div class="cards" id="cards"></div>
@@ -723,6 +744,24 @@ $('rows').addEventListener('click', async function (e) {
     BLC = res.total;
   } catch (err) { toast('操作失败：' + err.message); }
 });
+
+/* 主题：本地记忆，默认跟随系统 */
+var THEME_KEY = 'qaTheme';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light';
+  $('theme').textContent = t === 'dark' ? '浅色' : '深色';
+}
+(function initTheme() {
+  var t = null;
+  try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
+  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(t);
+  $('theme').addEventListener('click', function () {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  });
+})();
 
 (async function () {
   await loadPools();

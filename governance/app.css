@@ -24,6 +24,9 @@ button{cursor:pointer}
 .seal{width:42px;height:42px;flex:0 0 42px;background:var(--accent);color:#fff9ee;font:15px/42px var(--serif);text-align:center;letter-spacing:.08em;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
 .brand-text h1{margin:0;font-size:15px;letter-spacing:.05em}
 .brand-text p{margin:2px 0 0;font-size:11px;color:var(--dim)}
+.report-links{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 2px}
+.report-links a{font-size:11px;color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent);padding-bottom:1px}
+.report-links a:hover{border-bottom-style:solid}
 .fsec{padding:14px 0 6px;border-bottom:1px solid var(--line)}
 .fsec h2{margin:0 0 11px;font-size:12px;font-weight:600;letter-spacing:.1em;color:#6b6357}
 .hint{font-weight:400;font-size:10px;color:var(--dim);letter-spacing:0}
