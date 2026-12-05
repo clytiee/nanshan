@@ -5,6 +5,11 @@
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const fmt = n => Number(n || 0).toLocaleString('zh-CN');
+  function syncCount(el, n, clearBtn) {
+    el.textContent = n ? `已选 ${n}` : '';
+    el.classList.toggle('on', n > 0);
+    if (clearBtn) clearBtn.hidden = n === 0;
+  }
 
   let meta = null;
   let mode = 'all';
@@ -16,10 +21,11 @@
   const selectedPools = new Set();
   const excludedPools = new Set();
   const excludedColls = new Set();
+  const selectedColls = new Set();
   const WHY_LABELS = [['blocked', '黑名单'], ['missing', '缺字'], ['long', '超长'], ['junk', '杂字']];
   const selectedWhys = new Set();
 
-  const TEXT_FIELDS = ['id', 'collection', 'q', 'title', 'author', 'preface', 'body', 'note', 'titleNote'];
+  const TEXT_FIELDS = ['id', 'q', 'title', 'author', 'preface', 'body', 'note', 'titleNote'];
   const LEN_FIELDS = ['titleMin', 'titleMax', 'bodyMin', 'bodyMax', 'totalMin', 'totalMax'];
 
   /* 与后端 split_keywords 一致：空格/逗号/分号分词，双引号保留空格 */  function splitKeywords(s) {
@@ -89,6 +95,7 @@
   }
 
   function renderFacets() {
+    syncCount($('group-summary'), selectedGroups.size, $('group-clear'));
     $('f-group').innerHTML = (meta.groups || []).map(g => {
       const key = g.key || '(未分组)';
       return `<label class="check"><input type="checkbox" value="${esc(key)}" ${selectedGroups.has(key) ? 'checked' : ''}><span>${esc(key)}<em>${fmt(g.count)}</em></span></label>`;
@@ -111,7 +118,7 @@
     $('f-pool').innerHTML = list.map(p =>
       `<label class="check"><input type="checkbox" value="${esc(p.key)}" ${selectedPools.has(p.key) ? 'checked' : ''}><span>${esc(p.label)}<em>${fmt(p.count)}</em></span></label>`
     ).join('') || '<span class="hint">无</span>';
-    $('pool-summary').textContent = selectedPools.size ? `已选 ${selectedPools.size}` : '';
+    syncCount($('pool-summary'), selectedPools.size, $('pool-clear'));
   }
 
   function renderWhys() {
@@ -120,14 +127,22 @@
     ).join('');
   }
 
+  function renderIncluded() {
+    syncCount($('coll-summary'), selectedColls.size, $('coll-clear'));
+    $('coll-chips').innerHTML = [...selectedColls].map(v =>
+      `<span class="chip inc" data-val="${esc(v)}" title="点击移除"><i>集子</i>${esc(v)}<b>×</b></span>`
+    ).join('');
+  }
+
   function renderExcluded() {
     const chips = [
       ...[...excludedPools].map(v => ({ kind: 'pool', v, label: poolLabel(v) })),
       ...[...excludedColls].map(v => ({ kind: 'coll', v, label: v })),
     ];
-    $('excl-chips').innerHTML = chips.map(c =>
-      `<span class="chip" data-kind="${c.kind}" data-val="${esc(c.v)}" title="点击移除"><i>${c.kind === 'pool' ? '池' : '集子'}</i>${esc(c.label)}<b>×</b></span>`
+    $('excl-chip-list').innerHTML = chips.map(c =>
+      `<span class="chip exc" data-kind="${c.kind}" data-val="${esc(c.v)}" title="点击移除"><i>${c.kind === 'pool' ? '池' : '集子'}</i>${esc(c.label)}<b>×</b></span>`
     ).join('');
+    $('excl-clear').hidden = chips.length === 0;
   }
 
   function collectQuery() {    const p = new URLSearchParams();
@@ -135,6 +150,7 @@
     for (const k of selectedPools) p.append('pool', k);
     for (const k of excludedPools) p.append('notPool', k);
     for (const k of excludedColls) p.append('notColl', k);
+    for (const k of selectedColls) p.append('coll', k);
     for (const w of selectedWhys) p.append('why', w);
     for (const f of TEXT_FIELDS) {
       const v = $('f-' + f).value.trim();
@@ -174,9 +190,11 @@
     for (const k of p.getAll('pool')) selectedPools.add(k);
     for (const k of p.getAll('notPool')) excludedPools.add(k);
     for (const k of p.getAll('notColl')) excludedColls.add(k);
+    for (const k of p.getAll('coll')) selectedColls.add(k);
     for (const w of p.getAll('why')) selectedWhys.add(w);
     renderWhys();
     renderExcluded();
+    renderIncluded();
     for (const f of TEXT_FIELDS.concat(LEN_FIELDS)) {
       if (p.has(f)) $('f-' + f).value = p.get(f);
     }
@@ -604,30 +622,51 @@
   $('side-open').addEventListener('click', () => setSideCollapsed(false));
 
   $('filters').addEventListener('submit', e => { e.preventDefault(); search(true); });
-  $('reset').addEventListener('click', () => {
-    $('filters').reset();
+  $('f-reset').addEventListener('click', () => {
+    // 表单内曾有 id="reset" 的按钮，命名元素访问会遮蔽原生 reset()；直接调原型方法更稳
+    HTMLFormElement.prototype.reset.call($('filters'));
     selectedGroups.clear(); selectedPools.clear();
-    excludedPools.clear(); excludedColls.clear();
+    excludedPools.clear(); excludedColls.clear(); selectedColls.clear();
     selectedWhys.clear(); renderWhys();
     mode = 'all';
+    $('f-sort').value = 'pool';
     sortDir = 'asc';
+    $('f-size').value = '50';
     page = 1;
     $('dir').textContent = '升序';
     try { localStorage.removeItem(STATE_KEY); } catch { /* ignore */ }
     document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === 'all'));
-    renderFacets(); renderExcluded(); renderCollList(); search(true);
+    renderFacets(); renderExcluded(); renderIncluded(); renderCollList(); search(true);
   });
   $('f-group').addEventListener('change', e => {
     e.target.checked ? selectedGroups.add(e.target.value) : selectedGroups.delete(e.target.value);
+    syncCount($('group-summary'), selectedGroups.size, $('group-clear'));
     renderPools();
   });
   $('f-pool').addEventListener('change', e => {
     e.target.checked ? selectedPools.add(e.target.value) : selectedPools.delete(e.target.value);
-    $('pool-summary').textContent = selectedPools.size ? `已选 ${selectedPools.size}` : '';
+    renderPools();
   });
   $('f-pool-filter').addEventListener('input', renderPools);
+  $('group-clear').addEventListener('click', () => {
+    selectedGroups.clear();
+    renderFacets();
+    renderPools();
+    search(true);
+  });
+  $('pool-clear').addEventListener('click', () => {
+    selectedPools.clear();
+    renderPools();
+    search(true);
+  });
+  $('coll-clear').addEventListener('click', () => {
+    selectedColls.clear();
+    renderIncluded();
+    search(true);
+  });
   $('rows').addEventListener('click', e => {
     const b = e.target.closest('button.ex'); if (!b) return;
+    e.stopImmediatePropagation();
     const v = b.dataset.val; if (!v) return;
     if (b.dataset.ex === 'pool') { excludedPools.add(v); selectedPools.delete(v); }
     else excludedColls.add(v);
@@ -637,6 +676,10 @@
     const chip = e.target.closest('.chip'); if (!chip) return;
     (chip.dataset.kind === 'pool' ? excludedPools : excludedColls).delete(chip.dataset.val);
     renderExcluded(); search(true);
+  });
+  $('excl-clear').addEventListener('click', () => {
+    excludedPools.clear(); excludedColls.clear();
+    renderPools(); renderExcluded(); search(true);
   });
   function pickMode() {
     const el = document.querySelector('input[name="pickMode"]:checked');
@@ -655,6 +698,24 @@
   });
   $('f-junkLimit').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); search(true); }
+  });
+  function addCollFromInput() {
+    const v = $('f-collection').value.trim();
+    if (!v) return;
+    selectedColls.add(v);
+    pushCollHistory(v);
+    $('f-collection').value = '';
+    renderIncluded();
+    search(true);
+  }
+  $('f-collection').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addCollFromInput(); }
+  });
+  $('f-collection').addEventListener('change', addCollFromInput);
+  $('coll-chips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    selectedColls.delete(chip.dataset.val);
+    renderIncluded(); search(true);
   });
   $('mode').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;

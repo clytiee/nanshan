@@ -653,6 +653,7 @@ def build_where(q):
 
     multi('group', 'group_key')
     multi('pool', 'pool')
+    multi('coll', 'collection')
 
     # 排除：某一池或某一集子整体剔掉
     for name, col in (('notPool', 'pool'), ('notColl', 'collection')):

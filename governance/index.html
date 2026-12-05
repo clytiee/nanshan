@@ -44,22 +44,29 @@
       <section class="fsec">
         <h2>定位 <span class="hint">按数据位置筛</span></h2>
         <div class="field">
-          <span class="flabel">诗库类别</span>
+          <span class="flabel">诗库类别 <span class="sel-count" id="group-summary"></span><button type="button" class="sel-clear" id="group-clear" title="清空已选" hidden>×</button></span>
           <div class="checklist" id="f-group"></div>
         </div>
         <div class="field">
-          <span class="flabel">所属池子 <span class="hint" id="pool-summary"></span></span>
+          <span class="flabel">所属池子 <span class="sel-count" id="pool-summary"></span><button type="button" class="sel-clear" id="pool-clear" title="清空已选" hidden>×</button></span>
           <input class="mini-search" id="f-pool-filter" type="search" placeholder="筛池名">
           <div class="checklist tall" id="f-pool"></div>
         </div>
         <div class="field">
-          <label class="flabel" for="f-collection">集子</label>
+          <label class="flabel" for="f-collection">集子 <span class="sel-count" id="coll-summary"></span><button type="button" class="sel-clear" id="coll-clear" title="清空已选" hidden>×</button></label>
           <div class="inline-chips">
-            <input id="f-collection" list="collection-list" placeholder="模糊匹配，可多词">
-            <div class="chips" id="excl-chips"></div>
+            <input id="f-collection" list="collection-list" placeholder="选集子名回车，加入已选标签">
+            <div class="chips" id="coll-chips"></div>
+          </div>
+          <div class="chip-row">
+            <span class="chip-label">排除</span>
+            <div class="chips" id="excl-chips">
+              <span id="excl-chip-list" class="chip-list"></span>
+              <button type="button" class="sel-clear" id="excl-clear" title="清空排除标签" hidden>×</button>
+            </div>
           </div>
           <datalist id="collection-list"></datalist>
-          <p class="tip">点结果行里的「排除集子」加到右侧标签，检索时剔除；点标签可移除。</p>
+          <p class="tip">上方已选标签：只看这些集子；结果行里的「排除集子」加到下方标签，检索时剔除；点标签可移除。</p>
         </div>
       </section>
 
@@ -94,7 +101,7 @@
 
       <div class="actions">
         <button type="submit" class="primary">检索</button>
-        <button type="button" id="reset">重置</button>
+        <button type="button" id="f-reset">重置</button>
         <button type="button" id="reindex">重建索引</button>
       </div>
     </form>
