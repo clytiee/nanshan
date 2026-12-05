@@ -6,7 +6,8 @@
   "description": "随机诗词 · 浏览器插件",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "build:core": "node scripts/build.mjs --pool=core"
+    "build:core": "node scripts/build.mjs --pool=core",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "license": "MIT",
   "dependencies": {

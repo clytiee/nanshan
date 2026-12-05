@@ -20,6 +20,9 @@ scripts/parse-quansongshi.mjs
 /.probe
 .cache/
 
+# Pages 产物：由 GitHub Actions 构建发布，不入库
+docs/
+
 # 报表的大体积 payload JSON：页面已内联同一份数据，可从脚本重生成，不入库
 analysis/quality-report*.json
 analysis/*empty-body.json

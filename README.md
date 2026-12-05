@@ -158,11 +158,21 @@ npm run build:core     # 只重建精选集
 
 图标由 `extension/icons/icon.svg` 生成，改完跑 `node scripts/make-icons.mjs`（需本机装有 Chrome；字形用方正金陵，缺这个字体会回退宋体并在命令行提示）。
 
+## 网页版（GitHub Pages）
+
+静态站产物由 `npm run build:pages` 生成到 `docs/`（本地可预览，不入库）：复用扩展页面与数据，注入 `server/shim.js` 垫片，排除离线全宋诗、manifest 与 popup。定位、热度、云同步等后端接口在静态环境无服务端，代码静默降级为本地行为。
+
+推送 main 后由 `.github/workflows/pages.yml` 自动构建并发布到 GitHub Pages（不存 `docs/` 副本）。首次使用需在仓库 Settings → Pages 把 Source 设为 **GitHub Actions**。
+
 ## 安装
 
 暂无商店版本，等版本稳定后会以 GitHub Release 的 zip 包分发（Chrome 稳定版会拦截非商店来源的 `.crx`，所以给的是解压包，不是 crx）。
 
 现在的方式：clone 仓库后，Chrome / Edge 打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，指向仓库里的 `extension` 目录。数据分片已随仓库提供，不需要先构建。
+
+## 协议
+
+代码与构建规则按 [MIT](LICENSE) 协议发布；收录的古诗词原文属公有领域。上游数据集遵循各自协议（chinese-poetry 为 MIT，《说文》反切数据源自 Apache-2.0），详见「数据」一节。
 
 ## 行为
 
