@@ -8,7 +8,9 @@ const CAT = JSON.parse(fs.readFileSync(path.join(OUT, 'catalog.json'), 'utf8'));
 // 书目元信息：作者 / 朝代 / 体裁（汉典页面未给作者，按通行本补）
 const META = {
   1228: { author: '', dynasty: '历代', genre: '诗' },
-  1227: { author: '郭茂倩', dynasty: '历代', genre: '诗' },
+  // 1227《乐府诗集》：作者逐首从 h3 括注解析（parse-zdic-shi.mjs 的 parseYuefu）；
+  // 兜底作者必须是空——无名氏乐府（无括注/古辭）不能挂编者郭茂倩。
+  1227: { author: '', dynasty: '历代', genre: '诗' },
   1225: { author: '沈德潜', dynasty: '历代', genre: '诗' },
   1223: { author: '丁福保', dynasty: '汉', genre: '诗' },
   1219: { author: '阮籍', dynasty: '魏晋', genre: '诗' },
@@ -41,6 +43,10 @@ const META = {
 
 const BAD_TITLE = /^(编校说明|编校|校对|前言|序|序言|自序|目录|附录|凡例|后记|作者小传|小传|其他|佚名)$/;
 
+/** 汉典古籍的反斜杠是站内链接标记：生僻字后挂词典链接（琅玕\实）、出处路径分隔（書名\篇名）。
+ *  入库前一律剔除，正文里不该出现这个字符。 */
+const stripBs = (s) => s.replace(/\\/g, '');
+
 /** 页面常把整首诗塞成一行，按句末标点拆成句，交给 build 两句一行合联 */
 const splitSents = (lines) => {
   const out = [];
@@ -65,14 +71,16 @@ for (const book of CAT) {
   const arr = JSON.parse(fs.readFileSync(f, 'utf8'));
   let kept = 0;
   for (const p of arr) {
-    const title = (p.title || '').replace(/\s+/g, '').trim();
-    const lines = splitSents((p.lines || []).map(s => s.trim()).filter(Boolean));
+    const title = stripBs((p.title || '').replace(/\s+/g, '').trim());
+    const lines = splitSents((p.lines || []).map(s => stripBs(s.trim())).filter(Boolean));
+    const preface = p.preface ? stripBs(p.preface) : '';
+    const titleNote = p.titleNote ? stripBs(p.titleNote) : '';
     if (!title || !lines.length) { skipped[book.id] = (skipped[book.id] || 0) + 1; continue; }
     if (BAD_TITLE.test(title) || title.length > 30) { skipped[book.id] = (skipped[book.id] || 0) + 1; continue; }
     write.push(JSON.stringify({
       title,
-      titleNote: p.titleNote || '',
-      preface: p.preface || '',
+      titleNote,
+      preface,
       bookId: book.id,
       book: book.title,
       author: p.author || meta.author,

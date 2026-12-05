@@ -32,7 +32,7 @@
 {"id":"af6489d0a2","title":"种树书","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["生菜不离园。"]}
 {"id":"117e7196fb","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["月上早。","低田好收稻。","月上迟。","高田剩者稀。"],"linesPerStanza":2}
 {"id":"f9bf7702e4","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["梅里一声雷。","时中三日雨。","迎梅雨。","送时雷。","送了去。","并弗回。"],"linesPerStanza":2}
-{"id":"4850793c0d","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["八月一声雷。","遍地都是贼\\。"]}
+{"id":"4850793c0d","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["八月一声雷。","遍地都是贼。"]}
 {"id":"a2ff3f3aa2","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["腊雪是被。","春雪是鬼。"]}
 {"id":"47805293ab","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["六月无蝇。","新旧相登。"]}
 {"id":"c2d3e984cd","title":"群芳谱","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["三伏不热。","五谷不结。"]}
@@ -54,7 +54,7 @@
 {"id":"8676eddfaf","title":"郁离子","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["彼冈有桐兮。","此泽有荷。","叶不庇其根兮。","嗟嗟奈何。"],"linesPerStanza":2}
 {"id":"49b59a3e27","title":"耻言","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["安卧扬帆。","不见石滩。","靠天多幸。","白日入阱。"],"linesPerStanza":2}
 {"id":"3dec6330d9","title":"耻言","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["夜不号。","捕鼠猫。","未雨轰轰。","戽车莫停。"],"linesPerStanza":2}
-{"id":"5dc7333314","title":"耻言","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["若欲不忙。","浅\\水深防。","若欲无伤。","小怪大禳。"],"linesPerStanza":2}
+{"id":"5dc7333314","title":"耻言","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["若欲不忙。","浅水深防。","若欲无伤。","小怪大禳。"],"linesPerStanza":2}
 {"id":"49328b9785","title":"耻言","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["畏已贫。","忧人富。"]}
 {"id":"4e51156e03","title":"修慝余编","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["其人无一善言。","终非良士。"]}
 {"id":"511695d12e","title":"畜德录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["有福之人人服事。","无福之人服事人。","人前莫说人长短。","始信人中更有人。"],"linesPerStanza":2}
@@ -73,7 +73,7 @@
 {"id":"ba4d273cd3","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["若无此辈。","饿杀此辈。"]}
 {"id":"5291f79627","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["房上好走马。","只怕屣破瓦。","东瓜做碓嘴。","只怕捣出水。"],"linesPerStanza":2}
 {"id":"2982e20a2f","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["金石丝竹。","匏土革木。"]}
-{"id":"ded99dac99","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["马蚁戴笼\\头。"]}
+{"id":"ded99dac99","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["马蚁戴笼头。"]}
 {"id":"655752ae49","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["玉波去四点。","依旧是王皮。"]}
 {"id":"3030600c0b","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["船里不漏针。"]}
 {"id":"f603c0da42","title":"丹铅总录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["日晕长江水。","月晕草头空。"]}
@@ -124,7 +124,7 @@
 {"id":"5346a59825","title":"七修续槁","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["未看山头土。","先观屋下人。","主者福寿。","良师辐辏。","主者当衰。","盲师投怀。"],"linesPerStanza":2}
 {"id":"991c8e5d1c","title":"七修续槁","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["饮啄有一定之数。"]}
 {"id":"26b4c7c18a","title":"客座赘语","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["热灶一把。","冷灶一把。","办酒容易请客难。","请客容易款客难。","饶人不是痴。","过后讨便宜。","人算不如天算。"],"stanzas":[["热灶一把。","冷灶一把。"],["办酒容易请客难。","请客容易款客难。"],["饶人不是痴。","过后讨便宜。"],["人算不如天算。"]]}
-{"id":"f3fda956ef","title":"捉贼\\不如放贼\\","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["好男不吃分时饭。","好女不穿嫁时衣。","有麝自然香。","何必当风立。","日食三餐。","夜眠一觉。","无量寿佛。","不看僧面看佛面。","柴米夫妻。","酒肉朋友。","盒儿亲戚。","灯台照人不照己。","酒在口头。","事在心头。","与人方便。","自己方便。","若要好。","大作小。","吃得亏。","做一堆。","恼一恼。","老一老。","笑一笑。","少一少。","牡丹虽好。","绿叶扶持。","锅头饭好吃。","过头话难说。","家鸡打的团团转。","野鸡打的贴天飞。","烂泥摇桩。","越摇越深。"],"linesPerStanza":2}
+{"id":"f3fda956ef","title":"捉贼不如放贼","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["好男不吃分时饭。","好女不穿嫁时衣。","有麝自然香。","何必当风立。","日食三餐。","夜眠一觉。","无量寿佛。","不看僧面看佛面。","柴米夫妻。","酒肉朋友。","盒儿亲戚。","灯台照人不照己。","酒在口头。","事在心头。","与人方便。","自己方便。","若要好。","大作小。","吃得亏。","做一堆。","恼一恼。","老一老。","笑一笑。","少一少。","牡丹虽好。","绿叶扶持。","锅头饭好吃。","过头话难说。","家鸡打的团团转。","野鸡打的贴天飞。","烂泥摇桩。","越摇越深。"],"linesPerStanza":2}
 {"id":"aae9db98e0","title":"春明梦余录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["悯忠高阁。","去天一握。"]}
 {"id":"2eb1f5685d","title":"春明梦余录","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["先有潭柘。","后有幽州。"]}
 {"id":"8c56ad1aca","title":"冬夜笺记","author":"杜文澜","dynasty":"历代","genre":"诗","collection":"古谣谚","lines":["改个号。","娶个小。"]}

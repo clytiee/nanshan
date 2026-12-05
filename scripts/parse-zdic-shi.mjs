@@ -270,6 +270,91 @@ function parseBook(book) {
   return poems;
 }
 
+/* ---------- 《乐府诗集》（1227）：汉典页面自带干净语义标记，按标记走、不猜体例 ----------
+   h2 = 乐类/集群标题（漢郊祀歌、琅琊王歌辭 等）；h3 = 诗题，常带（朝代•作者）括注，
+   括注有三种形态：朝代•作者 / 朝代·作者 / 仅作者名（郊庙乐章），另有「古辭」=无名氏；
+   dl>dd = 郭茂倩解题（→ 序）；p = 正文，组诗一首一段，郊庙乐章为 div.poem 内 <br/> 分行。
+   span.zhu 是汉典夹注（正文里的「一解」分解标记等），整体剔除。
+   游离在正文外的《某某》曰……解题段落（含（…曰…）括注形）也归入序。 ---------- */
+const YF_DYN = ['先秦', '漢', '汉', '魏', '晉', '晋', '宋', '齊', '齐', '梁', '陳', '陈', '北魏', '北齊', '北齐', '北周', '周', '隋', '唐', '五代', '金', '元', '明', '清'];
+// 「宋」在乐府里只能是刘宋（赵宋诗不在《乐府诗集》），齐梁陈同南朝，与 VOL_DYNASTY_FIX 口径一致
+const YF_DYN_NORM = { 漢: '汉', 晉: '晋', 齊: '南朝齐', 宋: '南朝宋', 梁: '南朝梁', 陳: '南朝陈', 齐: '南朝齐', 陈: '南朝陈', 北齊: '北齐' };
+const RE_YF_RIGHT = /右[一二三四五六七八九十百千]+曲/;
+const RE_YF解题 = /曰[：:]|》曰|其取諸此/;
+
+function parseYuefu(book) {
+  const poems = [];
+  let cur = null;
+  const flush = () => { if (cur && cur.lines.length) poems.push(cur); cur = null; };
+  const addPreface = (t) => { if (cur && t) cur.preface = (cur.preface ? cur.preface + ' ' : '') + t; };
+  const addBody = (t) => {
+    if (!cur) return;
+    // 郊庙乐章的正文按 <br/> 分行、行内空格分句（无标点），拆成子句交给
+    // make-shi-ndjson / shi 适配器的标准两句一联管线；标点体各行无空格，不受影响
+    for (const line of t.split('\n')) {
+      for (const part of line.split(/\s+/)) {
+        const seg = dropAnnot(part);
+        if (seg) cur.lines.push(seg);
+      }
+    }
+  };
+  for (const vol of book.vols) {
+    const f = path.join(RAW, `${book.id}-${vol}.html`);
+    if (!fs.existsSync(f)) continue;
+    let html = fs.readFileSync(f, 'utf8')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '');
+    // span.zhu 夹注可能嵌套（h2 里的朝代注），反复剥到剥不动，残尾巴随 strip 一起清掉
+    for (let i = 0; i < 6 && /<span class="zhu">/.test(html); i++) {
+      html = html.replace(/<span class="zhu">[\s\S]*?<\/span>/g, '');
+    }
+    const m = html.match(/<div class="article-body[^"]*"[^>]*>([\s\S]*?)<div class="(?:share-bottom|pagenav|subscribe|footer-ad)/);
+    if (!m) continue;
+    const tokens = m[1].match(/<h2[\s\S]*?<\/h2>|<h3[\s\S]*?<\/h3>|<dl>[\s\S]*?<\/dl>|<p[\s\S]*?<\/p>/gi) || [];
+    for (const tk of tokens) {
+      if (/^<h2/i.test(tk)) continue;                       // 乐类/集群标题，不入库
+      if (/^<dl/i.test(tk)) { addPreface(strip(tk).trim()); continue; }   // 解题 → 序
+      if (/^<h3/i.test(tk)) {                               // 诗题
+        flush();
+        let t = strip(tk).trim();
+        let author = '', dynasty = '';
+        const pm = t.match(/^(.{1,30}?)（([^（）()]*)）\s*$/);
+        if (pm) {
+          t = pm[1].trim();
+          const parts = pm[2].split(/[•·]/);
+          if (parts.length === 2 && YF_DYN.includes(parts[0])) {
+            dynasty = YF_DYN_NORM[parts[0]] || parts[0];
+            author = parts[1].trim();
+          } else if (YF_DYN.includes(pm[2])) {
+            dynasty = YF_DYN_NORM[pm[2]] || pm[2];          // 括注只有朝代，作者无名
+          } else {
+            author = pm[2];                                 // 仅作者名或「古辭」
+          }
+        }
+        if (!t) continue;
+        if (/^同前|^同上/.test(t)) {                        // 同前 = 沿用上一题
+          const prev = poems[poems.length - 1] || cur;
+          if (prev) t = prev.title;
+        }
+        cur = { title: t, titleNote: '', lines: [], preface: '', vol, book: book.title, author, dynasty };
+        continue;
+      }
+      // <p>：正文；「──右N曲」集群结尾行丢弃；游离解题 → 序
+      const text = strip(tk.replace(/<br\s*\/?>/gi, '\n')).trim();
+      if (!text || RE_YF_RIGHT.test(text)) continue;
+      if (!cur) continue;                                  // 首个诗题之前的卷首序论，不入任何一首
+      if (RE_YF解题.test(text)) {
+        addPreface(text.replace(/^（/, '').replace(/）$/, ''));
+        continue;
+      }
+      addBody(text);
+    }
+    flush();
+  }
+  return poems;
+}
+
 /* ---------- 《婉约词》（1080）：词选本，每首词后附「作者简介」「注释」「评解」「集评」 ---------- */
 
 /** 词牌表：内置词牌断句表 + 已入库词集/全宋词取到的牌名 */
@@ -378,7 +463,7 @@ function parseWanyue(book) {
 const report = [];
 for (const book of CAT) {
   if (ONLY && book.id !== ONLY) continue;
-  const poems = book.id === '1080' ? parseWanyue(book) : parseBook(book);
+  const poems = book.id === '1080' ? parseWanyue(book) : book.id === '1227' ? parseYuefu(book) : parseBook(book);
   report.push({ id: book.id, title: book.title, vols: book.vols.length, poems: poems.length });
   console.log(`${book.id}\t${book.title}\t首 ${poems.length}\t卷 ${book.vols.length}`);
   fs.mkdirSync(path.join(OUT, 'poems'), { recursive: true });

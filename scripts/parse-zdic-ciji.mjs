@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { cleanZdicMarkers } from './lib/zdic-markers.mjs';
 
 const RAW = 'sources/zdic-ciji/raw';
 const OUT = 'sources/zdic-ciji/poems.ndjson';
@@ -27,7 +28,7 @@ function extractBody(html) {
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n').replace(/<\/div>/gi, '\n')
     .replace(/<[^>]+>/g, '');
-  return decode(chunk).replace(/\r/g, '');
+  return cleanZdicMarkers(decode(chunk).replace(/\r/g, ''));
 }
 
 const PUNCT = '，。；：！？';

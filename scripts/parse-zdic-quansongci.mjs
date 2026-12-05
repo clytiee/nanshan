@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { cleanZdicMarkers } from './lib/zdic-markers.mjs';
 
 const RAW = 'sources/zdic-quansongci/raw';
 const data = JSON.parse(fs.readFileSync('extension/data/tune-patterns.json', 'utf8'));
@@ -20,7 +21,7 @@ function extractBody(html) {
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>/gi, '\n')
     .replace(/<[^>]+>/g, '');
-  return decode(chunk);
+  return cleanZdicMarkers(decode(chunk));
 }
 
 const PUNCT = '，。；：！？';

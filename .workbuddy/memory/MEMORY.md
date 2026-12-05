@@ -1,5 +1,13 @@
 # 项目长期约定
 
+## 池级重写分片禁止「先删后写」（2026-12-05 血泪）
+
+本机 Node 的 safe-delete shim 把 `fs.unlinkSync`/`rmSync` 劫持成「进回收站」且**队列回收有延迟**。`lib/shards.mjs` 的 `writePoolPack`（applyPool 内部）是先 unlink 全部旧片再写新片，在几百片的规模下（如 shiji 304 片），延迟回收会把刚写好的同名新片一起吞掉——实测一次丢 49 片 / 9800 首，且不报错。**补丁式脚本重写池必须先写新片、后清孤儿**（孤儿名与新片名不相交，见 `scripts/patch-yuefu.mjs`）；或改完立刻用 readPool 回读对账。同理：`git checkout -- extension/data` 会连带抹掉治理控台未提交的手工编辑，动手前先查 `.workbuddy/governance/edit-log.ndjson`（append-only，带 before/after/lineNo，可重放）。
+
+## 只改一个集子时不要整池重建
+
+`build.mjs --pool=X` 会从源 ndjson 整体重建该池，冲掉所有后置并入的集子（明诗别裁集 / 子夜星作者 / 古诗文网作者 / ciji-add / 明词综等），其中子夜星 9 家 raw 不在本机、无法重造。改单本集子的正解是补丁脚本：readPool → 剔旧集子 → 并新集子 → 先写后删分片 → 手工同步 index 元数据（与 applyPool 同口径），参考 `scripts/patch-yuefu.mjs`。
+
 ## 离线库机制（2026-11-30 建立，取代旧的补丁方案）
 
 超大池只保留在本机、不进仓库。核心是「双索引」：常规库索引进仓库，离线库索引和分片只在本机；构建与运行时自动合并，离线文件不存在时自动跳过，clone 端完全无感。
