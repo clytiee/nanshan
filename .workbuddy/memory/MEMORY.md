@@ -41,7 +41,7 @@
 
 用户把设置页诗库的一级目录叫「**组**」，池子/集子是内部概念，不再对使用者解释。分组顺序：精选集（默认展开）→ 综合 → 词集 → 诗集 → 按作者。
 
-- 「综合」组是**显示上的分组**，成员仍是独立池（`tang`/`songci`/`zdic`/`quansongshi`/`yuanqu300`/`guwendao`），开关落 `settings.pools[key]`；只改 `settings.js`，不动构建和数据。
+- 「综合」组是**显示上的分组**，成员仍是独立池（`tang`/`songci`/`zdic`/`quansongshi`/`yuanqu300`/`guwendao`），开关落 `settings.pools[key]`；只改 `settings.js`，不动构建和数据。分组现在由 `index.json` 的 `groups` 给出（不再是硬编码常量）；**离线池只在 `index.offline.json`、没有 groups**，所以 `groupsOf()` 运行时把 `p.offline` 的池注入「综合」，clone 端无离线索引时零影响；老索引无 groups 的兜底分支同样把 offline 池从 books 挪到 composite。池行 `p.offline` 时显示「离线」标签（`.offline-tag`，2026-12-05 用户要求）。
 - 精选集是**真集子**（一个 `core` 池拆 7 本），开关落 `poolItems.core[书名]`。组外观相同，结构相反，别混为一谈。
 - 各组标题显示总首数，`fmtCount()` 按汉字万分位（不足万照写，过万四位一组，如 343944 → 34万3944）。池行、书名行同样用它。
 - **老开关迁移**：精选集原在基础池行用 `pools.core=false` 整池关，改版后该开关不再出现在界面。`store.js` 的 `migrateCoreSettings()` 在 `getSettings()` / `applyRemoteSettings()` 两个出口检测「老开关关且新开关未初始化」，把 7 本写成 false、`pools.core` 置回 true。幂等靠 `poolItems.core` 是否存在。测试 `scripts/test-core-migration.mjs`。

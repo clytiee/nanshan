@@ -37,7 +37,7 @@ let qLoad = null;
 
 /** 预拼小写检索串，避免每次查询为每条记录重复拼串（实测快 4 倍） */
 const withHay = e => {
-  e._h = (e.t + ' ' + e.a + ' ' + e.r + ' ' + e.d).toLowerCase();
+  e._h = (e.t + ' ' + e.a + ' ' + e.r + ' ' + e.d + ' ' + e.c).toLowerCase();
   return e;
 };
 
@@ -74,7 +74,7 @@ export function findIndexById(id) {
   return QIDX.find(e => e.i === key) || null;
 }
 
-/** 快速匹配：标题、作者、词牌、朝代。多个关键字按 AND 匹配，
+/** 快速匹配：标题、作者、词牌、朝代、集子。多个关键字按 AND 匹配，
  *  但不要求落在同一字段——「静夜思 李白」也能中，因为 _h 是各字段拼起来的。 */
 export function quickSearch(q, { limit = 20, exclude = new Set() } = {}) {
   const keys = matchKeys(q);

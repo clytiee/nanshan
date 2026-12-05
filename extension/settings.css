@@ -192,6 +192,20 @@ input[list]::-webkit-calendar-picker-indicator { opacity: .5; margin-right: 2px;
   background: color-mix(in srgb, var(--surface) 45%, var(--ui-bg));
 }
 .pool .name { font-size: 14px; color: var(--ink); }
+.pool .name .offline-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 17px;
+  vertical-align: 1px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 4px;
+}
 .pool .count { font-size: 12px; color: var(--ink-faint); margin-left: 10px; }
 .pool input { accent-color: var(--accent); }
 /* 数据文件缺失：置灰不可勾选，光标不提示可点；具体缺哪个文件在 title 里 */

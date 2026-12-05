@@ -1423,7 +1423,7 @@ function qRowEl(r, idx) {
   r.coll = coll;
   headRow.appendChild(coll);
   b.appendChild(headRow);
-  // 索引只有标题/作者，集子名要等回查诗库后才补得上；全文命中那边已经带着了
+  // 索引已带集子名；缺集子的旧条目由回查诗库后补上；全文命中那边已经带着了
   if (r.collection) setRowColl(r, r.collection);
   // 第二行：命中句；只在标题/作者里命中（正文没有该关键字）时，诗补上正文第一句，词第一行已有就不重复
   const second = r.hit || (r.first && !r.isCi ? r.first : '');
@@ -1541,7 +1541,7 @@ async function runSearch() {
   if (pid) {
     const e = findIndexById(pid);
     const rows = e
-      ? [{ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }]
+      ? [{ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: e.c || '', first: '', hit: '', isCi: Boolean(e.r) }]
       : [];
     qRows = rows;
     qKey = q;
@@ -1553,7 +1553,7 @@ async function runSearch() {
   }
 
   const quick = quickSearch(parts);
-  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: '', first: '', hit: '', isCi: Boolean(e.r) }));
+  const quickRows = quick.map(e => ({ id: e.i, title: e.t, author: e.a, dynasty: e.d, collection: e.c || '', first: '', hit: '', isCi: Boolean(e.r) }));
   qRows = quickRows;
   qKey = q;
   const seen = new Set(qRows.map(r => r.id));

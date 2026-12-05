@@ -236,6 +236,13 @@ function poolRow(p, { detailed = false, deletable = false } = {}) {
   const name = document.createElement('span');
   name.className = 'name';
   name.textContent = detailed ? p.label : p.label.replace(/(词集|诗集)$/, '');
+  if (p.offline) {
+    const tag = document.createElement('span');
+    tag.className = 'offline-tag';
+    tag.textContent = '离线';
+    tag.title = '该诗库只保存在本机、不随扩展分发；未安装离线库的机器上不会显示';
+    name.append(tag);
+  }
   const count = document.createElement('span');
   count.className = 'count';
   count.textContent = detailed ? `${fmtCount(p.count)} 首 · ${p.shards.length} 片` : `${fmtCount(p.count)} 首`;
@@ -456,11 +463,23 @@ function buildPoolList() {
   list.appendChild(authorGroupEl);
 }
 
-/** 分组由 index.json 给出；老索引没有 groups 时按池的形状兜底 */
+/** 分组由 index.json 给出；老索引没有 groups 时按池的形状兜底。
+ *  离线池（全宋诗等）只在本机 index.offline.json 里、没有分组，运行时并入「综合」组；
+ *  clone 端没有离线索引时一个 offline 池都没有，行为与原来一致。 */
 function groupsOf() {
-  if (Array.isArray(poemIndex.groups) && poemIndex.groups.length) return poemIndex.groups;
-  const books = poemIndex.pools.filter(p => !p.custom && p.collections).map(p => p.key);
-  const composite = poemIndex.pools.filter(p => !p.custom && !p.collections).map(p => p.key);
+  if (Array.isArray(poemIndex.groups) && poemIndex.groups.length) {
+    const groups = poemIndex.groups.map(g => ({ ...g, pools: [...(g.pools || [])] }));
+    const comp = groups.find(g => g.mode === 'composite');
+    if (comp) {
+      const placed = new Set(groups.flatMap(g => g.pools || []));
+      for (const p of poemIndex.pools) {
+        if (p.offline && !placed.has(p.key)) comp.pools.push(p.key);
+      }
+    }
+    return groups;
+  }
+  const books = poemIndex.pools.filter(p => !p.custom && !p.offline && p.collections).map(p => p.key);
+  const composite = poemIndex.pools.filter(p => !p.custom && (p.offline || !p.collections)).map(p => p.key);
   return [
     ...books.map(k => ({ key: k, label: poemIndex.pools.find(p => p.key === k)?.label || k, mode: 'books', pools: [k], defaultOpen: k === 'selected' })),
     { key: 'composite', label: '综合', mode: 'composite', pools: composite },

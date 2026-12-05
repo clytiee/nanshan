@@ -1245,8 +1245,17 @@ function stripForeignLines(item) {
   return { ...item, lines, stanzas };
 }
 
+/** 带圈/带括号数字（①–⑳ ⑴–⒟ ㉑–㉟ ㊱–㊵）是源数据里的分条编号，仅在显示正文时去掉，不落盘改数据 */
+const CIRCLED_DIGIT = /[\u2460-\u2487\u3251-\u325F\u32B1-\u32BF]/g;
+function stripCircledDigits(item) {
+  const clean = lines => (Array.isArray(lines) ? lines : []).map(l => l.replace(CIRCLED_DIGIT, ''));
+  if (!Array.isArray(item.lines) && !Array.isArray(item.stanzas)) return item;
+  return { ...item, lines: clean(item.lines), stanzas: Array.isArray(item.stanzas) ? item.stanzas.map(clean) : item.stanzas };
+}
+
 export function renderPoem(card, item, settings, opts = {}) {
   item = stripForeignLines(item);
+  item = stripCircledDigits(item);
   if (settings.cleanBrackets) item = withoutBrackets(item);
   card.dataset.orient = settings.orient;
   card.dataset.size = sizeOf(item);
