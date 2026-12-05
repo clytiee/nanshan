@@ -779,21 +779,26 @@ function wireTitleSearch(title, item) {
     if (w) w.opener = null;
   });
   title.appendChild(btn);
-  const lbtn = localSearchButton(query, 'title-search alt');
-  title.appendChild(lbtn);
+  // 站内本地搜索只按词牌名检索；没有词牌（诗）就不挂本地按钮
+  const rhythmic = String(item.rhythmic || '').trim();
+  let lbtn = null;
+  if (rhythmic) {
+    lbtn = localSearchButton(rhythmic, 'title-search alt');
+    title.appendChild(lbtn);
+  }
 
   // 按钮浮在标题盒子外面，用带延迟的显隐把「标题 → 按钮」这段间距连起来
   let hideTimer = 0;
-  const show = () => { clearTimeout(hideTimer); btn.classList.add('on'); lbtn.classList.add('on'); };
+  const show = () => { clearTimeout(hideTimer); btn.classList.add('on'); if (lbtn) lbtn.classList.add('on'); };
   const hide = () => {
     hideTimer = setTimeout(() => {
       btn.classList.remove('on');
-      lbtn.classList.remove('on');
+      if (lbtn) lbtn.classList.remove('on');
     }, 160);
   };
   title.addEventListener('mouseenter', show);
   title.addEventListener('mouseleave', hide);
-  for (const b of [btn, lbtn]) {
+  for (const b of [btn, lbtn].filter(Boolean)) {
     b.addEventListener('mouseenter', show);
     b.addEventListener('mouseleave', hide);
   }
