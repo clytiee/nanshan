@@ -57,6 +57,7 @@ export const DEFAULT_SETTINGS = {
   align: 'center',     // 'left' | 'center' | 'right'
   cleanBrackets: false, // 版式：清理正文里的括号（连同括号内文字）
   fallEffect: 'none',   // 展开页飘落特效：'none' | 'snow' 雪花 | 'plum' 梅花 | 'ginkgo' 银杏叶 | 'maple' 枫叶
+  snowPlum: false,      // 雪花特效下混落整朵红梅
   snowEffect: false,    // 已废弃，仅用于把旧的「雪花特效」勾选迁移成 fallEffect
   enterEffect: 'lines', // 展开页换首入场：'lines' 逐句浮现 | 'scroll' 卷轴展开 | 'off' 关闭
   shortcuts: true,      // 展开页键盘快捷键（翻页、复制、打印、收藏、历史）

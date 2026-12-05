@@ -9,6 +9,9 @@ const GROUND_MAX = 46;      // 视口底部最多堆多高
 const PAPER_MAX = 13;       // 纸张上沿最多堆多高
 const ADD = 1.5;            // 一片雪最终抬高多少（中心列），停留期间分摊下去
 const REST_MS = 7000;       // 落地后 7 秒淡到看不见，同时把高度摊进雪堆
+const BLOOM_GROUND_MAX = 60;  // 红梅在底边堆积的上限
+const BLOOM_PAPER_MAX = 12;   // 红梅在纸沿停留的上限
+const BLOOM_REST_MS = 9000;   // 落定后停多久再被风卷走
 
 /** 单臂的几种画法：g 已经旋转到该臂方向，从原点向 -y 伸出 arm */
 const ARM = 18;
@@ -83,6 +86,64 @@ const ARM_STYLES = [
 const ROTATIONS = 3;                        // 每种形状烘 3 个旋转角度
 const SPRITE_COUNT = ARM_STYLES.length * ROTATIONS;
 
+/** 整朵红梅：五瓣绕花心，浅纸用饱和粉、深纸提亮 */
+const BLOSSOM_TONES = {
+  light: [
+    { core: 'rgba(198,84,104,.97)', edge: 'rgba(247,206,212,.92)', center: 'rgba(120,44,62,.85)' },
+    { core: 'rgba(210,110,128,.96)', edge: 'rgba(252,222,226,.92)', center: 'rgba(138,58,76,.82)' },
+    { core: 'rgba(178,66,88,.97)', edge: 'rgba(244,196,204,.93)', center: 'rgba(108,38,58,.85)' },
+  ],
+  dark: [
+    { core: 'rgba(228,126,146,.98)', edge: 'rgba(255,226,232,.93)', center: 'rgba(255,200,210,.9)' },
+    { core: 'rgba(214,106,126,.98)', edge: 'rgba(255,214,222,.92)', center: 'rgba(255,190,202,.88)' },
+    { core: 'rgba(198,96,118,.98)', edge: 'rgba(252,198,210,.92)', center: 'rgba(244,176,190,.88)' },
+  ],
+};
+
+/** 整朵梅花贴图：五瓣 + 花心，两个朝向、两种错开角度 */
+function makeBlossomSprites(tones) {
+  const SIZE = 48;
+  const out = [];
+  tones.forEach(tone => {
+    for (const rot of [0, Math.PI / 5]) {
+      for (const flip of [1, -1]) {
+        const c = document.createElement('canvas');
+        c.width = SIZE;
+        c.height = SIZE;
+        const g = c.getContext('2d');
+        g.translate(SIZE / 2, SIZE / 2);
+        g.scale(flip, 1);
+        g.rotate(rot);
+        const R = SIZE * 0.34;
+        for (let i = 0; i < 5; i++) {
+          g.save();
+          g.rotate((Math.PI * 2 * i) / 5);
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.bezierCurveTo(R * 0.5, -R * 0.26, R * 0.5, -R * 0.78, 0, -R * 0.95);
+          g.bezierCurveTo(-R * 0.5, -R * 0.78, -R * 0.5, -R * 0.26, 0, 0);
+          const grad = g.createRadialGradient(0, -R * 0.1, R * 0.05, 0, -R * 0.5, R);
+          grad.addColorStop(0, tone.core);
+          grad.addColorStop(1, tone.edge);
+          g.fillStyle = grad;
+          g.fill();
+          g.lineJoin = 'round';
+          g.lineWidth = 0.8;
+          g.strokeStyle = tone.edge;
+          g.stroke();
+          g.restore();
+        }
+        g.beginPath();
+        g.arc(0, 0, R * 0.18, 0, Math.PI * 2);
+        g.fillStyle = tone.center;
+        g.fill();
+        out.push(c);
+      }
+    }
+  });
+  return out;
+}
+
 /** 预渲染雪花贴图：多种臂形 × 几个旋转角，避免每帧逐片转角度 */
 function makeSprites(color, lineWidth) {
   const SIZE = 48;
@@ -127,11 +188,16 @@ function makeSprites(color, lineWidth) {
   return out;
 }
 
-export function startSnow(canvas) {
+export function startSnow(canvas, opts = {}) {
   if (!canvas) return () => {};
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+
+  const plum = opts.plum === true;
+  const blossomSprites = plum
+    ? { light: makeBlossomSprites(BLOSSOM_TONES.light), dark: makeBlossomSprites(BLOSSOM_TONES.dark) }
+    : null;
 
   let dpr = 1;
   let W = 0;
@@ -140,6 +206,9 @@ export function startSnow(canvas) {
   let ground = new Float32Array(0);   // 视口底部每列高度
   let ledge = new Float32Array(0);    // 纸张上沿每列高度
   let flakes = [];
+  let blooms = [];                    // 混落的整朵红梅
+  let bloomGroundRest = 0;
+  let bloomPaperRest = 0;
   let paperRect = { left: 0, right: 0, top: 0 };
   let raf = 0;
   let last = 0;
@@ -171,6 +240,22 @@ export function startSnow(canvas) {
     return flake;
   }
 
+  function spawnBloom(b, initial) {
+    b.size = rand(13, 23);
+    b.x = rand(-24, W + 24);
+    b.y = initial ? rand(-H, H) : rand(-60, -10);
+    b.vy = rand(15, 27);
+    b.drift = rand(8, 20);
+    b.phase = rand(0, Math.PI * 2);
+    b.freq = rand(0.5, 1.1);
+    b.rot = rand(0, Math.PI * 2);
+    b.spin = rand(-0.6, 0.6);
+    b.variant = Math.floor(rand(0, blossomSprites.light.length));
+    b.rest = null;
+    b.restOn = null;
+    return b;
+  }
+
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = document.documentElement.clientWidth;
@@ -192,6 +277,11 @@ export function startSnow(canvas) {
 
     const want = Math.round(Math.min(260, Math.max(70, W / 8)));
     flakes = Array.from({ length: want }, () => spawn({}, true));
+    blooms = plum
+      ? Array.from({ length: Math.min(12, Math.max(4, Math.round(W / 110))) }, () => spawnBloom({}, true))
+      : [];
+    bloomGroundRest = 0;
+    bloomPaperRest = 0;
     measurePaper();
   }
 
@@ -277,7 +367,40 @@ export function startSnow(canvas) {
       }
     }
 
-    drawPile(0, W, ground, H, pileFill, pileEdge);
+    if (plum) {
+      for (const b of blooms) {
+        if (b.rest) {
+          // 停够时长回到空中重落；计数先减回去
+          if (clock >= b.rest.until) {
+            if (b.restOn === 'paper') bloomPaperRest--; else bloomGroundRest--;
+            b.rest = null;
+            b.restOn = null;
+            spawnBloom(b, false);
+          }
+          continue;
+        }
+
+        const prevY = b.y;
+        b.y += (b.vy * dt) / 1000;
+        b.x += (Math.sin(clock * 0.001 * b.freq + b.phase) * b.drift * dt) / 1000;
+        b.rot += (b.spin * dt) / 1000;
+        if (b.x < -30) b.x = W + 20;
+        if (b.x > W + 30) b.x = -20;
+
+        const onPaper = b.x >= paperRect.left && b.x <= paperRect.right && paperRect.top > 0;
+        const surface = onPaper ? paperRect.top - 2 : H - b.size * 0.5;
+        const room = onPaper ? bloomPaperRest < BLOOM_PAPER_MAX : bloomGroundRest < BLOOM_GROUND_MAX;
+        if (b.y >= surface && prevY <= surface + 2 && room) {
+          b.y = surface;
+          b.restOn = onPaper ? 'paper' : 'ground';
+          b.rest = { until: clock + BLOOM_REST_MS };
+          b.spin = 0;
+          if (onPaper) bloomPaperRest++; else bloomGroundRest++;
+        }
+      }
+    }
+
+  drawPile(0, W, ground, H, pileFill, pileEdge);
     if (paperRect.top > 0) drawPile(paperRect.left, paperRect.right, ledge, paperRect.top, pileFill, pileEdge);
 
     for (const f of flakes) {
@@ -293,6 +416,21 @@ export function startSnow(canvas) {
       } else {
         ctx.drawImage(set[f.variant], f.x - s / 2, f.y - s / 2, s, s);
       }
+    }
+
+    if (plum) {
+      const bset = dark ? blossomSprites.dark : blossomSprites.light;
+      const drawB = b => {
+        const s = b.size;
+        const sprite = bset[b.variant % bset.length];
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.rot);
+        ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
+        ctx.restore();
+      };
+      for (const b of blooms) if (b.rest) drawB(b);   // 落定的在下
+      for (const b of blooms) if (!b.rest) drawB(b); // 飘落的在上
     }
   }
 

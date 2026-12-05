@@ -102,6 +102,8 @@ function paint() {
   $('fallEffect').value = FALL_EFFECTS.includes(settings.fallEffect)
     ? settings.fallEffect
     : (settings.snowEffect === true ? 'snow' : 'none');   // 旧的雪花勾选迁移过来
+  $('snowPlum').checked = settings.snowPlum === true;
+  $('snowPlum').disabled = $('fallEffect').value !== 'snow';
   $('enterEffect').value = settings.enterEffect || 'lines';
   $('shortcuts').checked = settings.shortcuts !== false;
   $('printViaShijian').checked = settings.printViaShijian !== false;
@@ -671,9 +673,14 @@ async function boot() {
     update({ pools: { [key]: e.target.checked } });
   });
 
+  const syncSnowPlumEnabled = () => {
+    $('snowPlum').disabled = $('fallEffect').value !== 'snow';
+  };
   for (const [id, key] of [['orient', 'orient'], ['align', 'align'], ['vAlign', 'vAlign'], ['style', 'style'], ['texture', 'texture'], ['darkMode', 'darkMode'], ['enterEffect', 'enterEffect'], ['fallEffect', 'fallEffect']]) {
     $(id).addEventListener('change', e => update({ [key]: e.target.value }));
   }
+  $('fallEffect').addEventListener('change', syncSnowPlumEnabled);
+  $('snowPlum').addEventListener('change', e => update({ snowPlum: e.target.checked }));
   $('style').addEventListener('change', syncPaperOnlyFields);
   $('vignette').addEventListener('change', e => update({ vignette: e.target.value !== 'off' }));
   $('showMeta').addEventListener('change', e => update({ showMeta: e.target.checked }));

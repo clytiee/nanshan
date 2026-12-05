@@ -833,6 +833,7 @@ async function prev() {
 /** 飘落特效开关：'none' 关掉，其余是 petals.js 里的几种形状（雪花另走 snow.js）；切换时先停旧的再起新的 */
 let stopFall = null;
 let fallNow = null;
+let plumNow = null;
 const FALL_KINDS = ['snow', 'plum', 'ginkgo', 'maple'];
 /** 读取生效的特效：fallEffect 优先，旧的 snowEffect 勾选兜底 */
 function fallOf(s) {
@@ -844,11 +845,13 @@ function syncFall(kind) {
   const cv = document.getElementById('snow');
   if (!cv) return;
   const want = FALL_KINDS.includes(kind) ? kind : 'none';
-  if (want === fallNow) return;
+  const plumOn = settings?.snowPlum === true;
+  if (want === fallNow && plumOn === plumNow) return;
   if (stopFall) { stopFall(); stopFall = null; }
   fallNow = want;
+  plumNow = plumOn;
   cv.hidden = want === 'none';
-  if (want === 'snow') stopFall = startSnow(cv);
+  if (want === 'snow') stopFall = startSnow(cv, { plum: plumOn });
   else if (want !== 'none') stopFall = startFall(cv, want);
 }
 
